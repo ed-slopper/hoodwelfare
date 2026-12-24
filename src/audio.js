@@ -15,7 +15,7 @@ function tone(dst, t, len, f, f2 = f, type = 'sine', g = 1) { const o = ctx.crea
 const GS = { switchy: [3800, .13, 150, .8], babyblue: [3300, .19, 125, .95], deuce: [2600, .3, 95, 1.2], taco: [2700, .2, 105, 1.05], repo: [3600, .17, 135, .9], sweeper: [1900, .36, 75, 1.4], pastdue: [2300, .6, 58, 1.6], defroster: [900, .5, 60, 1.2] };
 export function gun(id, dist = 0, pan = 0) {
   if (!ok()) return; const t = ctx.currentTime, [f, l, th, g] = GS[id], a = g / (1 + dist * dist * .004), far = Math.max(.12, 1 - dist / 70); if (a < .02) return; const o = out(a * .55, pan);
-  burst(o, t, l, f * far, 'lowpass', 1.3, .8, 260); burst(o, t, .03, 7000 * far + 200, 'highpass', .5); tone(o, t, l * .8, th * 1.9, th * .45, 'sine', 1.2); burst(o, t + .05, l * 2.4, 700 * far, 'lowpass', .22, .5, 180);
+  burst(o, t, l, f * far, 'lowpass', 1.3, .8, 260); burst(o, t, .03, 7000 * far + 200, 'highpass', .5); tone(o, t, l * .8, th * 1.9, th * .45, 'sine', 1.2); if (dist < 1) { burst(o, t, .009, 3000, 'bandpass', 1.1, 1.2); tone(o, t, .05, th * 3.2, th * .8, 'triangle', .7); burst(o, t + .045, .02, 3600, 'bandpass', .22, 4); } burst(o, t + .05, l * 2.4, 700 * far, 'lowpass', .22, .5, 180);
 }
 export function play(n, g = 1, pan = 0) {
   if (!ok() || g < .02) return; const t = ctx.currentTime, o = out(g, pan);
@@ -25,6 +25,9 @@ export function play(n, g = 1, pan = 0) {
       burst(o, t, .016, 6200 * k, 'highpass', 1.3, .7); burst(o, t + .004, .035, 3300 * k, 'bandpass', 1.5, 2.6, 2100); tone(o, t, .042, 1500 * k, 820, 'triangle', .6); tone(o, t, .055, 330, 140, 'sine', .55);
       if (hd) { burst(o, t, .05, 8200, 'highpass', 1, .7); tone(o, t + .006, .2, 3140 * k, 3090, 'sine', .3); tone(o, t + .006, .13, 4710 * k, 4650, 'sine', .16); tone(o, t, .06, 2100, 1200, 'square', .12); }
       if (kl) { const q = t + .045; tone(o, q, .2, 215, 46, 'sine', 1.5); burst(o, q, .12, 1500, 'lowpass', 1.6, .9, 180); burst(o, q + .012, .05, 2600, 'bandpass', 1.1, 1.6); tone(o, q + .05, .24, 987, 987, 'triangle', .24); tone(o, q + .11, .34, 1480, 1480, 'triangle', .22); } break; }
+    case 'land': burst(o, t, .09, 380, 'lowpass', 1.1, .8, 120); tone(o, t, .1, 95, 45, 'sine', .8); burst(o, t + .03, .05, 1800, 'bandpass', .18, 1.5); break;
+    case 'aim': burst(o, t, .05, 1500, 'bandpass', .22, 1.2, 2600); burst(o, t + .06, .018, 3400, 'bandpass', .2, 3); break;
+    case 'low': tone(o, t, .028, 2350, 2100, 'triangle', .5); burst(o, t, .014, 5200, 'bandpass', .5, 3); break;
     case 'slide': burst(o, t, .75, 1500, 'bandpass', .9, .6, 420); burst(o, t, .1, 300, 'lowpass', 1, .8); break;
     case 'hurt': burst(o, t, .12, 600, 'lowpass', .8); tone(o, t, .12, 150, 70, 'sine', .7); break;
     case 'step': burst(o, t, .07, 420 + Math.random() * 200, 'lowpass', .35); break; case 'dry': burst(o, t, .025, 4000, 'bandpass', .5); break;

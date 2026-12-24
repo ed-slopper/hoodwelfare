@@ -36,7 +36,7 @@ export class Character {
     this.b = BONES.map(([p, x, y, z]) => { const b = new THREE.Bone(); const q = p < 0 ? [0, 0, 0] : BONES[p].slice(1); b.position.set(x - q[0], y - q[1], z - q[2]); return b; }); BONES.forEach(([p], i) => p >= 0 && this.b[p].add(this.b[i]));
     this.mesh = new THREE.SkinnedMesh(geoCache.get(key), clothMat()); this.mesh.add(this.b[0]); this.mesh.bind(new THREE.Skeleton(this.b)); this.mesh.castShadow = true; this.mesh.frustumCulled = false; this.fall.add(this.mesh);
     if (o.print && !o.vest) this.b[CHEST].add(print(o.print, o.printC || '#f1ede2'));
-    if (o.chain) this.b[CHEST].add(chain(o.chain, o.chainColor)); this.hand = new THREE.Group(); this.hand.position.set(0, -.055, -.014); this.hand.rotation.x = -Math.PI / 2; this.b[RWR].add(this.hand); this.dv = Math.random() * 2 - 1; this.ik = 0; this.t = Math.random() * 9; this.sp = 0; this.dead = 0; this.kick = 0;
+    if (o.chain) this.b[CHEST].add(chain(o.chain, o.chainColor)); this.hand = new THREE.Group(); this.hand.position.set(0, -.055, -.014); this.hand.rotation.x = -Math.PI / 2; this.b[RWR].add(this.hand); this.dv = Math.random() * 2 - 1; this.ik = 0; this.t = Math.random() * 9; this.sp = 0; this.dead = 0; this.kick = 0; this.hitK = 0;
   }
   hold(mesh) { this.hand.clear(); this.gid = mesh?.userData.id; if (mesh) { mesh.position.set(0, .045, -.01); this.hand.add(mesh); } }
   lod(d) { const far = this.mesh.geometry === this.lo; if (far ? d < 11 : d > 13) this.mesh.geometry = far ? this.hi : this.lo; }
@@ -72,7 +72,7 @@ export class Character {
   update(dt, s) {
     const b = this.b, k = 1 - Math.exp(-dt * 12), R = (i, x, y = 0, z = 0) => { const r = b[i].rotation; r.x += (x - r.x) * k; r.y += (y - r.y) * k; r.z += (z - r.z) * k; };
     this.sp += (s.speed - this.sp) * k; const v = Math.min(1, this.sp / 6), dir = s.fwd < -.2 ? -1 : 1; this.t += dt * (2 + this.sp * 1.75) * dir; const w = Math.sin(this.t), c = Math.cos(this.t); this.kick *= Math.exp(-dt * 14);
-    this.dead += ((s.alive ? 0 : 1) - this.dead) * (1 - Math.exp(-dt * 7)); this.fall.rotation.x = this.dead * 1.5; this.fall.position.y = this.dead * .12; const cr = s.crouch ? 1 : 0;
+    this.dead += ((s.alive ? 0 : 1) - this.dead) * (1 - Math.exp(-dt * 7)); this.hitK *= Math.exp(-dt * 13); this.fall.rotation.x = this.dead * 1.5 + this.hitK * .13; this.fall.rotation.z = this.hitK * .07 * (this.dv > 0 ? 1 : -1); this.fall.position.y = this.dead * .12; const cr = s.crouch ? 1 : 0;
     let hy = .95, held = false; if (s.pose !== undefined || s.slide || s.melee || !s.alive) for (const i of [LWR, RWR, LAN, RAN]) R(i, 0);
     if (!s.alive && !s.pose) { const d = this.dv, m = Math.abs(d); hy = .93; R(HIPS, .05, d * .5, d * .15); R(SPINE, .12, d * .3); R(CHEST, .1, d * .25, d * .2); R(HEAD, .3, d * .9, d * .2); R(LSH, .5 - d * .4, 0, -1.1 - m * .5); R(LEL, .7 + d * .4); R(RSH, .3 + d * .6, 0, 1.25 - m * .4); R(REL, 1 - d * .5); R(LHP, .75 + d * .5, 0, -.3); R(LKN, -1.25 - d * .5); R(RHP, .15 - d * .1, 0, .28); R(RKN, -.35 + d * .25); R(LAN, -.4); R(RAN, -.5); }
     else if (s.pose === 'crawl') { hy = .2; b[LHP].scale.setScalar(.001); b[RHP].scale.setScalar(.001); const q = Math.sin(this.t * 1.5); R(HIPS, -1.42, q * .12, 0); R(SPINE, .22, 0, q * .12); R(CHEST, .25, 0, q * .1); R(HEAD, .75, q * .2, .15); R(LSH, 2.5 + q * .55, 0, .25); R(RSH, 2.5 - q * .55, 0, -.25); R(LEL, .5 - q * .4); R(REL, .5 + q * .4); }
