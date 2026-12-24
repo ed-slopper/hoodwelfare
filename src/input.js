@@ -1,5 +1,6 @@
 // One controller object per local player: keyboard+mouse, gamepad, or shared-keyboard fallback.
-export const settings = Object.assign({ sens: 1, pad: 1, quality: 'med', look: 2, full: true, invert: false }, JSON.parse(localStorage.getItem('hw_set') || '{}'));
+import { phone, Touch } from './touch.js';
+export const settings = Object.assign({ sens: 1, pad: 1, touch: 1, quality: phone ? 'low' : 'med', look: 2, full: true, invert: false }, JSON.parse(localStorage.getItem('hw_set') || '{}'));
 const keys = new Set(), pressed = new Set(); let mdx = 0, mdy = 0, wheel = 0, mb = [0, 0, 0];
 export let locked = false;
 export function initInput(canvas, onUnlock) {
@@ -25,5 +26,5 @@ class Pad {
   } get label() { return 'Gamepad ' + (this.i + 1); }
 }
 // first player takes KB+M; others take pads in order; player two can fall back to the numpad
-export function controllers(n) { const a = [new KBM()], c = pads().length; for (let i = 1; i < n; i++) a.push(i - 1 < c || i > 1 ? new Pad(i - 1) : new KB2()); return a; }
+export function controllers(n) { const a = [phone ? new Touch(blank, settings) : new KBM()], c = pads().length; for (let i = 1; i < n; i++) a.push(i - 1 < c || i > 1 ? new Pad(i - 1) : new KB2()); return a; }
 export { blank };

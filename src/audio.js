@@ -7,7 +7,7 @@ function clip(n, dst, g = 1, { rate = 1, lp = 0, pan = 0, at = 0 } = {}) { const
 function dip(to, back) { const t = ctx.currentTime; duck.gain.cancelScheduledValues(t); duck.gain.setTargetAtTime(to, t, .008); duck.gain.setTargetAtTime(1, t + .07, back); }
 export const vol = { sfx: .8, music: .45, voice: true };
 export function initAudio() {
-  if (ctx) { ctx.resume(); return; }
+  if (ctx) { if (ctx.state !== 'running') ctx.resume(); return; } try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { } // iPhone: the silent switch does not mute the game
   ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createDynamicsCompressor(); master.threshold.value = -14; master.ratio.value = 5; master.connect(ctx.destination);
   sfx = ctx.createGain(); mus = ctx.createGain(); sfx.connect(master); duck = ctx.createGain(); mus.connect(duck); duck.connect(master); guns = ctx.createGain(); { const l = ctx.createDynamicsCompressor(); l.threshold.value = -5; l.ratio.value = 9; l.attack.value = .003; l.release.value = .09; l.knee.value = 4; guns.connect(l); const w = ctx.createWaveShaper(), c = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i / 1024 - 1) * 2; c[i] = Math.sign(x) * (Math.abs(x) < .6 ? Math.abs(x) : .6 + .38 * Math.tanh((Math.abs(x) - .6) / .38)); } w.curve = c; w.oversample = '2x'; const h = ctx.createGain(); h.gain.value = .5; l.connect(h); h.connect(w); w.connect(ctx.destination); // rounds the peaks off instead of clipping them
     vox = ctx.createGain(); vox.connect(l); } setVol(); fill();

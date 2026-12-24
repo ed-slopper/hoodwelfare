@@ -1,7 +1,8 @@
 // Photo-scanned walls, ground and props (Poly Haven, CC0), shrunk to about 4 MB. They stream in after the menu shows.
 import * as THREE from 'three';
+import { shrink } from './touch.js';
 const Q = new URL(import.meta.url).search, at = f => new URL('../assets/' + f + Q, import.meta.url).href, TL = new THREE.TextureLoader();
-const load = async (f, srgb, flip = false) => { const t = await TL.loadAsync(at(f)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.flipY = flip; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+const load = async (f, srgb, flip = false) => { const t = await TL.loadAsync(at(f)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.flipY = flip; shrink(t); if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
 let props = null;
 function kinds() {
   return props ??= (async () => {

@@ -1,0 +1,22 @@
+{
+ "name": "Hoodwelfare",
+ "short_name": "Hoodwelfare",
+ "start_url": "./",
+ "scope": "./",
+ "display": "fullscreen",
+ "orientation": "landscape",
+ "background_color": "#0b0c10",
+ "theme_color": "#0b0c10",
+ "icons": [
+  {
+   "src": "assets/icon180.png",
+   "sizes": "180x180",
+   "type": "image/png"
+  },
+  {
+   "src": "assets/icon512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

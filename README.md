@@ -43,6 +43,8 @@ Online play is peer to peer over WebRTC. One player's browser hosts, up to 8 hum
 
 Couch play: up to 4 in split-screen, and couch players can join online rooms together. Player 1 uses keyboard and mouse, the rest use gamepads (player 2 can use arrows and numpad).
 
+Phones and tablets: open the same page and touch controls show up on their own. Left thumb moves, right thumb looks, buttons do the rest. Play it sideways. On iPhone, use Share, then Add to Home Screen, for full screen.
+
 ## Run it locally
 
     npx http-server . -p 8123

@@ -4,13 +4,13 @@ import { GUNS, TEAMS } from './models.js';
 import { pbit } from './kit.js';
 import { STREAKS, LADDER, MODES, rungName } from './game.js';
 const el = (t, c, p) => { const e = document.createElement(t); if (c) e.className = c; p?.append(e); return e; }, $ = i => document.getElementById(i);
-const KEYS = [['3', '4', '5'], ['◀', '▲', '▶'], ['N1', 'N2', 'N3']];
+const KEYS = [['3', '4', '5'], ['◀', '▲', '▶'], ['N1', 'N2', 'N3'], ['', '', '']];
 const PV = new THREE.Vector3(), DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'], MAP = 220;
 export class Hud {
   constructor(n, ctrls, rects, onEnd, onStat) { this.onEnd = onEnd; this.stat = onStat; this.r = $('huds'); this.r.replaceChildren(); $('feed').replaceChildren(); document.body.classList.toggle('split', n > 1); document.body.classList.toggle('small', n > 2); this.v = rects.map((r, i) => this.build(r, ctrls[i])); this.mapT = 0; }
   layout(rects) { const z = this.v.length > 2 ? .72 : 1; rects.forEach((r, i) => Object.assign(this.v[i].e.style, { left: r[0] * 100 / z + '%', top: r[1] * 100 / z + '%', width: r[2] * 100 / z + '%', height: r[3] * 100 / z + '%' })); if (z < 1) this.v.forEach((v, i) => { const r = rects[i]; Object.assign(v.e.style, { left: innerWidth * r[0] / z + 'px', top: innerHeight * r[1] / z + 'px', width: innerWidth * r[2] / z + 'px', height: innerHeight * r[3] / z + 'px' }); }); }
   build(r, c) {
-    const e = el('div', 'hud', this.r), v = { e, keys: KEYS[c.constructor.name === 'KBM' || c.label.startsWith('Key') ? 0 : c.label.startsWith('Game') ? 1 : 2], hm: 0, hurt: 0, ct: 0, di: 0 };
+    const e = el('div', 'hud', this.r), v = { e, keys: KEYS[c.label.startsWith('Touch') ? 3 : c.constructor.name === 'KBM' || c.label.startsWith('Key') ? 0 : c.label.startsWith('Game') ? 1 : 2], hm: 0, hurt: 0, ct: 0, di: 0 };
     v.vg = el('div', 'vg', e); v.pl = el('div', 'pl', e); v.sc = el('div', 'sc', e); v.x = el('div', 'x', e); for (let i = 0; i < 4; i++) el('i', '', v.x); v.hmE = el('div', 'hm', e); v.diE = el('div', 'di', e); v.map = el('canvas', 'map', e); v.map.width = v.map.height = MAP;
     // score block, bottom left
     const t = el('div', 'sco', e); v.tm = el('small', '', t); v.word = el('b', '', t); v.rows = [0, 1].map(k => { const d = el('div', 'r' + k, t); return [el('span', '', d), el('i', '', el('u', '', d)), el('em', '', d)]; }); v.cash = el('div', 'cash', t);
