@@ -77,7 +77,7 @@ export class Character {
   // s: {speed, fwd, pitch, crouch, alive, air, reload, pose}
   update(dt, s) {
     if (this.rag) return this.rag.step(dt);
-    const b = this.b, k = 1 - Math.exp(-dt * 12), R = (i, x, y = 0, z = 0) => { const r = b[i].rotation; r.x += (x - r.x) * k; r.y += (y - r.y) * k; r.z += (z - r.z) * k; };
+    const b = this.b, k = 1 - Math.exp(-dt * 12), lie = !!s.prone && !s.pose && s.alive !== false; let own = false; const R = (i, x, y = 0, z = 0) => { if (lie && !own && i !== LSH && i !== RSH && i !== LEL && i !== REL && i !== LWR && i !== RWR) return; /* lying down owns everything but the arms */ const r = b[i].rotation; r.x += (x - r.x) * k; r.y += (y - r.y) * k; r.z += (z - r.z) * k; };
     this.sp += (s.speed - this.sp) * k; const v = Math.min(1, this.sp / 6), dir = s.fwd < -.2 ? -1 : 1; this.t += dt * (2 + this.sp * 1.75) * dir; const w = Math.sin(this.t), c = Math.cos(this.t); this.kick *= Math.exp(-dt * 14);
     this.dead += ((s.alive ? 0 : 1) - this.dead) * (1 - Math.exp(-dt * 7)); this.hitK *= Math.exp(-dt * 13); const cw = s.pose === 'crawl'; this.fall.rotation.x = (cw ? 0 : this.dead * 1.5) + this.hitK * .15 * (this.hf ?? 1); this.fall.rotation.z = -this.hitK * .12 * (this.hs ?? .5); this.fall.position.y = cw ? 0 : this.dead * .12; if (this.wasAir && !s.air) this.lz = 1; this.wasAir = s.air; this.lz = (this.lz || 0) * Math.exp(-dt * 7); const cr = Math.min(1, (s.crouch ? 1 : 0) + this.lz * .5);
     let hy = .95, held = false; if (s.pose !== undefined || s.slide || s.melee || !s.alive) for (const i of [LWR, RWR, LAN, RAN]) R(i, 0);
@@ -101,7 +101,8 @@ export class Character {
       if (s.call > 0) { R(LSH, 1.05, 0, .3); R(LEL, 2.25); R(LWR, 0); R(HEAD, .02, .45, .12); } // phone to the ear
       else if (s.toss > 0) { const q = 1 - s.toss / .5; if (q < .32) { R(LSH, -.7, 0, -.35); R(LEL, 1.5); } else { const kk = 1 - Math.exp(-dt * 26); b[LSH].rotation.x += (2.5 - q * 1.6 - b[LSH].rotation.x) * kk; b[LEL].rotation.x += (.25 - b[LEL].rotation.x) * kk; R(CHEST, -.16, -.3); } }
     }
-    if (s.alive !== false && s.pose !== 'crawl' && !s.slide && (hy === 0 || s.pose === 'hype')) hy = this.plant(k, R, s.pose === 'hype' ? 0 : c, s.pose === 'hype' ? 0 : v, s.air); b[0].position.y += (hy - b[0].position.y) * Math.min(1, k * 1.6);
+    if (lie) { own = true; const m = Math.min(1, this.sp / 1.2), q = w * m; hy = .15; R(HIPS, -1.5, 0, q * .1); R(SPINE, .1, 0, -q * .06); R(CHEST, .24 + (s.pitch || 0) * .3, 0, -q * .05); R(HEAD, .85 + (s.pitch || 0) * .4, 0, 0); R(LHP, .04 + Math.max(0, q) * .5, 0, -.28 - Math.max(0, q) * .5); R(RHP, .04 + Math.max(0, -q) * .5, 0, .28 + Math.max(0, -q) * .5); R(LKN, -.08 - Math.max(0, q) * .9); R(RKN, -.08 - Math.max(0, -q) * .9); R(LAN, -1.1, 0, 0); R(RAN, -1.1, 0, 0); }
+    b[0].position.z += ((lie ? .42 : 0) - b[0].position.z) * k; if (s.alive !== false && s.pose !== 'crawl' && !s.slide && !lie && (hy === 0 || s.pose === 'hype')) hy = this.plant(k, R, s.pose === 'hype' ? 0 : c, s.pose === 'hype' ? 0 : v, s.air); b[0].position.y += (hy - b[0].position.y) * Math.min(1, k * 1.6);
   }
 }
 

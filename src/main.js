@@ -139,7 +139,7 @@ class View {
     if (pis) { this.l.position.set(-.012, -.064, .004); this.l.rotation.set(.22, -.62, -.12); this.l.visible = g.id !== 'switchy' || a > .3; } else { this.l.visible = true; this.l.position.set(-.002, { sweeper: -.012, repo: .012 }[g.id] ?? .006 - rl * .1, { taco: -.19, repo: -.25, sweeper: -.275, pastdue: -.24, defroster: -.115 }[g.id] + rl * .12); this.l.rotation.set(1.08, -.42, -.18); }
     if (H.on) { this.l.visible = true; this.l.position.lerp(H.p, H.on); this.l.rotation.set(this.l.rotation.x + (H.r[0] - this.l.rotation.x) * H.on, this.l.rotation.y + (H.r[1] - this.l.rotation.y) * H.on, this.l.rotation.z + (H.r[2] - this.l.rotation.z) * H.on); }
     if ((sp || p.melee > 0) && !(p.toss > 0) && !(p.call > 0)) this.l.visible = false;
-    if (this.baby) { this.baby.visible = a < .5; const cr = Math.sin(t * 2.3); this.baby.position.set(Math.sin(t * 1.1) * .008 - .09, -.62 + by * .02 - Math.max(0, p.pitch) * .2, -.4); this.baby.rotation.set(-.35 + p.kick * .06, cr * .14, cr * .05); }
+    if (this.baby) { this.baby.visible = a < .5 && !p.prone; const cr = Math.sin(t * 2.3); this.baby.position.set(Math.sin(t * 1.1) * .008 - .09, -.62 + by * .02 - Math.max(0, p.pitch) * .2, -.4); this.baby.rotation.set(-.35 + p.kick * .06, cr * .14, cr * .05); }
   }
 }
 async function begin(cfg, { net = null, wel = null, nLocal, ctrls }) {
