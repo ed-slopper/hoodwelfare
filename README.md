@@ -54,3 +54,7 @@ There is no build step. Uses [three.js](https://threejs.org) and PeerJS, both MI
 Cel-shaded street style: stepped light, thin ink edges from the depth buffer, contact shading, hard afternoon sun on the versus maps and neon night on the zombies avenue. All models and textures are generated in code.
 
 Walk over a gun dropped by a fallen player and press E (X on a pad) to swap it for yours, or to grab ammo if you already carry one.
+
+## Scanned textures and props
+
+Brick, asphalt, concrete and metal textures and the street props in `assets/` are from [Poly Haven](https://polyhaven.com), released under CC0 (public domain). They were resized and simplified for the web. The rest of the art is generated in code.

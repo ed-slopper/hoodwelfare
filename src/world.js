@@ -1,4 +1,5 @@
 // Maps, materials, collision and bot navigation. Everything is generated in code.
+import { dress, reskin } from './scans.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -93,7 +94,7 @@ export function materials() {
   m.puddle = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .06, metalness: .1, envMapIntensity: 1.5, transparent: true, opacity: .55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
   m.glow = new THREE.MeshBasicMaterial({ vertexColors: true });
   for (const k of ['brick', 'asphalt', 'walk', 'conc', 'siding', 'shingle', 'wood']) weather(m[k]);
-  return MATS = m;
+  reskin(m); return MATS = m;
 }
 
 /* ---------- signs & graffiti ---------- */
@@ -146,7 +147,7 @@ export function meshFromParts(parts) {
 /* ---------- the world ---------- */
 export class World {
   constructor(id) {
-    this.id = id; this.day = id !== 'kave'; this.group = new THREE.Group(); this.col = []; this.lamps = []; this.batches = {}; this.R = seeded(id.length * 77 + 5);
+    this.id = id; this.day = id !== 'kave'; this.group = new THREE.Group(); this.col = []; this.lamps = []; this.batches = {}; this.R = seeded(id.length * 77 + 5); this.D = seeded(id.length * 31 + 9); this.putList = [];
     this.spawns = [[], []]; this.zones = []; this.gates = []; this.shops = []; this.drive = null; this.anim = [];
     this[id](); this.finish();
   }
@@ -160,6 +161,10 @@ export class World {
     if (solid) { g.computeBoundingBox(); const b = g.boundingBox; this.solid(b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z); }
     return g;
   }
+  // scanned prop, no collision of its own. loose ones are dropped if they land inside something solid
+  put(k, x, z, { ry = 0, y = 0, s = 1, rx = 0, loose = false } = {}) { this.putList.push({ k, x, y, z, ry, rx, s: Array.isArray(s) ? s : [s, s, s], loose }); }
+  // a bit of street life around a point
+  junk(x, z, n = 3, r = 1) { const D = this.D; for (let i = 0; i < n; i++) { const a = D() * 6.28, k = pick2(D, ['bag', 'bag', 'bag', 'carton', 'carton', 'tray', 'tyre', 'spray']), s = k === 'bag' ? .95 + D() * .45 : k === 'carton' ? .8 + D() * .5 : 1; this.put(k, x + Math.cos(a) * r * (.7 + D() * .5), z + Math.sin(a) * r * (.7 + D() * .5), { ry: D() * 6.28, s, loose: true, ...(k === 'tyre' ? { rx: Math.PI / 2, y: .085 } : {}) }); } }
   solid(x0, y0, z0, x1, y1, z1) { const c = { x0, y0, z0, x1, y1, z1, on: true }; this.col.push(c); return c; }
   // x,z centre; y bottom
   box(mat, x, y, z, w, h, d, color, solid = true, scale) { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y + h / 2, z); return this.add(g, mat, color, solid, scale); }
@@ -189,7 +194,7 @@ export class World {
       this.box(lit ? 'glow' : 'glass', px, py, pz, a, 1.6, b, c, false);
       this.box('paint', px, py + .76, pz, alongX ? 1.15 : .1, .06, alongX ? .1 : 1.15, '#1b1b1d', false); this.box('paint', px, py, pz, alongX ? .06 : .1, 1.6, alongX ? .1 : .06, '#1b1b1d', false);
       if (lit) { const q = R(), t = (w, h, dx, y, c) => this.box('paint', px + (alongX ? dx : 0), y, pz + (alongX ? 0 : dx), alongX ? w : .075, h, alongX ? .075 : w, c, false); if (q < .4) for (let i = 0; i < 9; i++) t(1.1, .055, 0, py + 1.5 - i * .1, '#3b3126'); else if (q < .8) { t(.3, 1.56, -.4, py + .02, '#2c1d18'); t(.24, 1.56, .43, py + .02, '#2c1d18'); } }
-      if (R() < .12) this.box('metal', px, py, pz, alongX ? .7 : .7, .42, .7, '#b9b9b5', false);
+      if (R() < .12) { const o = .16; this.put('ac', px + (alongX ? 0 : Math.sign(px - x) * o), pz + (alongX ? Math.sign(pz - z) * o : 0), { y: py + .02, ry: alongX ? (pz > z ? 0 : Math.PI) : (px > x ? Math.PI / 2 : -Math.PI / 2), s: [.95, .62, 1] }); }
     };
     for (let y = base + .6; y < h - 2; y += 3.1) {
       const nx = Math.floor((w - 1.4) / 2.6), nz = Math.floor((d - 1.4) / 2.6);
@@ -202,18 +207,18 @@ export class World {
     const ry = dir > 0 ? 0 : Math.PI, R = this.R;
     this.box('paint', x, 0, z, w, 3.1, .16, '#17171a', false);
     if (open) { this.box('glow', x - w * .16, .75, z + dir * .05, w * .56, 1.7, .1, '#d9b98a', false); for (let i = 0; i < 7; i++) this.box('paint', x - w * .16 + (i - 3) * w * .075, .8, z + dir * .1, w * .05, .3 + R() * .9, .06, pick2(R, ['#b33', '#285', '#36a', '#c92', '#724', '#ddd']), false); for (let i = 0; i < 9; i++) this.box('metal', x - w * .16 + (i - 4) * w * .062, .7, z + dir * .14, .03, 1.8, .03, '#777', false); }
-    else { this.box('metal', x - w * .16, .1, z + dir * .06, w * .6, 2.7, .1, '#9da3aa', false); this.tag(pick2(R, ['RENT DUE', 'WIC SIDE', 'EBT MOB', 'NO JOB', 'BIG BROKE', 'PAY ME']), x - w * .16, 1.4, z + dir * .14, w * .52, ry, pick2(R, ['#ff4fa3', '#4fe3ff', '#b6ff3c', '#ffa43c', '#c58bff'])); }
+    else { const n = Math.max(2, Math.round(w * .6 / 1.3)), W = w * .6 / n; for (let i = 0; i < n; i++) this.put(this.D() < .5 ? 'shutter' : 'shutterg', x - w * .16 + (i - (n - 1) / 2) * W, z + dir * .06, { ry, s: [W / 1.08, 1.15, 1] }); this.tag(pick2(R, ['RENT DUE', 'WIC SIDE', 'EBT MOB', 'NO JOB', 'BIG BROKE', 'PAY ME']), x - w * .16, 1.4, z + dir * .26, w * .52, ry, pick2(R, ['#ff4fa3', '#4fe3ff', '#b6ff3c', '#ffa43c', '#c58bff'])); }
     this.box('metal', x + w * .34, 0, z + dir * .06, 1.15, 2.35, .1, '#5a5e66', false); this.box('glass', x + w * .34, 1, z + dir * .1, .8, 1.1, .06, '#20262e', false);
     this.sign(name, x, 3.65, z + dir * .22, w * .92, w * .92 * .15, ry, col); this.box('paint', x, 3, z + dir * .55, w, .1, 1.1, col, false);
-    if (open) this.light(x, 2.9, z + dir * 1.6, col, 12);
+    this.put('cam', x + w * .45, z + dir * .34, { y: 2.6, ry }); if (open) { this.light(x, 2.9, z + dir * 1.6, col, 12); if (this.D() < .5) this.put('wet', x + w * .22, z + dir * .9, { ry: this.D() * 6, loose: true }); }
   }
   car(x, z, ry, color, old) {
-    for (const [g, m, c] of carParts(color, old)) { g.rotateY(ry); g.translate(x, 0, z); const uv = g.attributes.uv; if (!uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); this.add(g, m, c); }
+    if (old && this.D() < .45) this.put('cover', x, z, { ry: ry + Math.PI / 2, s: [1, 1, 1.12] }); else for (const [g, m, c] of carParts(color, old)) { g.rotateY(ry); g.translate(x, 0, z); const uv = g.attributes.uv; if (!uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); this.add(g, m, c); }
     const s = Math.abs(Math.sin(ry)) > .5, L = old ? 2.6 : 2.25; const bx = (l, w, h, y = 0) => this.solid(x - (s ? w : l), y, z - (s ? l : w), x + (s ? w : l), h, z + (s ? l : w)); bx(L, .9, .92); bx(1.2, .75, 1.42, .9);
   }
-  dumpster(x, z, ry = 0, c = '#2d5a3c') { const w = ry ? 1.3 : 2.4, d = ry ? 2.4 : 1.3; this.box('metal', x, .12, z, w, 1.25, d, c); this.box('paint', x, 1.37, z, w + .08, .09, d + .08, '#151617'); this.cyl('paint', x + w * .7, 0, z + d * .3, .3, .42, '#131315', false, .12); }
-  crate(x, z, s = 1.2, y = 0) { this.box('wood', x, y, z, s, s, s, '#fff'); for (const e of [-1, 1]) for (const f of [-1, 1]) this.box('wood', x + e * s * .47, y, z + f * s * .47, .1, s + .03, .1, '#c9b08e', false); }
-  barrier(x, z, ry = 0, l = 3) { this.box('conc', x, 0, z, ry ? .55 : l, .35, ry ? l : .55, '#ccc'); this.box('conc', x, .35, z, ry ? .28 : l, .65, ry ? l : .28, '#ccc'); }
+  dumpster(x, z, ry = 0, c = '#2d5a3c') { const w = ry ? 1.3 : 2.4, d = ry ? 2.4 : 1.3; this.box('metal', x, .12, z, w, 1.25, d, c); this.box('paint', x, 1.37, z, w + .08, .09, d + .08, '#151617'); for (const q of [-1, 1]) this.junk(x + (ry ? 0 : q * (w / 2 + .4)), z + (ry ? q * (d / 2 + .4) : 0), 3, .35); if (this.D() < .5) this.put('canr', x + (ry ? .2 : w / 2 + 1.1), z + (ry ? d / 2 + 1.1 : .2), { ry: this.D() * 6, loose: true }); }
+  crate(x, z, s = 1.2, y = 0) { this.box('wood', x, y, z, s, s, s, '#fff'); for (const e of [-1, 1]) for (const f of [-1, 1]) this.box('wood', x + e * s * .47, y, z + f * s * .47, .1, s + .03, .1, '#c9b08e', false); const D = this.D, q = D(); if (y === 0) { if (q < .3) this.put('boombox', x, z, { y: s + .01, ry: D() * 6 }); else if (q < .55) this.put('carton', x, z, { y: s + .01, ry: D() * 6 }); else if (q < .75) this.put('tray', x, z, { y: s + .01, ry: D() * 6 }); else if (q < .9) for (const e of [-.1, .12]) this.put('spray', x + e, z + e * .5, { y: s + .01, ry: D() * 6 }); this.junk(x, z, 1, s * .5 + .4); } }
+  barrier(x, z, ry = 0, l = 3) { const n = Math.max(1, Math.round(l / 1.65)), w = l / n; for (let i = 0; i < n; i++) { const o = (i - (n - 1) / 2) * w; this.put('barrier', x + (ry ? 0 : o), z + (ry ? o : 0), { ry: ry ? Math.PI / 2 : 0, s: [w / 1.545, 1.2, .95] }); } const a = (ry ? .55 : l) / 2, b = (ry ? l : .55) / 2, c = (ry ? .28 : l) / 2, d = (ry ? l : .28) / 2; this.solid(x - a, 0, z - b, x + a, .35, z + b); this.solid(x - c, .35, z - d, x + c, 1, z + d); }
   container(x, z, ry, c) { this.box('metal', x, 0, z, ry ? 2.5 : 6.2, 2.6, ry ? 6.2 : 2.5, c, true, .5); }
   fence(x0, z0, x1, z1, h = 3) {
     const L = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(L / 3); for (let i = 0; i <= n; i++) this.cyl('metal', x0 + (x1 - x0) * i / n, 0, z0 + (z1 - z0) * i / n, .05, h, '#7c8086');
@@ -223,7 +228,7 @@ export class World {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(L, h), new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: .04, side: 2, metalness: .2, roughness: .6, depthWrite: false })); m.position.set((x0 + x1) / 2, h / 2, (z0 + z1) / 2); m.rotation.y = -Math.atan2(z1 - z0, x1 - x0); this.group.add(m);
     const c = this.solid(Math.min(x0, x1) - .06, 0, Math.min(z0, z1) - .06, Math.max(x0, x1) + .06, h, Math.max(z0, z1) + .06); c.see = true;   // bullets and eyes pass through
   }
-  trash(n, x0, z0, x1, z1) { const R = this.R; for (let i = 0; i < n; i++) { const x = x0 + R() * (x1 - x0), z = z0 + R() * (z1 - z0), s = .08 + R() * .16; const g = new THREE.BoxGeometry(s * 1.6, s * .5, s); g.rotateY(R() * 6); g.translate(x, s * .25 + .02, z); this.add(g, 'paint', pick2(R, ['#c9c5ba', '#7d3030', '#2f4d7c', '#9c8b62', '#e2e2dd', '#3c3c3c'])); } }
+  trash(n, x0, z0, x1, z1) { const R = this.R; for (let i = 0; i < n / 9; i++) this.junk(x0 + this.D() * (x1 - x0), z0 + this.D() * (z1 - z0), 1 + this.D() * 2, .5); for (let i = 0; i < n; i++) { const x = x0 + R() * (x1 - x0), z = z0 + R() * (z1 - z0), s = .08 + R() * .16; const g = new THREE.BoxGeometry(s * 1.6, s * .5, s); g.rotateY(R() * 6); g.translate(x, s * .25 + .02, z); this.add(g, 'paint', pick2(R, ['#c9c5ba', '#7d3030', '#2f4d7c', '#9c8b62', '#e2e2dd', '#3c3c3c'])); } }
   ground(x, z, w, d, mat, y = 0, color = '#fff', scale = .2) { const g = new THREE.PlaneGeometry(w, d, 1, 1); g.rotateX(-Math.PI / 2); g.translate(x, y, z); this.add(g, mat, color, false, scale); }
   line(x, z, w, d, c = '#b7a24a') { this.ground(x, z, w, d, 'worn', .025, c); }
   arc(x, z, r, a0, a1, w = .14, c = '#efece2') { const g = new THREE.RingGeometry(r - w / 2, r + w / 2, 48, 1, a0, a1 - a0); g.rotateX(-Math.PI / 2); g.translate(x, .025, z); this.add(g, 'worn', c, false); }
@@ -327,7 +332,8 @@ export class World {
   finish() {
     const m = materials(), mapRough = { paint: 1 };
     for (const k in this.batches) { const list = this.batches[k].map(g => { for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(a)) g.deleteAttribute(a); return g; }); const me = new THREE.Mesh(mergeGeometries(list), m[k]); me.castShadow = k !== 'glow' && k !== 'asphalt' && k !== 'dirt' && k !== 'leaf'; me.receiveShadow = k !== 'glow'; this.group.add(me); }
-    this.batches = {};
+    this.batches = {}; if (this.drive) for (let q = this.drive.x0 + 6; q < this.drive.x1; q += 17) this.put('manhole', q, this.drive.z + 1.1, { y: -.045, loose: true });
+    dress(this.group, this.putList.filter(o => !o.loose || !this.col.some(c => c.y0 < .5 && o.x > c.x0 - .24 && o.x < c.x1 + .24 && o.z > c.z0 - .24 && o.z < c.z1 + .24)));
     // light cones
     const cg = new THREE.ConeGeometry(2.7, 5.8, 24, 1, true), cm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: 2, uniforms: {}, vertexShader: 'attribute vec3 tint;varying float h;varying vec3 t;varying vec3 n;varying vec3 v;void main(){h=uv.y;t=tint;vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-p.xyz);gl_Position=projectionMatrix*p;}', fragmentShader: 'varying float h;varying vec3 t;varying vec3 n;varying vec3 v;void main(){float e=pow(abs(dot(n,v)),1.6);gl_FragColor=vec4(t*e*h*h*.2,1.);}' });
     const L = this.day ? [] : this.lamps.filter(l => l.cone); if (L.length) { const im = new THREE.InstancedMesh(cg, cm, L.length), t = new Float32Array(L.length * 3), M = new THREE.Matrix4(); L.forEach((l, i) => { im.setMatrixAt(i, M.makeTranslation(l.x, l.y - 2.45, l.z)); new THREE.Color(l.color).toArray(t, i * 3); }); cg.setAttribute('tint', new THREE.InstancedBufferAttribute(t, 3)); im.frustumCulled = false; this.group.add(im); }

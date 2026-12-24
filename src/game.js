@@ -238,7 +238,7 @@ export class Game {
 
   /* ---- meshes for the crowd and streak props ---- */
   glide(o, dt) { if (o.tx === undefined) return; const k = 1 - Math.exp(-dt * 13), x = o.x, z = o.z; o.x += (o.tx - o.x) * k; o.y += (o.ty0 - o.y) * k; o.z += (o.tz - o.z) * k; o.yaw += wrap(o.tyaw - o.yaw) * k; o.v = Math.hypot(o.x - x, o.z - z) / dt; }
-  sweep(live, bag) { for (const [id, c] of bag) if (!live.has(id)) { c.dispose ? c.dispose() : c.removeFromParent(); bag.delete(id); } }
+  sweep(live, bag) { for (const [id, c] of bag) if (!live.has(id)) { c.dispose?.(); (c.root || c).removeFromParent(); bag.delete(id); } }
   showProps(dt) {
     const bag = this.pch ??= new Map(); for (const o of this.props.values()) {
       this.glide(o, dt); let c = bag.get(o.id); if (!c) {
