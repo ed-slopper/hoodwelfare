@@ -30,6 +30,8 @@ export function play(n, g = 1, pan = 0) {
     case 'step': burst(o, t, .07, 420 + Math.random() * 200, 'lowpass', .35); break; case 'dry': burst(o, t, .025, 4000, 'bandpass', .5); break;
     case 'mag': burst(o, t, .04, 2600, 'bandpass', .7, 3); burst(o, t + .09, .05, 1500, 'bandpass', .6, 3); break; case 'rack': burst(o, t, .05, 3300, 'bandpass', .7, 2); burst(o, t + .1, .06, 2300, 'bandpass', .8, 2); break;
     case 'streak': [392, 494, 587, 784].forEach((f, i) => tone(o, t + i * .07, .3, f, f, 'sawtooth', .13)); break; case 'cash': tone(o, t, .09, 1568, 1568, 'square', .13); tone(o, t + .08, .32, 2093, 2093, 'square', .13); break;
+    case 'swish': burst(o, t, .16, 900, 'bandpass', .9, 1.4, 4200); break;
+    case 'stab': burst(o, t, .035, 5200, 'highpass', .5); burst(o, t + .012, .13, 1500, 'lowpass', 1.3, 1, 220); tone(o, t + .01, .09, 150, 55, 'sine', .9); break;
     case 'slap': burst(o, t, .09, 2200, 'bandpass', 1.6, .8); tone(o, t, .06, 260, 90, 'sine', .8); break; case 'splat': burst(o, t, .16, 900, 'lowpass', 1, 2, 160); tone(o, t, .12, 260, 70, 'sine', .4); break;
     case 'horn': tone(o, t, .5, 392, 392, 'sawtooth', .2); tone(o, t, .5, 494, 494, 'sawtooth', .2); break; case 'coo': tone(o, t, .22, 520, 420, 'sine', .3); tone(o, t + .25, .3, 480, 380, 'sine', .3); break;
     case 'boom': burst(o, t, .7, 900, 'lowpass', 1.8, .7, 60); tone(o, t, .6, 110, 28, 'sine', 1.6); break; case 'train': burst(o, t, 2.9, 260, 'lowpass', 1.3, 1, 200); for (let i = 0; i < 12; i++) burst(o, t + i * .23, .06, 1300, 'bandpass', .3, 3); break;

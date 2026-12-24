@@ -80,7 +80,7 @@ Object.assign(Game.prototype, {
   },
   mobHurt(m, d, by, head, leg = 0, src = '') {
     if (m.hp <= 0) return; m.hp -= d; const pay = v => { if (by?.money !== undefined) { by.money += v; by.score += v; } }; pay(10); if (leg && m.ty !== 4 && m.ty !== 3) m.legs += d;
-    if (m.hp <= 0) { m.gone = 5; if (by?.kills !== undefined) by.kills++; pay(src === 'CHANCLA' ? 130 : head ? 100 : 60); this.emit({ t: 'zdead', a: by?.id ?? 0, x: +m.x.toFixed(1), y: +m.y.toFixed(1), z: +m.z.toFixed(1), h: head ? 1 : 0 }); }
+    if (m.hp <= 0) { m.gone = 5; if (by?.kills !== undefined) by.kills++; pay(src === 'THE SHANK' ? 130 : head ? 100 : 60); this.emit({ t: 'zdead', a: by?.id ?? 0, x: +m.x.toFixed(1), y: +m.y.toFixed(1), z: +m.z.toFixed(1), h: head ? 1 : 0 }); }
     else if (!m.crawl && m.ty < 3 && !m.st && (m.legs > m.max * .3 || (src === 'GRENADE' && Math.random() < .7))) { m.crawl = 1; this.emit({ t: 'gib', x: +m.x.toFixed(1), z: +m.z.toFixed(1) }); }
   },
   buy(p, code) {

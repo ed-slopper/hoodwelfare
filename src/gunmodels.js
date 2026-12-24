@@ -89,3 +89,17 @@ export function gunGeo(id) {
     }
   } cache.set(id, r); return r;
 }
+/* fixed-blade knife: ground clip-point blade, steel guard, riveted wood handle. It leans with the fist, edge forward. */
+export function knifeGeo() {
+  if (cache.has('knife')) return cache.get('knife'); const G = new Gun(), A = [-.43, .903], N = [-.903, -.43], at = (t, u) => [.004 + A[0] * t + N[0] * u, -.004 + A[1] * t + N[1] * u];
+  const poly = (P, w, c, sf, bev, x = 0) => { const q = P.map(([t, u]) => at(t, u)); let ar = 0; q.forEach((a, i) => { const b = q[(i + 1) % q.length]; ar += a[0] * b[1] - b[0] * a[1]; }); G.ex(ar < 0 ? q.reverse() : q, w, c, sf, bev, x); };
+  poly([[-.112, -.013], [-.116, .004], [-.108, .017], [-.092, .0125], [-.07, .0105], [-.045, .0145], [-.02, .0105], [.002, .0125], [.002, -.0125], [-.03, -.0145], [-.075, -.0135]], .0225, '#5a3420', S.wood, .0065);
+  poly([[-.113, -.0125], [-.117, .004], [-.109, .016], [.004, .0118], [.004, -.0118], [-.06, -.0142]], .0045, SIL, S.bright, .0006);
+  for (const t of [-.018, -.052, -.088]) { const q = at(t, 0); G.pin(q[1], q[0], .0238, .0032, '#c9a24a'); }
+  poly([[.002, -.019], [.002, .024], [.011, .021], [.011, -.017]], .021, PAR, S.steel, .003);
+  // blade: spine, grind line and a zero-width edge, so each face catches the light separately
+  const L = .178, n = 26, sec = i => { const t = i / n, y = .01 + t * L, clip = Math.max(0, (t - .62) / .38), sp = -.0145 + .0245 * clip ** 1.35, belly = t < .06 ? .011 : .0165 - .0065 * Math.max(0, (t - .55) / .45) ** 2.2, w = .0021 * (1 - .75 * t ** 3), rg = sp + (belly - sp) * .46, k = (u, x) => { const q = at(y, u); return [x, q[1], q[0]]; }; return [k(sp, -w), k(sp, w), k(rg, w), k(belly, 0), k(rg, -w)]; };
+  const strip = (a, b, c, sf) => { const P = []; for (let i = 0; i < n; i++) { const q = sec(i), z = sec(i + 1); P.push(...q[a], ...q[b], ...z[b], ...q[a], ...z[b], ...z[a]); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); G.put(g, c, sf); };
+  strip(0, 1, '#8b9099', S.steel); strip(1, 2, '#9aa0a9', S.steel); strip(4, 0, '#9aa0a9', S.steel); strip(2, 3, '#e6eaef', S.bright); strip(3, 4, '#e6eaef', S.bright);
+  const g = G.done(-.1, .04); cache.set('knife', g); return g;
+}

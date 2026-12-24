@@ -5,7 +5,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { textTexture } from './world.js';
 import { BONES, HIPS, SPINE, CHEST, HEAD, LSH, LEL, RSH, REL, LHP, LKN, RHP, RKN, LWR, RWR, LAN, RAN, SKINS, bodyGeo, armGeo, babyGeo } from './body.js';
 import { surfaceMaterial } from './surface.js';
-import { gunGeo } from './gunmodels.js';
+import { gunGeo, knifeGeo } from './gunmodels.js';
 
 export { SKINS };
 export function babyMesh() { return new THREE.Mesh(babyGeo(), clothMat()); }
@@ -86,10 +86,11 @@ export class Character {
     else {
       const p = s.pitch || 0, run = s.sprint ? 1 : 0, st = 1 - v, B = Math.sin(this.t * .9) * .012, tw = s.oneHand ? .5 : PISTOL.has(this.gid) ? .35 : 1; hy = 0;
       R(HIPS, -.06 - v * .14 - run * .08 - cr * .12, -.34 * tw * (1 - run * .7) + w * .1 * v, c * .03 * v); R(SPINE, -.08 - cr * .2 + p * .3 + B, -.16 * tw * (1 - run)); R(CHEST, -.04 + p * .4 + B, (-.12 * tw - w * .1 * v) * (1 - run * .3)); R(HEAD, .1 + v * .1 + run * .06 + cr * .26 + p * .28, .6 * tw * (1 - run * .75), s.oneHand ? .04 : -.13 * tw * (1 - run));
-      if (s.melee) { R(RSH, 1.7 + Math.sin(performance.now() * .02) * .9, 0, -.1); R(REL, .5); R(LSH, .5 - w * .7 * v); R(LEL, 1); }
+      if (s.melee) { const q = s.melee === true ? performance.now() * .0024 % 1 : 1 - s.melee / .42, u = q < .3 ? q / .3 : 1 - Math.min(1, (q - .3) / .3), e = u * u * (3 - 2 * u); R(RSH, 1.15 + e * 1.15 + p, 0, -.55 + e * .75); R(REL, .35 + e * 1.15); R(RWR, 0); R(CHEST, -.1 + p * .4, .35 - e * .75); R(LSH, .5 - w * .7 * v); R(LEL, 1); }
+      else if (this.gid === 'knife') { R(RSH, .62 + w * .3 * v, 0, .12); R(REL, 1.35); R(RWR, 0); R(LSH, .45 - w * .5 * v, 0, -.12); R(LEL, 1.1); R(LWR, 0); }
       const A = .72 * v + .1 * run; R(LHP, st * .42 + v * .16 + w * A + cr * .95 + (s.air ? .5 : 0), .1 * st, -.1 * st - cr * .12); R(RHP, -st * .16 + v * .16 - w * A + cr * .55 + (s.air ? .2 : 0), -.3 * st, .16 * st + cr * .16);
       R(LKN, -st * .42 - v * .22 - Math.max(0, c) * 1.25 * v - cr * 1.05 - (s.air ? .7 : 0)); R(RKN, -st * .3 - v * .22 - Math.max(0, -c) * 1.25 * v - cr * 1.45 - (s.air ? .5 : 0));
-      if (!s.melee && this.gid) { held = this.aim(s, k, v, run); if (!held) { R(LSH, .12 - w * .55 * v, 0, -.16); R(LEL, .35 + v * .7); R(LWR, 0); } }
+      if (!s.melee && this.gid && this.gid !== 'knife') { held = this.aim(s, k, v, run); if (!held) { R(LSH, .12 - w * .55 * v, 0, -.16); R(LEL, .35 + v * .7); R(LWR, 0); } }
     }
     if (s.alive !== false && s.pose !== 'crawl' && !s.slide && (hy === 0 || s.pose === 'hype')) hy = this.plant(k, R, s.pose === 'hype' ? 0 : c, s.pose === 'hype' ? 0 : v, s.air); b[0].position.y += (hy - b[0].position.y) * Math.min(1, k * 1.6);
   }
@@ -139,6 +140,7 @@ export function gunMesh(i, fin = 0) {
   if (!gm.has(fin)) { const f = FINISH[fin] || FINISH[0]; gm.set(fin, f.ice ? new THREE.MeshStandardMaterial({ color: f.c, metalness: 1, roughness: .2, envMapIntensity: 2.6, side: 2 }) : surfaceMaterial(f.p ? { color: new THREE.Color(f.c).multiplyScalar(2.4), envMapIntensity: 1.6, emissive: f.c, emissiveIntensity: .02 } : { envMapIntensity: 2.4 })); }
   const m = new THREE.Mesh(gunGeo(GUNS[i].id), gm.get(fin)); m.castShadow = true; Object.assign(m.userData, gunGeo(GUNS[i].id).userData, { id: GUNS[i].id }); return m;
 }
+export function knifeMesh() { gm.has(0) || gunMesh(0); const m = new THREE.Mesh(knifeGeo(), gm.get(0)); m.castShadow = true; m.userData.id = 'knife'; return m; }
 export function slipperMesh() { const a = new THREE.Mesh(new RoundedBoxGeometry(.09, .03, .27, 3, .012), new THREE.MeshStandardMaterial({ color: '#ff5aa8', roughness: .7 })), s = new THREE.Mesh(new THREE.TorusGeometry(.045, .014, 8, 14, Math.PI), new THREE.MeshStandardMaterial({ color: '#fff' })); s.position.set(0, .01, -.05); a.add(s); a.castShadow = true; return a; }
 
 /* first-person arms share the body's sleeve and hand geometry */
