@@ -33,7 +33,7 @@ export class Builder {
   ball(x, y, z, r, color, b, sy = 1, sz = 1, surf = SURF.cloth) { const c = C(color); this.patch(14, 9, (u, v) => { const a = u * 6.2832, e = (v - .5) * Math.PI, k = Math.cos(e) * r; return [x + Math.sin(a) * k, y + Math.sin(e) * r * sy, z - Math.cos(a) * k * sz]; }, c, () => [[b, 1]], surf); }
   build(skinned = true) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('surf', new THREE.Float32BufferAttribute(this.s, 3)); if (skinned) { g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(this.sw, 4)); } g.setIndex(this.ix); g.computeVertexNormals(); return g; }
 }
-export const SKINS = ['#3d2518', '#50301d', '#6b4228', '#815434', '#a06e4b', '#b98a68'];
+export const SKINS = ['#4f3224', '#64422f', '#7e563d', '#98694b', '#b98a69', '#d0a688'];
 
 /* ---------- hand closed around a grip that runs along z ---------- */
 function hand(B, s, o, bone) {

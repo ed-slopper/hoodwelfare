@@ -48,3 +48,7 @@ Couch play: up to 4 in split-screen, and couch players can join online rooms tog
     npx http-server . -p 8123
 
 There is no build step. Uses [three.js](https://threejs.org) and PeerJS, both MIT, bundled in `vendor/`.
+
+## Look
+
+Cel-shaded street style: stepped light, thin ink edges from the depth buffer, contact shading, hard afternoon sun on the versus maps and neon night on the zombies avenue. All models and textures are generated in code.

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SURF as S } from './surface.js';
-const cache = new Map(), BLK = '#17181a', STL = '#2a2c2f', PAR = '#3a3b3d', DK = '#060607', SIL = '#a3a5a8', FDE = '#8a6d48', BLU = '#7fb4c9', WOOD = '#6b3515', OIL = '#101113';
+const cache = new Map(), BLK = '#2b2e35', STL = '#454a54', PAR = '#5b616c', DK = '#0b0c10', SIL = '#c4c8cf', FDE = '#c79a55', BLU = '#5fb8e0', WOOD = '#b05a26', OIL = '#22252b';
 class Gun {
   constructor() { this.L = []; }
   put(g, c, s) { g = g.index ? g.toNonIndexed() : g; const k = new THREE.Color(c), n = g.attributes.position.count, a = new Float32Array(n * 3), b = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a.set([k.r, k.g, k.b], i * 3); b.set(s, i * 3); } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.setAttribute('surf', new THREE.BufferAttribute(b, 3)); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color', 'surf'].includes(k)) g.deleteAttribute(k); this.L.push(g); }
