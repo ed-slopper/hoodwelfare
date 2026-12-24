@@ -24,7 +24,7 @@ export const FEEL = {
 export const easeOut = t => 1 - (1 - t) ** 1.9;
 // timers every player has, bots and remote players included
 export function settle(p, g, dt, clock) {
-  const F = FEEL[g.id]; p.adsF = clamp((p.adsF || 0) + (p.ads && p.alive ? dt / F.up : -dt / F.down), 0, 1); p.rz = clamp((p.rz || 0) + (p.sprint ? dt / .16 : -dt / F.out), 0, 1); p.nf = Math.max(0, (p.nf || 0) - dt);
+  const F = g.F || FEEL[g.id]; p.adsF = clamp((p.adsF || 0) + (p.ads && p.alive ? dt / F.up : -dt / F.down), 0, 1); p.rz = clamp((p.rz || 0) + (p.sprint ? dt / .16 : -dt / F.out), 0, 1); p.nf = Math.max(0, (p.nf || 0) - dt);
   p.bloom = Math.max(0, p.bloom - dt * (clock - p.last > 60 / g.rpm * 1.25 ? 4.2 : .5));
   if (p.pk) { p.pk.x.step(dt, F.w); p.pk.y.step(dt, F.w); }
 }
@@ -34,7 +34,7 @@ export function spreadOf(p, g) {
   return (hip + (aim - hip) * a) * (p.ground ? 1 : 1.6);
 }
 // one shot's worth of recoil on the shooter's own camera
-export function recoil(p, g) { const F = FEEL[g.id], r = Math.random() * 2 - 1, k = p.adsF >= 1 ? 1 : 1.15; p.pk.x.w = p.pk.y.w = F.w; p.pk.x.hit(F.cam * k * (.9 + Math.random() * .2)); p.pk.y.hit(F.cam * F.side * r * k); p.shots = (p.shots || 0) + 1; return [F.climb * k, F.climb * F.side * (Math.random() * 1.5 - .75)]; }
+export function recoil(p, g) { const F = g.F || FEEL[g.id], r = Math.random() * 2 - 1, k = p.adsF >= 1 ? 1 : 1.15; p.pk.x.w = p.pk.y.w = F.w; p.pk.x.hit(F.cam * k * (.9 + Math.random() * .2)); p.pk.y.hit(F.cam * F.side * r * k); p.shots = (p.shots || 0) + 1; return [F.climb * k, F.climb * F.side * (Math.random() * 1.5 - .75)]; }
 // ground: quick to full speed, a hard stop when the keys come up, and direction changes that bite. Air: keep your momentum, steer a little
 export function glide(p, tx, tz, dt) {
   const want = Math.hypot(tx, tz), sp = Math.hypot(p.vx, p.vz);

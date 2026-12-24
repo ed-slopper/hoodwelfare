@@ -6,6 +6,8 @@ import { textTexture } from './world.js';
 import { BONES, HIPS, SPINE, CHEST, HEAD, LSH, LEL, RSH, REL, LHP, LKN, RHP, RKN, LWR, RWR, LAN, RAN, SKINS, bodyGeo, armGeo, babyGeo } from './body.js';
 import { surfaceMaterial } from './surface.js';
 import { gunGeo, knifeGeo } from './gunmodels.js';
+import { Ragdoll } from './ragdoll.js';
+import { bolt } from './kit.js';
 
 export { SKINS };
 export function babyMesh() { return new THREE.Mesh(babyGeo(), clothMat()); }
@@ -40,6 +42,10 @@ export class Character {
   }
   hold(mesh) { this.hand.clear(); this.gid = mesh?.userData.id; if (mesh) { mesh.position.set(0, .045, -.01); this.hand.add(mesh); } }
   lod(d) { const far = this.mesh.geometry === this.lo; if (far ? d < 11 : d > 13) this.mesh.geometry = far ? this.hi : this.lo; }
+  // physics takes over the body; revive hands it back to the animations
+  die(world, o = {}) { if (this.rag) return; const a = Math.random() * 6.28; this.rag = new Ragdoll(this, world, { dx: Math.sin(a), dz: Math.cos(a), power: 1.2, ...o }); }
+  revive() { if (!this.rag) return; this.rag = null; this.dead = 0; for (const b of this.b) b.rotation.set(0, 0, 0); this.b[0].position.set(0, .95, 0); }
+  flinch(dx, dz, k = 1) { const y = this.root.rotation.y, s = Math.sin(y), c = Math.cos(y); this.hf = -(dx * -s + dz * -c); this.hs = dx * c - dz * s; this.hitK = k; }
   layer(n) { this.root.traverse(m => m.layers.set(n)); }
   dispose() { this.root.removeFromParent(); this.mesh.skeleton.dispose(); }
   // two-bone reach: puts wrist of arm (sh, el, wr) on target vW with hand rotation qH, elbow drawn toward pole vA
@@ -58,7 +64,7 @@ export class Character {
     if (pis) vD.set(s.oneHand ? .12 : .045, -.025, -.47 + rl * .14); else vD.set(.1, -.055, -.3); v1.copy(vD).applyQuaternion(q2.setFromAxisAngle(vN.set(1, 0, 0), p)); v1.lerp(vN.set(.13, -.27 + Math.abs(c) * .025, -.25 + w * .03), sp); v2.add(v1); v2.z += this.kick * .12; v2.y += c * .006 * v;
     const px = v2.x, py = v2.y, pz = v2.z; vD.set(0, -.045, .024).applyQuaternion(qG); const gx = px + vD.x, gy = py + vD.y, gz = pz + vD.z;
     qH.copy(qG).multiply(OFF.hx); vW.copy(OFF.grip).applyQuaternion(qH); vW.x += gx; vW.y += gy; vW.z += gz; vA.set(.62, -1, .15); this.reach(RSH, REL, RWR, k);
-    if (s.oneHand && !rl) return false;
+    if (s.oneHand && !rl || s.call > 0 || s.toss > 0) return false;
     if (pis) { qH.copy(qG).multiply(OFF.hx).multiply(q2.setFromAxisAngle(vN.set(0, 1, 0), -.35)); vD.set(-.026, -.058 - rl * .1, .008).applyQuaternion(qG); }
     else { qH.copy(qG).multiply(q2.setFromAxisAngle(vN.set(0, 0, 1), 2.55)); const mg = Math.sin(this.t * 2) * .02; vD.set(0, -.004 - rl * (.13 + mg), (FORE[this.gid] ?? -.2) * (1 - rl * .6)).applyQuaternion(qG); }
     vW.set(0, .055, .012).applyQuaternion(qH); vW.x += px + vD.x; vW.y += py + vD.y; vW.z += pz + vD.z; vA.set(-.5, -1, .1); this.reach(LSH, LEL, LWR, k); return true;
@@ -70,12 +76,13 @@ export class Character {
   }
   // s: {speed, fwd, pitch, crouch, alive, air, reload, pose}
   update(dt, s) {
+    if (this.rag) return this.rag.step(dt);
     const b = this.b, k = 1 - Math.exp(-dt * 12), R = (i, x, y = 0, z = 0) => { const r = b[i].rotation; r.x += (x - r.x) * k; r.y += (y - r.y) * k; r.z += (z - r.z) * k; };
     this.sp += (s.speed - this.sp) * k; const v = Math.min(1, this.sp / 6), dir = s.fwd < -.2 ? -1 : 1; this.t += dt * (2 + this.sp * 1.75) * dir; const w = Math.sin(this.t), c = Math.cos(this.t); this.kick *= Math.exp(-dt * 14);
-    this.dead += ((s.alive ? 0 : 1) - this.dead) * (1 - Math.exp(-dt * 7)); this.hitK *= Math.exp(-dt * 13); this.fall.rotation.x = this.dead * 1.5 + this.hitK * .13; this.fall.rotation.z = this.hitK * .07 * (this.dv > 0 ? 1 : -1); this.fall.position.y = this.dead * .12; const cr = s.crouch ? 1 : 0;
+    this.dead += ((s.alive ? 0 : 1) - this.dead) * (1 - Math.exp(-dt * 7)); this.hitK *= Math.exp(-dt * 13); const cw = s.pose === 'crawl'; this.fall.rotation.x = (cw ? 0 : this.dead * 1.5) + this.hitK * .15 * (this.hf ?? 1); this.fall.rotation.z = -this.hitK * .12 * (this.hs ?? .5); this.fall.position.y = cw ? 0 : this.dead * .12; if (this.wasAir && !s.air) this.lz = 1; this.wasAir = s.air; this.lz = (this.lz || 0) * Math.exp(-dt * 7); const cr = Math.min(1, (s.crouch ? 1 : 0) + this.lz * .5);
     let hy = .95, held = false; if (s.pose !== undefined || s.slide || s.melee || !s.alive) for (const i of [LWR, RWR, LAN, RAN]) R(i, 0);
     if (!s.alive && !s.pose) { const d = this.dv, m = Math.abs(d); hy = .93; R(HIPS, .05, d * .5, d * .15); R(SPINE, .12, d * .3); R(CHEST, .1, d * .25, d * .2); R(HEAD, .3, d * .9, d * .2); R(LSH, .5 - d * .4, 0, -1.1 - m * .5); R(LEL, .7 + d * .4); R(RSH, .3 + d * .6, 0, 1.25 - m * .4); R(REL, 1 - d * .5); R(LHP, .75 + d * .5, 0, -.3); R(LKN, -1.25 - d * .5); R(RHP, .15 - d * .1, 0, .28); R(RKN, -.35 + d * .25); R(LAN, -.4); R(RAN, -.5); }
-    else if (s.pose === 'crawl') { hy = .2; b[LHP].scale.setScalar(.001); b[RHP].scale.setScalar(.001); const q = Math.sin(this.t * 1.5); R(HIPS, -1.42, q * .12, 0); R(SPINE, .22, 0, q * .12); R(CHEST, .25, 0, q * .1); R(HEAD, .75, q * .2, .15); R(LSH, 2.5 + q * .55, 0, .25); R(RSH, 2.5 - q * .55, 0, -.25); R(LEL, .5 - q * .4); R(REL, .5 + q * .4); }
+    else if (s.pose === 'crawl') { hy = .2; b[LHP].scale.setScalar(.001); b[RHP].scale.setScalar(.001); const q = Math.sin(this.t * 1.5); R(HIPS, -1.42, q * .12, 0); R(SPINE, .22, 0, q * .12); R(CHEST, .25, 0, q * .1); R(HEAD, .75, q * .2, .15); R(LSH, 2.5 + q * .55, 0, .25); R(RSH, 2.5 - q * .55, 0, -.25); R(LEL, .5 - q * .4); R(REL, .5 + q * .4); if (!s.alive) { hy = .13; R(HIPS, -1.55, 0, this.dv * .2); R(SPINE, .02); R(CHEST, 0); R(HEAD, .1, this.dv * .9); R(LSH, 2.7, 0, .5); R(RSH, 1.2, 0, -.9); R(LEL, .7); R(REL, .9); } }
     else if (s.pose === 'zombie') { const k2 = this.lm ??= Math.random(), run = s.run ? 1 : 0, sw = Math.sin(this.t * .5 + k2 * 9), at = s.attack ? Math.sin(performance.now() * .012 + k2 * 6) * .5 : 0, st = (.42 + run * .5) * v; hy = 0; R(HIPS, -.08 - run * .2, sw * .08, sw * .07); R(SPINE, -.16 - run * .12, w * .12 * v, sw * .08); R(CHEST, -.1, sw * .1, .08 * (k2 - .5)); R(HEAD, -.05 + run * .3, sw * .2, .5 * (k2 - .5)); R(LSH, .95 + k2 * .5 + at + run * w * .4, 0, .18); R(RSH, s.leash ? 1.25 : 1.35 - k2 * .5 - at - run * w * .4, 0, -.12); R(LEL, .35 + k2 * .5); R(REL, .3 + (1 - k2) * .5); R(LHP, w * st); R(RHP, -w * st * (run ? 1 : .55) - .05); R(LKN, -.16 - Math.max(0, c) * (.5 + run * .8) * v); R(RKN, -.14 - Math.max(0, -c) * (.2 + run) * v); }
     else if (s.slide) { const p = s.pitch || 0; hy = .34; R(HIPS, .62, 0, .1); R(SPINE, -.12 + p * .2); R(CHEST, -.1 + p * .3); R(HEAD, -.35 + p * .35); R(RSH, .85 + p * .5 + this.kick, 0, -.12); R(REL, .4); R(LSH, s.oneHand ? -.6 : .9 + p * .5, 0, s.oneHand ? -.4 : .42); R(LEL, .4); R(LHP, .95); R(RHP, 1.25); R(LKN, -.12); R(RKN, -1.5); }
     else if (s.pose === 'lean') { // the fold
@@ -90,7 +97,9 @@ export class Character {
       else if (this.gid === 'knife') { R(RSH, .62 + w * .3 * v, 0, .12); R(REL, 1.35); R(RWR, 0); R(LSH, .45 - w * .5 * v, 0, -.12); R(LEL, 1.1); R(LWR, 0); }
       const A = .72 * v + .1 * run; R(LHP, st * .42 + v * .16 + w * A + cr * .95 + (s.air ? .5 : 0), .1 * st, -.1 * st - cr * .12); R(RHP, -st * .16 + v * .16 - w * A + cr * .55 + (s.air ? .2 : 0), -.3 * st, .16 * st + cr * .16);
       R(LKN, -st * .42 - v * .22 - Math.max(0, c) * 1.25 * v - cr * 1.05 - (s.air ? .7 : 0)); R(RKN, -st * .3 - v * .22 - Math.max(0, -c) * 1.25 * v - cr * 1.45 - (s.air ? .5 : 0));
-      if (!s.melee && this.gid && this.gid !== 'knife') { held = this.aim(s, k, v, run); if (!held) { R(LSH, .12 - w * .55 * v, 0, -.16); R(LEL, .35 + v * .7); R(LWR, 0); } }
+      if (!s.melee && this.gid && this.gid !== 'knife') { held = this.aim(s, k, v, run); if (!held && !(s.call > 0) && !(s.toss > 0)) { R(LSH, .12 - w * .55 * v, 0, -.16); R(LEL, .35 + v * .7); R(LWR, 0); } }
+      if (s.call > 0) { R(LSH, 1.05, 0, .3); R(LEL, 2.25); R(LWR, 0); R(HEAD, .02, .45, .12); } // phone to the ear
+      else if (s.toss > 0) { const q = 1 - s.toss / .5; if (q < .32) { R(LSH, -.7, 0, -.35); R(LEL, 1.5); } else { const kk = 1 - Math.exp(-dt * 26); b[LSH].rotation.x += (2.5 - q * 1.6 - b[LSH].rotation.x) * kk; b[LEL].rotation.x += (.25 - b[LEL].rotation.x) * kk; R(CHEST, -.16, -.3); } }
     }
     if (s.alive !== false && s.pose !== 'crawl' && !s.slide && (hy === 0 || s.pose === 'hype')) hy = this.plant(k, R, s.pose === 'hype' ? 0 : c, s.pose === 'hype' ? 0 : v, s.air); b[0].position.y += (hy - b[0].position.y) * Math.min(1, k * 1.6);
   }
@@ -136,9 +145,9 @@ export const GUNS = [
 export const GI = Object.fromEntries(GUNS.map((g, i) => [g.id, i]));
 export const FINISH = [{ n: 'Factory', lv: 1, c: '#ffffff' }, { n: 'Bodega Teal', lv: 2, c: '#4fd8d0', p: 1 }, { n: 'Hot Pink Slip', lv: 3, c: '#ff5aa8', p: 1 }, { n: 'Government Cheese', lv: 5, c: '#ffc22e', p: 1 }, { n: 'Iced Out', lv: 8, c: '#e6f2ff', ice: 1 }, { n: 'Solid Gold', lv: 12, c: '#ffc247', ice: 1 }];
 const gm = new Map();
-export function gunMesh(i, fin = 0) {
+export function gunMesh(i, fin = 0, mask = 0) {
   if (!gm.has(fin)) { const f = FINISH[fin] || FINISH[0]; gm.set(fin, f.ice ? new THREE.MeshStandardMaterial({ color: f.c, metalness: 1, roughness: .2, envMapIntensity: 2.6, side: 2 }) : surfaceMaterial(f.p ? { color: new THREE.Color(f.c).multiplyScalar(2.4), envMapIntensity: 1.6, emissive: f.c, emissiveIntensity: .02 } : { envMapIntensity: 2.4 })); }
-  const m = new THREE.Mesh(gunGeo(GUNS[i].id), gm.get(fin)); m.castShadow = true; Object.assign(m.userData, gunGeo(GUNS[i].id).userData, { id: GUNS[i].id }); return m;
+  const m = new THREE.Mesh(gunGeo(GUNS[i].id), gm.get(fin)); m.castShadow = true; Object.assign(m.userData, gunGeo(GUNS[i].id).userData, { id: GUNS[i].id }); const mg = gunGeo(GUNS[i].id).magG; let q = null; if (mg) { q = new THREE.Mesh(mg, gm.get(fin)); q.name = 'mag'; q.castShadow = true; m.add(q); } return mask ? bolt(m, GUNS[i].id, mask, q) : m;
 }
 export function knifeMesh() { gm.has(0) || gunMesh(0); const m = new THREE.Mesh(knifeGeo(), gm.get(0)); m.castShadow = true; m.userData.id = 'knife'; return m; }
 export function slipperMesh() { const a = new THREE.Mesh(new RoundedBoxGeometry(.09, .03, .27, 3, .012), new THREE.MeshStandardMaterial({ color: '#ff5aa8', roughness: .7 })), s = new THREE.Mesh(new THREE.TorusGeometry(.045, .014, 8, 14, Math.PI), new THREE.MeshStandardMaterial({ color: '#fff' })); s.position.set(0, .01, -.05); a.add(s); a.castShadow = true; return a; }

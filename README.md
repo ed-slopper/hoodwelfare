@@ -51,10 +51,12 @@ There is no build step. Uses [three.js](https://threejs.org) and PeerJS, both MI
 
 ## Look
 
-Cel-shaded street style: stepped light, thin ink edges from the depth buffer, contact shading, hard afternoon sun on the versus maps and neon night on the zombies avenue. All models and textures are generated in code.
+Realistic street look by default: low sun, contact shading, weathered walls and haze on the versus maps, neon night on the zombies avenue. The older cartoon look and two steps in between are in Settings under Style. All models are generated in code.
 
 Walk over a gun dropped by a fallen player and press E (X on a pad) to swap it for yours, or to grab ammo if you already carry one.
 
 ## Scanned textures and props
 
 Brick, asphalt, concrete, metal and wood textures and the street props in `assets/` are from [Poly Haven](https://polyhaven.com), released under CC0 (public domain). They were resized and simplified for the web. The rest of the art is generated in code.
+
+Gunshots are layered from [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library) and reload sounds from OpenGameArt recordings, all CC0. The announcer and the chant are synthetic voices made with [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) (Apache 2.0) from written descriptions, not copies of any real person.
