@@ -57,4 +57,4 @@ Walk over a gun dropped by a fallen player and press E (X on a pad) to swap it f
 
 ## Scanned textures and props
 
-Brick, asphalt, concrete and metal textures and the street props in `assets/` are from [Poly Haven](https://polyhaven.com), released under CC0 (public domain). They were resized and simplified for the web. The rest of the art is generated in code.
+Brick, asphalt, concrete, metal and wood textures and the street props in `assets/` are from [Poly Haven](https://polyhaven.com), released under CC0 (public domain). They were resized and simplified for the web. The rest of the art is generated in code.

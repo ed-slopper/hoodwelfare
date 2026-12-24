@@ -1,5 +1,7 @@
 // Maps, materials, collision and bot navigation. Everything is generated in code.
 import { dress, reskin } from './scans.js';
+import { carParts, carKind, crateParts, dumpsterParts } from './street.js';
+export { carParts };
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -92,6 +94,10 @@ export function materials() {
   m.glass = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .12, metalness: .45, envMapIntensity: 1.1 });
   m.worn = worn(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
   m.puddle = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .06, metalness: .1, envMapIntensity: 1.5, transparent: true, opacity: .55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
+  m.rubber = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82 });
+  m.chrome = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .24, metalness: .92, envMapIntensity: 1.7 });
+  m.steel = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .66, metalness: .25, envMapIntensity: 1.1 });
+  m.crate = mk((g, h) => { fill(g, '#8a7a66'); fill(h, '#808080'); speckle(g, 5000, .12, 2, R); }, 1, { roughness: .88 });
   m.glow = new THREE.MeshBasicMaterial({ vertexColors: true });
   for (const k of ['brick', 'asphalt', 'walk', 'conc', 'siding', 'shingle', 'wood']) weather(m[k]);
   reskin(m); return MATS = m;
@@ -117,22 +123,8 @@ export function textTexture(lines, { w = 1024, h = 256, bg = null, fg = '#fff', 
 }
 
 /* ---------- car body, used for parked cars and streak vehicles ---------- */
-export function carParts(color = '#222', old = false) {
-  const ex = (pts, d, bev) => { const s = new THREE.Shape(); pts.forEach((p, i) => i ? s.lineTo(p[0], p[1]) : s.moveTo(p[0], p[1])); s.closePath(); const g = new THREE.ExtrudeGeometry(s, { depth: d - bev * 2, bevelEnabled: true, bevelSize: bev, bevelThickness: bev, bevelSegments: 2, steps: 1 }); g.translate(0, 0, -d / 2 + bev); return g; };
-  const L = old ? 2.6 : 2.25, out = [], box = (w, h, d, x, y, z, m, c) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); out.push([g, m, c]); };
-  out.push([ex([[-L, .34], [-L, .74], [-L + .14, .9], [-1.2, .95], [1, .95], [L - .25, .82], [L, .62], [L, .34]], 1.8, .06), 'car', color]);
-  out.push([ex(old ? [[-1.5, .93], [-1.2, 1.4], [.5, 1.42], [.95, .93]] : [[-1.7, .93], [-1.05, 1.38], [.3, 1.4], [1.15, .93]], 1.5, .05), 'glass', '#10141a']);
-  box(old ? 1.5 : 1.2, .05, 1.42, -.37, 1.44, 0, 'car', color);
-  for (const x of [-L + .85, L - .85]) for (const z of [-.86, .86]) {
-    const w = new THREE.CylinderGeometry(.34, .34, .22, 18); w.rotateX(Math.PI / 2); w.translate(x, .34, z); out.push([w, 'paint', '#0b0b0c']);
-    const r = new THREE.CylinderGeometry(.2, .2, .24, 10); r.rotateX(Math.PI / 2); r.translate(x, .34, z); out.push([r, 'metal', '#dfe3ea']);
-  }
-  for (const z of [-.62, .62]) { box(.06, .13, .36, L - .02, .66, z, 'glass', '#8a8f98'); box(.06, .14, .4, -L + .02, .7, z, 'paint', '#7a0c0c'); }
-  box(.08, .16, 1.7, L + .01, .42, 0, 'metal', '#9a9da3'); box(.08, .16, 1.7, -L - .01, .42, 0, 'metal', '#9a9da3');
-  return out;
-}
 function prep(g, color) {
-  if (g.index) g = g.toNonIndexed();
+  const own = g.userData.tinted; if (g.index) g = g.toNonIndexed(); if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); if (own) return g;
   const n = g.attributes.position.count, c = new THREE.Color(color), a = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
   g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g;
@@ -166,6 +158,7 @@ export class World {
   // a bit of street life around a point
   junk(x, z, n = 3, r = 1) { const D = this.D; for (let i = 0; i < n; i++) { const a = D() * 6.28, k = pick2(D, ['bag', 'bag', 'bag', 'carton', 'carton', 'tray', 'tyre', 'spray']), s = k === 'bag' ? .95 + D() * .45 : k === 'carton' ? .8 + D() * .5 : 1; this.put(k, x + Math.cos(a) * r * (.7 + D() * .5), z + Math.sin(a) * r * (.7 + D() * .5), { ry: D() * 6.28, s, loose: true, ...(k === 'tyre' ? { rx: Math.PI / 2, y: .085 } : {}) }); } }
   solid(x0, y0, z0, x1, y1, z1) { const c = { x0, y0, z0, x1, y1, z1, on: true }; this.col.push(c); return c; }
+  parts(list, x, y, z, ry = 0) { for (let [g, m, c] of list) { if (ry) g.rotateY(ry); g.translate(x, y, z); (this.batches[m] ??= []).push(prep(g, c)); } }
   // x,z centre; y bottom
   box(mat, x, y, z, w, h, d, color, solid = true, scale) { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y + h / 2, z); return this.add(g, mat, color, solid, scale); }
   cyl(mat, x, y, z, r, h, color, solid = false, r2 = r) { const g = new THREE.CylinderGeometry(r2, r, h, 14); g.translate(x, y + h / 2, z); this.add(g, mat, color); if (solid) this.solid(x - r * .8, y, z - r * .8, x + r * .8, y + h, z + r * .8); }
@@ -213,11 +206,11 @@ export class World {
     this.put('cam', x + w * .45, z + dir * .34, { y: 2.6, ry }); if (open) { this.light(x, 2.9, z + dir * 1.6, col, 12); if (this.D() < .5) this.put('wet', x + w * .22, z + dir * .9, { ry: this.D() * 6, loose: true }); }
   }
   car(x, z, ry, color, old) {
-    if (old && this.D() < .45) this.put('cover', x, z, { ry: ry + Math.PI / 2, s: [1, 1, 1.12] }); else for (const [g, m, c] of carParts(color, old)) { g.rotateY(ry); g.translate(x, 0, z); const uv = g.attributes.uv; if (!uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); this.add(g, m, c); }
-    const s = Math.abs(Math.sin(ry)) > .5, L = old ? 2.6 : 2.25; const bx = (l, w, h, y = 0) => this.solid(x - (s ? w : l), y, z - (s ? l : w), x + (s ? w : l), h, z + (s ? l : w)); bx(L, .9, .92); bx(1.2, .75, 1.42, .9);
+    const kind = carKind(x, z, old); if (old && this.D() < .45) this.put('cover', x, z, { ry: ry + Math.PI / 2, s: [1, 1, 1.12] }); else this.parts(carParts(color, old, kind, Math.floor(Math.abs(x * 7 + z * 13)) + 1), x, 0, z, ry);
+    const s = Math.abs(Math.sin(ry)) > .5, L = old ? 2.6 : 2.25; const bx = (l, w, h, y = 0) => this.solid(x - (s ? w : l), y, z - (s ? l : w), x + (s ? w : l), h, z + (s ? l : w)); bx(L, .9, .92); if (kind === 2) { const c = Math.cos(ry), q = Math.sin(ry), o = -.55, X = x + o * c, Z = z - o * q; this.solid(X - (s ? .75 : 1.45), .9, Z - (s ? 1.45 : .75), X + (s ? .75 : 1.45), 1.56, Z + (s ? 1.45 : .75)); } else bx(1.2, .75, 1.42, .9);
   }
-  dumpster(x, z, ry = 0, c = '#2d5a3c') { const w = ry ? 1.3 : 2.4, d = ry ? 2.4 : 1.3; this.box('metal', x, .12, z, w, 1.25, d, c); this.box('paint', x, 1.37, z, w + .08, .09, d + .08, '#151617'); for (const q of [-1, 1]) this.junk(x + (ry ? 0 : q * (w / 2 + .4)), z + (ry ? q * (d / 2 + .4) : 0), 3, .35); if (this.D() < .5) this.put('canr', x + (ry ? .2 : w / 2 + 1.1), z + (ry ? d / 2 + 1.1 : .2), { ry: this.D() * 6, loose: true }); }
-  crate(x, z, s = 1.2, y = 0) { this.box('wood', x, y, z, s, s, s, '#fff'); for (const e of [-1, 1]) for (const f of [-1, 1]) this.box('wood', x + e * s * .47, y, z + f * s * .47, .1, s + .03, .1, '#c9b08e', false); const D = this.D, q = D(); if (y === 0) { if (q < .3) this.put('boombox', x, z, { y: s + .01, ry: D() * 6 }); else if (q < .55) this.put('carton', x, z, { y: s + .01, ry: D() * 6 }); else if (q < .75) this.put('tray', x, z, { y: s + .01, ry: D() * 6 }); else if (q < .9) for (const e of [-.1, .12]) this.put('spray', x + e, z + e * .5, { y: s + .01, ry: D() * 6 }); this.junk(x, z, 1, s * .5 + .4); } }
+  dumpster(x, z, ry = 0, c = '#2d5a3c') { const w = ry ? 1.3 : 2.4, d = ry ? 2.4 : 1.3; this.parts(dumpsterParts(c, Math.floor(Math.abs(x * 3 + z * 5)) + 1), x, 0, z, ry ? (x > 0 ? -Math.PI / 2 : Math.PI / 2) : z > 0 ? Math.PI : 0); this.solid(x - w / 2, 0, z - d / 2, x + w / 2, 1.37, z + d / 2); for (const q of [-1, 1]) this.junk(x + (ry ? 0 : q * (w / 2 + .4)), z + (ry ? q * (d / 2 + .4) : 0), 3, .35); if (this.D() < .5) this.put('canr', x + (ry ? .2 : w / 2 + 1.1), z + (ry ? d / 2 + 1.1 : .2), { ry: this.D() * 6, loose: true }); }
+  crate(x, z, s = 1.2, y = 0) { this.parts(crateParts(s, Math.floor(Math.abs(x * 11 + z * 17 + y * 5)) + 1), x, y, z); this.solid(x - s / 2, y, z - s / 2, x + s / 2, y + s, z + s / 2); const D = this.D, q = D(); if (y === 0) { if (q < .3) this.put('boombox', x, z, { y: s + .01, ry: D() * 6 }); else if (q < .55) this.put('carton', x, z, { y: s + .01, ry: D() * 6 }); else if (q < .75) this.put('tray', x, z, { y: s + .01, ry: D() * 6 }); else if (q < .9) for (const e of [-.1, .12]) this.put('spray', x + e, z + e * .5, { y: s + .01, ry: D() * 6 }); this.junk(x, z, 1, s * .5 + .4); } }
   barrier(x, z, ry = 0, l = 3) { const n = Math.max(1, Math.round(l / 1.65)), w = l / n; for (let i = 0; i < n; i++) { const o = (i - (n - 1) / 2) * w; this.put('barrier', x + (ry ? 0 : o), z + (ry ? o : 0), { ry: ry ? Math.PI / 2 : 0, s: [w / 1.545, 1.2, .95] }); } const a = (ry ? .55 : l) / 2, b = (ry ? l : .55) / 2, c = (ry ? .28 : l) / 2, d = (ry ? l : .28) / 2; this.solid(x - a, 0, z - b, x + a, .35, z + b); this.solid(x - c, .35, z - d, x + c, 1, z + d); }
   container(x, z, ry, c) { this.box('metal', x, 0, z, ry ? 2.5 : 6.2, 2.6, ry ? 6.2 : 2.5, c, true, .5); }
   fence(x0, z0, x1, z1, h = 3) {
@@ -368,7 +361,7 @@ export class World {
   /* ---------- navigation grid ---------- */
   buildNav() {
     const [x0, z0, x1, z1] = this.bounds; this.nw = Math.ceil(x1 - x0); this.nh = Math.ceil(z1 - z0); this.nav = new Uint8Array(this.nw * this.nh).fill(1); const gates = new Set(this.gates.map(g => g.c));
-    for (const c of this.col) { if (gates.has(c) || c.y1 < .5 || c.y0 > 1.6) continue; const e = .42; for (let j = Math.max(0, Math.floor(c.z0 - e - z0)); j < Math.min(this.nh, c.z1 + e - z0); j++) for (let i = Math.max(0, Math.floor(c.x0 - e - x0)); i < Math.min(this.nw, c.x1 + e - x0); i++) { const px = x0 + i + .5, pz = z0 + j + .5; if (px > c.x0 - e && px < c.x1 + e && pz > c.z0 - e && pz < c.z1 + e) this.nav[j * this.nw + i] = 0; } }
+    for (const c of this.col) { if (gates.has(c) || c.y1 < .5 || c.y0 > 1.6) continue; const e = Math.max(.42, .505 - (c.x1 - c.x0) / 2), f = Math.max(.42, .505 - (c.z1 - c.z0) / 2); /* thin walls must cover at least one cell, or paths go through them */ for (let j = Math.max(0, Math.floor(c.z0 - f - z0)); j < Math.min(this.nh, c.z1 + f - z0); j++) for (let i = Math.max(0, Math.floor(c.x0 - e - x0)); i < Math.min(this.nw, c.x1 + e - x0); i++) { const px = x0 + i + .5, pz = z0 + j + .5; if (px > c.x0 - e && px < c.x1 + e && pz > c.z0 - f && pz < c.z1 + f) this.nav[j * this.nw + i] = 0; } }
     // keep only the main connected area so nobody spawns in a wall
     const s = this.spawns[0][0], seen = new Uint8Array(this.nav.length), q = [this.near(s[0], s[1])]; seen[q[0]] = 1;
     while (q.length) { const c = q.pop(), i = c % this.nw; for (const n of [i ? c - 1 : -1, i < this.nw - 1 ? c + 1 : -1, c - this.nw, c + this.nw]) if (n >= 0 && n < seen.length && !seen[n] && this.nav[n]) { seen[n] = 1; q.push(n); } }
@@ -376,7 +369,7 @@ export class World {
   }
   cell(x, z) { return clamp(Math.floor(z - this.bounds[1]), 0, this.nh - 1) * this.nw + clamp(Math.floor(x - this.bounds[0]), 0, this.nw - 1); }
   pos(c) { return [this.bounds[0] + c % this.nw + .5, this.bounds[1] + Math.floor(c / this.nw) + .5]; }
-  near(x, z) { const c = this.cell(x, z); if (this.nav[c]) return c; const ci = c % this.nw, cj = Math.floor(c / this.nw); for (let r = 1; r < 14; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const a = ci + i, b = cj + j; if (a >= 0 && b >= 0 && a < this.nw && b < this.nh && this.nav[b * this.nw + a]) return b * this.nw + a; } return c; }
+  near(x, z) { const c = this.cell(x, z); if (this.nav[c]) return c; const ci = c % this.nw, cj = Math.floor(c / this.nw); let far = -1; for (let r = 1; r < 14; r++) { let best = -1, bd = 1e9; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const a = ci + i, b = cj + j; if (a >= 0 && b >= 0 && a < this.nw && b < this.nh && this.nav[b * this.nw + a]) { const n = b * this.nw + a, [px, pz] = this.pos(n), d = Math.hypot(px - x, pz - z); if (far < 0) far = n; if (d < bd && this.clear(x, 1, z, px, 1, pz)) { bd = d; best = n; } } } if (best >= 0) return best; if (far >= 0 && r > 2) return far; } return far < 0 ? c : far; }
   randomPos(x0 = this.bounds[0], x1 = this.bounds[2]) { for (let i = 0; i < 80; i++) { const c = this.cell(rand(x0, x1), rand(this.bounds[1], this.bounds[3])); if (this.nav[c]) return this.pos(c); } return this.pos(this.near((x0 + x1) / 2, 0)); }
   path(ax, az, bx, bz) {
     const W = this.nw, s = this.near(ax, az), e = this.near(bx, bz), g = new Map([[s, 0]]), from = new Map(), heap = [[0, s]], ei = e % W, ej = Math.floor(e / W), done = new Set();
