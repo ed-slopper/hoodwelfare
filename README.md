@@ -1,0 +1,45 @@
+# HOODWELFARE
+
+A free first-person shooter that runs in the browser. Two broke crews, the EBT Mob and the WIC Side, fight over nothing in particular.
+
+**Play: https://ed-slopper.github.io/hoodwelfare/**
+
+An original game with its own maps, characters, guns, art and sound. Not affiliated with any other game. Everything you see and hear is generated in code, so there are no asset downloads.
+
+## Modes
+
+- **Beef**: team vs team, first to 50
+- **Turf Tax**: hold the corner, and the corner moves
+- **Everybody Hates Everybody**: free for all, first to 25
+- **Dad of the Year**: co-op. Carry your sick kid five blocks up the avenue to the ER. Your guns fire naloxone, so nobody dies. They sober up and thank you.
+
+## Killstreaks (pick 3)
+
+| Kills | Streak | What it does | How to beat it |
+|---|---|---|---|
+| 3 | Nosy Auntie | Shows enemies on the map, 15s | Crouch |
+| 4 | Benefits Drop | Cheese crate: heal, armor, ammo, 4 uses | Steal it |
+| 5 | Gas Station Pills | Speed and 35% damage resistance, 12s | Wait it out |
+| 6 | Baby Mama | Chases enemies with a slipper, 20s | 260 HP, shoot her |
+| 7 | Grandma's Buick | Drive-by granny | 450 HP, stays on the road |
+| 8 | Pigeon Strike | Area damage and blinding poop | Get under a roof |
+| 9 | Child Support | Takes 40 HP (never lethal), slows, marks | Hide and heal |
+| 11 | Direct Deposit | 18s of free ammo, healing, double points | Run |
+
+Kills made by a streak do not count toward the next one. In Beef, a crew that is 10 behind gets streaks one kill cheaper.
+
+## Multiplayer
+
+Online play is peer to peer over WebRTC. One player's browser hosts, up to 8 humans, bots fill the rest. The free public [PeerJS](https://peerjs.com) broker introduces players to each other, and there is no game server.
+
+- People in your room can see your IP address.
+- Some strict networks cannot connect directly.
+- The host is trusted, and if the host leaves the room closes.
+
+Couch play: up to 4 in split-screen, and couch players can join online rooms together. Player 1 uses keyboard and mouse, the rest use gamepads (player 2 can use arrows and numpad).
+
+## Run it locally
+
+    npx http-server . -p 8123
+
+There is no build step. Uses [three.js](https://threejs.org) and PeerJS, both MIT, bundled in `vendor/`.

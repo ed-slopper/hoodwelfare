@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HOODWELFARE</title>
+<meta name="description" content="Free browser FPS. Block vs block, dumb killstreaks, split-screen, peer-to-peer. Plus one dad, one sick baby and a very long avenue.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23ffc22e'/><circle cx='10' cy='11' r='3.5' fill='%23c98414'/><circle cx='21' cy='19' r='5' fill='%23c98414'/><circle cx='10' cy='24' r='2.5' fill='%23c98414'/></svg>">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+<script src="vendor/peerjs.min.js"></script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="huds"></div>
+<div id="feed"></div>
+<div id="board" hidden></div>
+
+<main id="menu">
+  <header><h1>HOOD<br>WELFARE</h1><p id="tagline">Free to play. Expensive to live.</p></header>
+  <nav id="tabs"><button data-tab="play" class="on">Play</button><button data-tab="kit">Loadout</button><button data-tab="set">Settings</button><button data-tab="how">Controls</button></nav>
+
+  <section id="t-play">
+    <div id="modes" class="cards"></div>
+    <div class="row">
+      <label>Name <input id="name" maxlength="16" autocomplete="off" spellcheck="false"></label>
+      <label id="l-map">Map <select id="map"></select></label>
+      <label id="l-bots">Bots <select id="bots"><option>0</option><option>3</option><option>5</option><option>7</option><option selected>9</option><option>11</option><option>13</option></select></label>
+      <label id="l-diff">Bot skill <select id="diff"><option value="0">Unemployed</option><option value="1" selected>Part-time</option><option value="2">Two jobs</option></select></label>
+      <label>Couch players <select id="locals"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+    </div>
+    <p id="padinfo"></p>
+    <div class="go"><button id="b-play" class="big">Play now</button><button id="b-quick">Quick match online</button><button id="b-host">Host private room</button>
+      <form id="f-join"><input id="code" maxlength="6" placeholder="ROOM CODE" autocomplete="off" spellcheck="false" aria-label="Room code"><button>Join</button></form></div>
+    <p id="status" role="status"></p>
+  </section>
+
+  <section id="t-kit" hidden>
+    <div class="kit"><div><h2>Primary</h2><div id="k-pri" class="list"></div></div><div><h2>Sidearm</h2><div id="k-sec" class="list"></div><h2>Finish <small id="lvl"></small></h2><div id="k-fin" class="list chips"></div></div><div><h2>Killstreaks <small>pick 3</small></h2><div id="k-str" class="list"></div></div></div>
+  </section>
+
+  <section id="t-set" hidden>
+    <div class="row col">
+      <label>Mouse sensitivity <input id="s-sens" type="range" min=".2" max="3" step=".05"></label>
+      <label>Gamepad sensitivity <input id="s-pad" type="range" min=".3" max="2" step=".05"></label>
+      <label>Sound effects <input id="s-sfx" type="range" min="0" max="1" step=".05"></label>
+      <label>Music <input id="s-mus" type="range" min="0" max="1" step=".05"></label>
+      <label>Graphics <select id="s-q"><option value="low">Low (old laptop)</option><option value="med">Medium</option><option value="high">High</option></select></label>
+      <label><span>Announcer voice</span> <input id="s-voice" type="checkbox"></label>
+      <label><span>Invert look</span> <input id="s-inv" type="checkbox"></label>
+    </div>
+  </section>
+
+  <section id="t-how" hidden>
+    <table><thead><tr><th></th><th>Keyboard + mouse</th><th>Gamepad</th><th>Player 2, no gamepad</th></tr></thead><tbody>
+      <tr><th>Move / look</th><td>WASD / mouse</td><td>Sticks</td><td>Arrows / numpad 4 6 8 5</td></tr>
+      <tr><th>Shoot / aim</th><td>Left / right click</td><td>RT / LT</td><td>Numpad 0 / .</td></tr>
+      <tr><th>Sprint / crouch</th><td>Shift / C</td><td>L3 / B</td><td>Right Shift / none</td></tr>
+      <tr><th>Jump</th><td>Space</td><td>A</td><td>Right Ctrl</td></tr>
+      <tr><th>Reload / swap gun</th><td>R / Q or wheel</td><td>X / Y</td><td>Numpad Enter / +</td></tr>
+      <tr><th>Slipper slap</th><td>V</td><td>RB or R3</td><td>Numpad 9</td></tr>
+      <tr><th>Killstreaks</th><td>3, 4, 5</td><td>D-pad left, up, right</td><td>Numpad 1 2 3</td></tr>
+      <tr><th>Buy / revive</th><td>E</td><td>X</td><td>Numpad 7</td></tr>
+      <tr><th>Scoreboard</th><td>Tab</td><td>Back</td><td></td></tr>
+    </tbody></table>
+    <p>Sprint then crouch to slide. Crouching hides you from the Nosy Auntie.</p>
+  </section>
+  <footer>Fictional crews, fictional people, cartoon violence, dumb jokes. Online play connects players directly, so people in your room can see your IP address.</footer>
+</main>
+
+<div id="pause" hidden><div class="box"><h2>Smoke break</h2><p id="roomcode"></p><button id="b-resume" class="big">Resume</button><button id="b-copy">Copy invite link</button><button id="b-leave">Leave match</button><p class="sm">Online matches keep running while you are in here.</p></div></div>
+<div id="endscr" hidden><div class="box"><h2 id="e-title"></h2><p id="e-msg"></p><div id="e-board"></div><p id="e-rep"></p><button id="b-again" class="big">Run it back</button><button id="b-menu">Main menu</button></div></div>
+<div id="load" hidden><p>Pouring concrete...</p></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

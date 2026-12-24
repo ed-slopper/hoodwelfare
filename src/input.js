@@ -1,0 +1,29 @@
+// One controller object per local player: keyboard+mouse, gamepad, or shared-keyboard fallback.
+export const settings = Object.assign({ sens: 1, pad: 1, quality: 'med', invert: false }, JSON.parse(localStorage.getItem('hw_set') || '{}'));
+const keys = new Set(), pressed = new Set(); let mdx = 0, mdy = 0, wheel = 0, mb = [0, 0, 0];
+export let locked = false;
+export function initInput(canvas, onUnlock) {
+  addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return; if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Quote', 'Slash'].includes(e.code) && document.body.classList.contains('playing')) e.preventDefault(); if (!e.repeat) pressed.add(e.code); keys.add(e.code); });
+  addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => { keys.clear(); mb = [0, 0, 0]; });
+  addEventListener('mousemove', e => { if (locked) { mdx += Math.max(-300, Math.min(300, e.movementX)); mdy += Math.max(-300, Math.min(300, e.movementY)); } });
+  addEventListener('mousedown', e => { if (locked) { mb[e.button] = 1; pressed.add('M' + e.button); } }); addEventListener('mouseup', e => mb[e.button] = 0); addEventListener('wheel', e => { if (locked) wheel += Math.sign(e.deltaY); }, { passive: true });
+  addEventListener('contextmenu', e => { if (document.body.classList.contains('playing')) e.preventDefault(); });
+  document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === canvas; if (!locked) { mb = [0, 0, 0]; keys.clear(); onUnlock(); } });
+}
+export const down = k => keys.has(k), hit = k => pressed.has(k);
+export function endFrame() { pressed.clear(); mdx = mdy = wheel = 0; }
+export const pads = () => [...(navigator.getGamepads?.() || [])].filter(p => p && p.connected && p.axes.length >= 4);
+const blank = () => ({ mx: 0, mz: 0, lx: 0, ly: 0, fire: false, tap: false, ads: false, jump: false, crouch: false, sprint: false, reload: false, swap: false, use: false, useHit: false, melee: false, streak: -1, score: false, pad: false });
+class KBM { read() { const o = blank(), k = .0021 * settings.sens; o.mx = (down('KeyD') ? 1 : 0) - (down('KeyA') ? 1 : 0); o.mz = (down('KeyW') ? 1 : 0) - (down('KeyS') ? 1 : 0); o.lx = -mdx * k; o.ly = -mdy * k * (settings.invert ? -1 : 1); o.fire = !!mb[0]; o.tap = hit('M0'); o.ads = !!mb[2]; o.jump = down('Space'); o.crouch = down('KeyC'); o.sprint = down('ShiftLeft'); o.reload = hit('KeyR'); o.swap = hit('KeyQ') || wheel !== 0 || hit('Digit1') || hit('Digit2'); o.use = down('KeyE'); o.useHit = hit('KeyE'); o.melee = hit('KeyV') || hit('M1'); o.streak = hit('Digit3') ? 0 : hit('Digit4') ? 1 : hit('Digit5') ? 2 : -1; o.score = down('Tab'); return o; } get label() { return 'Keyboard + mouse'; } }
+class KB2 { read(dt) { const o = blank(), n = 'Numpad'; o.mx = (down('ArrowRight') ? 1 : 0) - (down('ArrowLeft') ? 1 : 0); o.mz = (down('ArrowUp') ? 1 : 0) - (down('ArrowDown') ? 1 : 0); o.lx = ((down(n + '4') ? 1 : 0) - (down(n + '6') ? 1 : 0)) * dt * 2.7; o.ly = ((down(n + '8') ? 1 : 0) - (down(n + '5') ? 1 : 0)) * dt * 1.6; o.fire = down(n + '0'); o.tap = hit(n + '0'); o.ads = down(n + 'Decimal'); o.jump = down('ControlRight'); o.sprint = down('ShiftRight'); o.reload = hit(n + 'Enter'); o.swap = hit(n + 'Add'); o.use = down(n + '7'); o.useHit = hit(n + '7'); o.melee = hit(n + '9'); o.streak = hit(n + '1') ? 0 : hit(n + '2') ? 1 : hit(n + '3') ? 2 : -1; o.pad = true; return o; } get label() { return 'Arrows + numpad'; } }
+class Pad {
+  constructor(i) { this.i = i; this.p = {}; this.cr = false; this.sp = false; }
+  read(dt) {
+    const o = blank(), g = pads()[this.i]; o.pad = true; if (!g) return o; const dz = v => Math.abs(v) < .14 ? 0 : (Math.abs(v) - .14) / .86 * Math.sign(v), b = i => (g.buttons[i]?.value || 0) > .35, h = i => { const n = b(i), r = n && !this.p[i]; this.p[i] = n; return r; };
+    o.mx = dz(g.axes[0]); o.mz = -dz(g.axes[1]); o.ads = b(6); const s = (o.ads ? 1.5 : 3.3) * settings.pad * dt, c = v => Math.sign(v) * Math.abs(v) ** 1.7; o.lx = -c(dz(g.axes[2])) * s; o.ly = -c(dz(g.axes[3])) * s * .7 * (settings.invert ? -1 : 1);
+    o.fire = b(7); o.tap = h(7); o.jump = b(0); if (h(1)) this.cr = !this.cr; if (o.jump) this.cr = false; o.crouch = this.cr; if (h(10)) this.sp = true; if (o.mz < .4) this.sp = false; o.sprint = this.sp; o.use = b(2); o.useHit = o.reload = h(2); o.swap = h(3); o.melee = h(11) || h(5); o.streak = h(14) ? 0 : h(12) ? 1 : h(15) ? 2 : -1; o.score = b(8); return o;
+  } get label() { return 'Gamepad ' + (this.i + 1); }
+}
+// first player takes KB+M; others take pads in order; player two can fall back to the numpad
+export function controllers(n) { const a = [new KBM()], c = pads().length; for (let i = 1; i < n; i++) a.push(i - 1 < c || i > 1 ? new Pad(i - 1) : new KB2()); return a; }
+export { blank };
