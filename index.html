@@ -6,8 +6,8 @@
 <title>HOODWELFARE</title>
 <meta name="description" content="Free browser FPS. Block vs block, dumb killstreaks, split-screen, peer-to-peer. Plus round-based zombie survival.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23ffc22e'/><circle cx='10' cy='11' r='3.5' fill='%23c98414'/><circle cx='21' cy='19' r='5' fill='%23c98414'/><circle cx='10' cy='24' r='2.5' fill='%23c98414'/></svg>">
-<link rel="stylesheet" href="style.css?v=my1tvuvy">
-<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/","./src/audio.js":"./src/audio.js?v=my1tvuvy","./src/body.js":"./src/body.js?v=my1tvuvy","./src/cac.js":"./src/cac.js?v=my1tvuvy","./src/feel.js":"./src/feel.js?v=my1tvuvy","./src/fx.js":"./src/fx.js?v=my1tvuvy","./src/game.js":"./src/game.js?v=my1tvuvy","./src/gunmodels.js":"./src/gunmodels.js?v=my1tvuvy","./src/hud.js":"./src/hud.js?v=my1tvuvy","./src/input.js":"./src/input.js?v=my1tvuvy","./src/kit.js":"./src/kit.js?v=my1tvuvy","./src/maps.js":"./src/maps.js?v=my1tvuvy","./src/models.js":"./src/models.js?v=my1tvuvy","./src/net.js":"./src/net.js?v=my1tvuvy","./src/ragdoll.js":"./src/ragdoll.js?v=my1tvuvy","./src/scans.js":"./src/scans.js?v=my1tvuvy","./src/street.js":"./src/street.js?v=my1tvuvy","./src/surface.js":"./src/surface.js?v=my1tvuvy","./src/survival.js":"./src/survival.js?v=my1tvuvy","./src/world.js":"./src/world.js?v=my1tvuvy"}}</script>
+<link rel="stylesheet" href="style.css?v=my1u83ow">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/","./src/audio.js":"./src/audio.js?v=my1u83ow","./src/body.js":"./src/body.js?v=my1u83ow","./src/cac.js":"./src/cac.js?v=my1u83ow","./src/feel.js":"./src/feel.js?v=my1u83ow","./src/fx.js":"./src/fx.js?v=my1u83ow","./src/game.js":"./src/game.js?v=my1u83ow","./src/gunmodels.js":"./src/gunmodels.js?v=my1u83ow","./src/hud.js":"./src/hud.js?v=my1u83ow","./src/input.js":"./src/input.js?v=my1u83ow","./src/kit.js":"./src/kit.js?v=my1u83ow","./src/maps.js":"./src/maps.js?v=my1u83ow","./src/models.js":"./src/models.js?v=my1u83ow","./src/net.js":"./src/net.js?v=my1u83ow","./src/ragdoll.js":"./src/ragdoll.js?v=my1u83ow","./src/scans.js":"./src/scans.js?v=my1u83ow","./src/street.js":"./src/street.js?v=my1u83ow","./src/surface.js":"./src/surface.js?v=my1u83ow","./src/survival.js":"./src/survival.js?v=my1u83ow","./src/world.js":"./src/world.js?v=my1u83ow"}}</script>
 <script src="vendor/peerjs.min.js"></script>
 </head>
 <body>
@@ -57,10 +57,9 @@
     <table><thead><tr><th></th><th>Keyboard + mouse</th><th>Gamepad</th><th>Player 2, no gamepad</th></tr></thead><tbody>
       <tr><th>Move / look</th><td>WASD / mouse</td><td>Sticks</td><td>Arrows / numpad 4 6 8 5</td></tr>
       <tr><th>Shoot / aim</th><td>Left / right click</td><td>RT / LT</td><td>Numpad 0 / .</td></tr>
-      <tr><th>Run</th><td>Automatic with W</td><td>Click L3</td><td>Automatic</td></tr>
-      <tr><th>Walk quietly</th><td>Hold Shift</td><td>Half stick</td><td>Right Shift</td></tr>
-      <tr><th>Slide / crouch</th><td>Ctrl or C</td><td>B</td><td>None</td></tr>
-      <tr><th>Go prone</th><td>Z</td><td>Hold B</td><td>Numpad /</td></tr>
+      <tr><th>Run</th><td>Hold Shift</td><td>Click L3</td><td>Right Shift</td></tr>
+      <tr><th>Slide / crouch</th><td>Tap Ctrl, or C</td><td>B</td><td>None</td></tr>
+      <tr><th>Go prone</th><td>Hold Ctrl, or Z</td><td>Hold B</td><td>Numpad /</td></tr>
       <tr><th>Jump</th><td>Space</td><td>A</td><td>Right Ctrl</td></tr>
       <tr><th>Pick up a dropped gun</th><td>E</td><td>X</td><td>Numpad 7</td></tr>
       <tr><th>Reload / swap gun</th><td>R / Q or wheel</td><td>X / Y</td><td>Numpad Enter / +</td></tr>
@@ -70,7 +69,7 @@
       <tr><th>Buy / revive</th><td>E</td><td>X</td><td>Numpad 7</td></tr>
       <tr><th>Scoreboard</th><td>Tab</td><td>Back</td><td></td></tr>
     </tbody></table>
-    <p>You run whenever you move forward, so tap Ctrl or C to slide. Jump out of a slide to keep your speed. Going prone steadies your aim and makes you a small target, but you crawl. Press Z, jump or crouch to get up. Full screen stops Ctrl+W from closing the tab. Crouching hides you from the Nosy Auntie.</p>
+    <p>Hold Shift to run, then tap Ctrl or C to slide. You can let go of Shift first. Jump out of a slide to keep your speed. Going prone steadies your aim and makes you a small target, but you crawl. Hold Ctrl to drop. Tap Ctrl, Z or jump to get up. Hold C to stay crouched. Aim at the edge of a wall and you lean out around it. Full screen stops Ctrl+W from closing the tab. Crouching hides you from the Nosy Auntie.</p>
   </section>
   <footer>Fictional crews, fictional people, cartoon violence, dumb jokes. Online play connects players directly, so people in your room can see your IP address.</footer>
 </main>
@@ -78,6 +77,6 @@
 <div id="pause" hidden><div class="box"><h2>Smoke break</h2><p id="roomcode"></p><button id="b-resume" class="big">Resume</button><div id="p-cw"><p class="sm">Class for your next spawn</p><div id="p-cls"></div></div><button id="b-copy">Copy invite link</button><button id="b-leave">Leave match</button><p class="sm">Online matches keep running while you are in here.</p></div></div>
 <div id="endscr" hidden><div class="box"><h2 id="e-title"></h2><p id="e-msg"></p><div id="e-board"></div><p id="e-rep"></p><button id="b-again" class="big">Run it back</button><button id="b-menu">Main menu</button></div></div>
 <div id="load" hidden><p>Pouring concrete...</p></div>
-<script type="module" src="src/main.js?v=my1tvuvy" onload="sessionStorage.removeItem('hw_retry')" onerror="const n=+sessionStorage.getItem('hw_retry');if(n<3){sessionStorage.setItem('hw_retry',n+1);setTimeout(()=>location.reload(),1000)}"></script>
+<script type="module" src="src/main.js?v=my1u83ow" onload="sessionStorage.removeItem('hw_retry')" onerror="const n=+sessionStorage.getItem('hw_retry');if(n<3){sessionStorage.setItem('hw_retry',n+1);setTimeout(()=>location.reload(),1000)}"></script>
 </body>
 </html>
