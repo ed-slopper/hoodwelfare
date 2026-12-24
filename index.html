@@ -6,8 +6,8 @@
 <title>HOODWELFARE</title>
 <meta name="description" content="Free browser FPS. Block vs block, dumb killstreaks, split-screen, peer-to-peer. Plus round-based zombie survival.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23ffc22e'/><circle cx='10' cy='11' r='3.5' fill='%23c98414'/><circle cx='21' cy='19' r='5' fill='%23c98414'/><circle cx='10' cy='24' r='2.5' fill='%23c98414'/></svg>">
-<link rel="stylesheet" href="style.css?v=my1sx3h9">
-<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/","./src/audio.js":"./src/audio.js?v=my1sx3h9","./src/body.js":"./src/body.js?v=my1sx3h9","./src/cac.js":"./src/cac.js?v=my1sx3h9","./src/feel.js":"./src/feel.js?v=my1sx3h9","./src/fx.js":"./src/fx.js?v=my1sx3h9","./src/game.js":"./src/game.js?v=my1sx3h9","./src/gunmodels.js":"./src/gunmodels.js?v=my1sx3h9","./src/hud.js":"./src/hud.js?v=my1sx3h9","./src/input.js":"./src/input.js?v=my1sx3h9","./src/kit.js":"./src/kit.js?v=my1sx3h9","./src/maps.js":"./src/maps.js?v=my1sx3h9","./src/models.js":"./src/models.js?v=my1sx3h9","./src/net.js":"./src/net.js?v=my1sx3h9","./src/ragdoll.js":"./src/ragdoll.js?v=my1sx3h9","./src/scans.js":"./src/scans.js?v=my1sx3h9","./src/street.js":"./src/street.js?v=my1sx3h9","./src/surface.js":"./src/surface.js?v=my1sx3h9","./src/survival.js":"./src/survival.js?v=my1sx3h9","./src/world.js":"./src/world.js?v=my1sx3h9"}}</script>
+<link rel="stylesheet" href="style.css?v=my1sznjm">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/","./src/audio.js":"./src/audio.js?v=my1sznjm","./src/body.js":"./src/body.js?v=my1sznjm","./src/cac.js":"./src/cac.js?v=my1sznjm","./src/feel.js":"./src/feel.js?v=my1sznjm","./src/fx.js":"./src/fx.js?v=my1sznjm","./src/game.js":"./src/game.js?v=my1sznjm","./src/gunmodels.js":"./src/gunmodels.js?v=my1sznjm","./src/hud.js":"./src/hud.js?v=my1sznjm","./src/input.js":"./src/input.js?v=my1sznjm","./src/kit.js":"./src/kit.js?v=my1sznjm","./src/maps.js":"./src/maps.js?v=my1sznjm","./src/models.js":"./src/models.js?v=my1sznjm","./src/net.js":"./src/net.js?v=my1sznjm","./src/ragdoll.js":"./src/ragdoll.js?v=my1sznjm","./src/scans.js":"./src/scans.js?v=my1sznjm","./src/street.js":"./src/street.js?v=my1sznjm","./src/surface.js":"./src/surface.js?v=my1sznjm","./src/survival.js":"./src/survival.js?v=my1sznjm","./src/world.js":"./src/world.js?v=my1sznjm"}}</script>
 <script src="vendor/peerjs.min.js"></script>
 </head>
 <body>
@@ -77,6 +77,6 @@
 <div id="pause" hidden><div class="box"><h2>Smoke break</h2><p id="roomcode"></p><button id="b-resume" class="big">Resume</button><div id="p-cw"><p class="sm">Class for your next spawn</p><div id="p-cls"></div></div><button id="b-copy">Copy invite link</button><button id="b-leave">Leave match</button><p class="sm">Online matches keep running while you are in here.</p></div></div>
 <div id="endscr" hidden><div class="box"><h2 id="e-title"></h2><p id="e-msg"></p><div id="e-board"></div><p id="e-rep"></p><button id="b-again" class="big">Run it back</button><button id="b-menu">Main menu</button></div></div>
 <div id="load" hidden><p>Pouring concrete...</p></div>
-<script type="module" src="src/main.js?v=my1sx3h9"></script>
+<script type="module" src="src/main.js?v=my1sznjm" onload="sessionStorage.removeItem('hw_retry')" onerror="const n=+sessionStorage.getItem('hw_retry');if(n<3){sessionStorage.setItem('hw_retry',n+1);setTimeout(()=>location.reload(),1000)}"></script>
 </body>
 </html>
