@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { textTexture } from './world.js';
-import { BONES, HIPS, SPINE, CHEST, HEAD, LSH, LEL, RSH, REL, LHP, LKN, RHP, RKN, SKINS, bodyGeo, armGeo, babyGeo } from './body.js';
+import { BONES, HIPS, SPINE, CHEST, HEAD, LSH, LEL, RSH, REL, LHP, LKN, RHP, RKN, LWR, RWR, LAN, RAN, SKINS, bodyGeo, armGeo, babyGeo } from './body.js';
 import { surfaceMaterial } from './surface.js';
 import { gunGeo } from './gunmodels.js';
 
@@ -17,37 +17,66 @@ function chain(label, color) {
   if (!chainG) {
     const cv = new THREE.CatmullRomCurve3([[0, 1.5, .11], [-.1, 1.5, .05], [-.112, 1.44, -.095], [-.062, 1.33, -.166], [0, 1.262, -.176], [.062, 1.33, -.166], [.112, 1.44, -.095], [.1, 1.5, .05]].map(p => new THREE.Vector3(...p)), true), gs = [];
     for (let i = 0; i < 46; i++) { const t = new THREE.TorusGeometry(.0115, .0046, 6, 10), p = cv.getPointAt(i / 46), d = cv.getTangentAt(i / 46); t.scale(1.35, 1, 1); t.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), d).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), i % 2 ? .8 : -.8))); t.translate(p.x, p.y, p.z); gs.push(t); }
-    chainG = mergeGeometries(gs); chainG.translate(0, -1.3, 0); iceM = new THREE.MeshStandardMaterial({ color: '#f4f8ff', metalness: .95, roughness: .14, envMapIntensity: 1.8 }); goldM = new THREE.MeshStandardMaterial({ color: '#d9a03c', metalness: 1, roughness: .24, envMapIntensity: 1.5 });
+    chainG = mergeGeometries(gs); chainG.translate(0, -1.3, 0); chainG.scale(.92, 1, .9); iceM = new THREE.MeshStandardMaterial({ color: '#f4f8ff', metalness: .95, roughness: .14, envMapIntensity: 1.8 }); goldM = new THREE.MeshStandardMaterial({ color: '#d9a03c', metalness: 1, roughness: .24, envMapIntensity: 1.5 });
   }
   const g = new THREE.Group(), m = color === 'gold' ? goldM : iceM, a = new THREE.Mesh(chainG, m); a.castShadow = true; g.add(a);
-  const p = new THREE.Mesh(new RoundedBoxGeometry(.13, .085, .018, 2, .008), m); p.position.set(0, -.09, -.186); p.rotation.x = -.08; g.add(p); const pk = label + color; pend[pk] ??= new THREE.MeshStandardMaterial({ map: textTexture(label, { w: 512, h: 320, bg: color === 'gold' ? '#a87a2c' : '#a9adb4', fg: '#17140f', border: color === 'gold' ? '#e2bd6c' : '#e9ecf0', size: .68 }), roughness: .34, metalness: .35 });
-  const f = new THREE.Mesh(new THREE.PlaneGeometry(.122, .077), pend[pk]); f.rotation.y = Math.PI; f.position.set(0, -.09, -.1965); g.add(f); return g;
+  const p = new THREE.Mesh(new RoundedBoxGeometry(.13, .085, .018, 2, .008), m); p.position.set(0, -.09, -.17); p.rotation.x = -.08; g.add(p); const pk = label + color; pend[pk] ??= new THREE.MeshStandardMaterial({ map: textTexture(label, { w: 512, h: 320, bg: color === 'gold' ? '#a87a2c' : '#a9adb4', fg: '#17140f', border: color === 'gold' ? '#e2bd6c' : '#e9ecf0', size: .68 }), roughness: .34, metalness: .35 });
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(.122, .077), pend[pk]); f.rotation.y = Math.PI; f.position.set(0, -.09, -.1805); g.add(f); return g;
 }
 
-// street-ball proportions: oversized hands and shoes
-function street(g) {
-  const p = g.attributes.position, b = g.attributes.skinIndex, k = (v, c, m) => c + (v - c) * m; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), s = Math.sign(x), j = b.getX(i); if (y < .17) { const w = Math.min(1, (.17 - y) / .06); p.setXYZ(i, k(x, s * .095, 1 + .2 * w), y * (1 + .1 * w), k(z, 0, 1 + .2 * w)); } else if ((j === LEL || j === REL) && y < .93) { const w = Math.min(1, (.93 - y) / .05); p.setXYZ(i, k(x, s * .215, 1 + .2 * w), k(y, .93, 1 + .12 * w), k(z, 0, 1 + .2 * w)); } } return g;
+const prints = {}; function print(text, col, V) { // chest and back graphics that follow the torso
+  const key = text + col; prints[key] ??= new THREE.MeshStandardMaterial({ map: textTexture(text.split('|'), { w: 512, h: 512, fg: col, size: text.includes('|') ? .7 : .4 }), transparent: true, alphaTest: .3, roughness: .95, polygonOffset: true, polygonOffsetFactor: -4 });
+  const g = new THREE.Group(); for (const a of [0, 1]) { const q = new THREE.CylinderGeometry(.192, .184, .2, 20, 1, true, (a ? 0 : Math.PI) - .72, 1.44); q.scale(1, 1, a ? .72 : .82); const m = new THREE.Mesh(q, prints[key]); m.position.y = -.035; g.add(m); } return g;
 }
-const nums = {}; function number(n, col) { const key = n + col; nums[key] ??= new THREE.MeshStandardMaterial({ map: textTexture(String(n), { w: 256, h: 256, fg: col, size: .84 }), transparent: true, roughness: .9, polygonOffset: true, polygonOffsetFactor: -4 }); const g = new THREE.Group(); for (const a of [0, 1]) { const q = new THREE.CylinderGeometry(.205, .2, .23, 14, 1, true, (a ? Math.PI : 0) - .58, 1.16); q.scale(1, 1, a ? .86 : .8); const m = new THREE.Mesh(q, nums[key]); m.position.y = a ? -.02 : .0; g.add(m); } return g; }
+const Y = new THREE.Vector3(0, 1, 0), E = new THREE.Euler(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), qP = new THREE.Quaternion(), qG = new THREE.Quaternion(), qH = new THREE.Quaternion(), qU = new THREE.Quaternion(), qF = new THREE.Quaternion(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), vS = new THREE.Vector3(), vW = new THREE.Vector3(), vD = new THREE.Vector3(), vU = new THREE.Vector3(), vF = new THREE.Vector3(), vN = new THREE.Vector3(), vZ = new THREE.Vector3(), vA = new THREE.Vector3(), mB = new THREE.Matrix4(), OFF = { grip: new THREE.Vector3(0, .055, .014), hx: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2) };
+const PISTOL = new Set(['switchy', 'babyblue', 'deuce']), FORE = { taco: -.185, repo: -.23, sweeper: -.27, pastdue: -.23, defroster: -.2 };
 export class Character {
   constructor(o) {
-    const q = detail.q * (o.sick ? .6 : 1), key = JSON.stringify(o) + q; if (!geoCache.has(key)) geoCache.set(key, street(bodyGeo(o, q))); this.o = o; this.root = new THREE.Group(); this.fall = new THREE.Group(); this.root.add(this.fall);
+    const q = detail.q * (o.sick ? .6 : 1), key = JSON.stringify(o) + q; if (!geoCache.has(key)) geoCache.set(key, bodyGeo(o, q)); const lk = key + 'L'; if (!geoCache.has(lk)) geoCache.set(lk, bodyGeo(o, q * .4)); this.hi = geoCache.get(key); this.lo = geoCache.get(lk); this.o = o; this.root = new THREE.Group(); this.fall = new THREE.Group(); this.root.add(this.fall);
     this.b = BONES.map(([p, x, y, z]) => { const b = new THREE.Bone(); const q = p < 0 ? [0, 0, 0] : BONES[p].slice(1); b.position.set(x - q[0], y - q[1], z - q[2]); return b; }); BONES.forEach(([p], i) => p >= 0 && this.b[p].add(this.b[i]));
     this.mesh = new THREE.SkinnedMesh(geoCache.get(key), clothMat()); this.mesh.add(this.b[0]); this.mesh.bind(new THREE.Skeleton(this.b)); this.mesh.castShadow = true; this.mesh.frustumCulled = false; this.fall.add(this.mesh);
-    if (o.num) this.b[CHEST].add(number(o.num, o.accent));
-    if (o.chain) this.b[CHEST].add(chain(o.chain, o.chainColor)); this.hand = new THREE.Group(); this.hand.position.set(0, -.33, -.02); this.hand.rotation.x = -Math.PI / 2; this.b[REL].add(this.hand); this.t = Math.random() * 9; this.sp = 0; this.dead = 0; this.kick = 0;
+    if (o.print && !o.vest) this.b[CHEST].add(print(o.print, o.printC || '#f1ede2'));
+    if (o.chain) this.b[CHEST].add(chain(o.chain, o.chainColor)); this.hand = new THREE.Group(); this.hand.position.set(0, -.055, -.014); this.hand.rotation.x = -Math.PI / 2; this.b[RWR].add(this.hand); this.dv = Math.random() * 2 - 1; this.ik = 0; this.t = Math.random() * 9; this.sp = 0; this.dead = 0; this.kick = 0;
   }
-  hold(mesh) { this.hand.clear(); if (mesh) { mesh.position.set(0, .045, -.01); this.hand.add(mesh); } }
+  hold(mesh) { this.hand.clear(); this.gid = mesh?.userData.id; if (mesh) { mesh.position.set(0, .045, -.01); this.hand.add(mesh); } }
+  lod(d) { const far = this.mesh.geometry === this.lo; if (far ? d < 11 : d > 13) this.mesh.geometry = far ? this.hi : this.lo; }
   layer(n) { this.root.traverse(m => m.layers.set(n)); }
   dispose() { this.root.removeFromParent(); this.mesh.skeleton.dispose(); }
+  // two-bone reach: puts wrist of arm (sh, el, wr) on target vW with hand rotation qH, elbow drawn toward pole vA
+  reach(sh, el, wr, k) {
+    const b = this.b, L1 = .27, L2 = .275; vS.copy(b[sh].position).applyQuaternion(qP).add(this.cp); vD.subVectors(vW, vS); let d = vD.length(); vD.multiplyScalar(1 / d); d = Math.min(.538, Math.max(.12, d));
+    const c = (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), a = Math.acos(Math.max(-1, Math.min(1, c))); vA.addScaledVector(vD, -vA.dot(vD)).normalize(); vU.copy(vD).multiplyScalar(Math.cos(a)).addScaledVector(vA, Math.sin(a)); vF.copy(vD).multiplyScalar(d).addScaledVector(vU, -L1).normalize(); vN.crossVectors(vU, vF).normalize();
+    const face = (q, dir) => { v1.copy(dir).negate(); vZ.crossVectors(vN, v1); mB.makeBasis(vN, v1, vZ); q.setFromRotationMatrix(mB); }; face(qU, vU); face(qF, vF); q1.copy(qF).invert().multiply(qH); if (q1.w < 0) q1.set(-q1.x, -q1.y, -q1.z, -q1.w); qF.multiply(q2.setFromAxisAngle(Y, 2 * Math.atan2(q1.y, q1.w) * .6));
+    b[sh].quaternion.slerp(q1.copy(qP).invert().multiply(qU), k); b[el].quaternion.slerp(q1.copy(qU).invert().multiply(qF), k); b[wr].quaternion.slerp(q1.copy(qF).invert().multiply(qH), k);
+  }
+  aim(s, k, v, run) {
+    const b = this.b, p = s.pitch || 0, pis = PISTOL.has(this.gid), w = Math.sin(this.t), c = Math.cos(this.t);
+    qP.copy(b[0].quaternion); this.cp = (this.cp || new THREE.Vector3()).copy(b[0].position); for (const i of [SPINE, CHEST]) { this.cp.add(v1.copy(b[i].position).applyQuaternion(qP)); qP.multiply(b[i].quaternion); }
+    const rl = this.rl = (this.rl || 0) + ((s.reload ? 1 : 0) - (this.rl || 0)) * k, sp = this.spr = (this.spr || 0) + (run - (this.spr || 0)) * k;
+    // the weapon is posed first, both hands then find it
+    v2.set(0, .15, 0).applyQuaternion(qP).add(this.cp); E.set(p + this.kick * .25 - sp * .55 - rl * .2, sp * .85, (s.oneHand ? .35 : 0) - rl * .35 + sp * .1); qG.setFromEuler(E);
+    if (pis) vD.set(s.oneHand ? .12 : .045, -.025, -.47 + rl * .14); else vD.set(.1, -.055, -.3); v1.copy(vD).applyQuaternion(q2.setFromAxisAngle(vN.set(1, 0, 0), p)); v1.lerp(vN.set(.13, -.27 + Math.abs(c) * .025, -.25 + w * .03), sp); v2.add(v1); v2.z += this.kick * .12; v2.y += c * .006 * v;
+    const px = v2.x, py = v2.y, pz = v2.z; vD.set(0, -.045, .024).applyQuaternion(qG); const gx = px + vD.x, gy = py + vD.y, gz = pz + vD.z;
+    qH.copy(qG).multiply(OFF.hx); vW.copy(OFF.grip).applyQuaternion(qH); vW.x += gx; vW.y += gy; vW.z += gz; vA.set(.62, -1, .15); this.reach(RSH, REL, RWR, k);
+    if (s.oneHand && !rl) return false;
+    if (pis) { qH.copy(qG).multiply(OFF.hx).multiply(q2.setFromAxisAngle(vN.set(0, 1, 0), -.35)); vD.set(-.026, -.058 - rl * .1, .008).applyQuaternion(qG); }
+    else { qH.copy(qG).multiply(q2.setFromAxisAngle(vN.set(0, 0, 1), 2.55)); const mg = Math.sin(this.t * 2) * .02; vD.set(0, -.004 - rl * (.13 + mg), (FORE[this.gid] ?? -.2) * (1 - rl * .6)).applyQuaternion(qG); }
+    vW.set(0, .055, .012).applyQuaternion(qH); vW.x += px + vD.x; vW.y += py + vD.y; vW.z += pz + vD.z; vA.set(-.5, -1, .1); this.reach(LSH, LEL, LWR, k); return true;
+  }
+  // heel and toe stay flat on the ground and the hips ride on whichever leg is planted
+  plant(k, R, c, v, air) {
+    const b = this.b, f = (h, n) => { const a = b[0].rotation.x + b[h].rotation.x; return .42 * Math.cos(a) * Math.cos(b[h].rotation.z) + .41 * Math.cos(a + b[n].rotation.x) + .09; }; for (const [h, n, a, d] of [[LHP, LKN, LAN, c], [RHP, RKN, RAN, -c]]) R(a, air ? -.5 : -(b[0].rotation.x + b[h].rotation.x + b[n].rotation.x) * (1 - .55 * Math.max(0, d) * v) - .25 * Math.max(0, -d) * v, 0, -b[h].rotation.z * .8);
+    return Math.max(f(LHP, LKN), f(RHP, RKN)) + .03 + .03 * v * Math.abs(c);
+  }
   // s: {speed, fwd, pitch, crouch, alive, air, reload, pose}
   update(dt, s) {
     const b = this.b, k = 1 - Math.exp(-dt * 12), R = (i, x, y = 0, z = 0) => { const r = b[i].rotation; r.x += (x - r.x) * k; r.y += (y - r.y) * k; r.z += (z - r.z) * k; };
     this.sp += (s.speed - this.sp) * k; const v = Math.min(1, this.sp / 6), dir = s.fwd < -.2 ? -1 : 1; this.t += dt * (2 + this.sp * 1.75) * dir; const w = Math.sin(this.t), c = Math.cos(this.t); this.kick *= Math.exp(-dt * 14);
     this.dead += ((s.alive ? 0 : 1) - this.dead) * (1 - Math.exp(-dt * 7)); this.fall.rotation.x = this.dead * 1.5; this.fall.position.y = this.dead * .12; const cr = s.crouch ? 1 : 0;
-    let hy = .95 - cr * .33 - Math.abs(c) * .035 * v;
-    if (s.pose === 'crawl') { hy = .2; b[LHP].scale.setScalar(.001); b[RHP].scale.setScalar(.001); const q = Math.sin(this.t * 1.5); R(HIPS, -1.42, q * .12, 0); R(SPINE, .22, 0, q * .12); R(CHEST, .25, 0, q * .1); R(HEAD, .75, q * .2, .15); R(LSH, 2.5 + q * .55, 0, .25); R(RSH, 2.5 - q * .55, 0, -.25); R(LEL, .5 - q * .4); R(REL, .5 + q * .4); }
-    else if (s.pose === 'zombie') { const k2 = this.lm ??= Math.random(), run = s.run ? 1 : 0, sw = Math.sin(this.t * .5 + k2 * 9), at = s.attack ? Math.sin(performance.now() * .012 + k2 * 6) * .5 : 0, st = (.42 + run * .5) * v; hy = .92 - Math.abs(c) * .04 * v; R(HIPS, -.08 - run * .2, sw * .08, sw * .07); R(SPINE, -.16 - run * .12, w * .12 * v, sw * .08); R(CHEST, -.1, sw * .1, .08 * (k2 - .5)); R(HEAD, -.05 + run * .3, sw * .2, .5 * (k2 - .5)); R(LSH, .95 + k2 * .5 + at + run * w * .4, 0, .18); R(RSH, s.leash ? 1.25 : 1.35 - k2 * .5 - at - run * w * .4, 0, -.12); R(LEL, .35 + k2 * .5); R(REL, .3 + (1 - k2) * .5); R(LHP, w * st); R(RHP, -w * st * (run ? 1 : .55) - .05); R(LKN, -.12 - Math.max(0, -c) * (.5 + run * .8) * v); R(RKN, -.1 - Math.max(0, c) * (.2 + run) * v); }
+    let hy = .95, held = false; if (s.pose !== undefined || s.slide || s.melee || !s.alive) for (const i of [LWR, RWR, LAN, RAN]) R(i, 0);
+    if (!s.alive && !s.pose) { const d = this.dv, m = Math.abs(d); hy = .93; R(HIPS, .05, d * .5, d * .15); R(SPINE, .12, d * .3); R(CHEST, .1, d * .25, d * .2); R(HEAD, .3, d * .9, d * .2); R(LSH, .5 - d * .4, 0, -1.1 - m * .5); R(LEL, .7 + d * .4); R(RSH, .3 + d * .6, 0, 1.25 - m * .4); R(REL, 1 - d * .5); R(LHP, .75 + d * .5, 0, -.3); R(LKN, -1.25 - d * .5); R(RHP, .15 - d * .1, 0, .28); R(RKN, -.35 + d * .25); R(LAN, -.4); R(RAN, -.5); }
+    else if (s.pose === 'crawl') { hy = .2; b[LHP].scale.setScalar(.001); b[RHP].scale.setScalar(.001); const q = Math.sin(this.t * 1.5); R(HIPS, -1.42, q * .12, 0); R(SPINE, .22, 0, q * .12); R(CHEST, .25, 0, q * .1); R(HEAD, .75, q * .2, .15); R(LSH, 2.5 + q * .55, 0, .25); R(RSH, 2.5 - q * .55, 0, -.25); R(LEL, .5 - q * .4); R(REL, .5 + q * .4); }
+    else if (s.pose === 'zombie') { const k2 = this.lm ??= Math.random(), run = s.run ? 1 : 0, sw = Math.sin(this.t * .5 + k2 * 9), at = s.attack ? Math.sin(performance.now() * .012 + k2 * 6) * .5 : 0, st = (.42 + run * .5) * v; hy = 0; R(HIPS, -.08 - run * .2, sw * .08, sw * .07); R(SPINE, -.16 - run * .12, w * .12 * v, sw * .08); R(CHEST, -.1, sw * .1, .08 * (k2 - .5)); R(HEAD, -.05 + run * .3, sw * .2, .5 * (k2 - .5)); R(LSH, .95 + k2 * .5 + at + run * w * .4, 0, .18); R(RSH, s.leash ? 1.25 : 1.35 - k2 * .5 - at - run * w * .4, 0, -.12); R(LEL, .35 + k2 * .5); R(REL, .3 + (1 - k2) * .5); R(LHP, w * st); R(RHP, -w * st * (run ? 1 : .55) - .05); R(LKN, -.16 - Math.max(0, c) * (.5 + run * .8) * v); R(RKN, -.14 - Math.max(0, -c) * (.2 + run) * v); }
     else if (s.slide) { const p = s.pitch || 0; hy = .34; R(HIPS, .62, 0, .1); R(SPINE, -.12 + p * .2); R(CHEST, -.1 + p * .3); R(HEAD, -.35 + p * .35); R(RSH, .85 + p * .5 + this.kick, 0, -.12); R(REL, .4); R(LSH, s.oneHand ? -.6 : .9 + p * .5, 0, s.oneHand ? -.4 : .42); R(LEL, .4); R(LHP, .95); R(RHP, 1.25); R(LKN, -.12); R(RKN, -1.5); }
     else if (s.pose === 'lean') { // the fold
       const sway = Math.sin(this.t * .35) * .09, a = s.attack ? 1 : 0; hy = .84 - Math.abs(c) * .02 * v; R(HIPS, -.3, 0, sway); R(SPINE, -.72 + a * .5, sway); R(CHEST, -.62 + a * .45, 0, sway); R(HEAD, a ? .9 : -.35, sway * 2); R(LSH, 1.55 + a * .9 + w * .12, 0, .1); R(RSH, 1.62 + a * .9 - w * .12, 0, -.1); R(LEL, .15 + a * .3); R(REL, .2 + a * .3); R(LHP, .75 + w * .5 * v); R(RHP, .75 - w * .5 * v); R(LKN, -.75 - Math.max(0, -c) * .5 * v); R(RKN, -.75 - Math.max(0, c) * .5 * v);
@@ -55,22 +84,37 @@ export class Character {
       const q = this.t * 1.6 + (s.off || 0), B = Math.sin(q); hy = .92 - Math.abs(B) * .05; const up = s.armed; R(HIPS, 0, Math.sin(q * .5) * .12, B * .05); R(SPINE, -.12 + B * .07); R(CHEST, -.06, 0, -B * .06); R(HEAD, .05 + Math.abs(B) * .14, Math.sin(q * .5) * .2); R(RSH, up ? 2.35 + B * .2 : .95 + B * .3, 0, up ? .32 : -.25); R(REL, up ? .75 + B * .22 : 1.25); R(LSH, s.left ? 2.3 - B * .3 : .55 + B * .25, 0, s.left ? -.3 : .32); R(LEL, s.left ? .7 : 1.5); R(LHP, .16, 0, -.1); R(RHP, .16, 0, .1); R(LKN, -.3 - B * .1); R(RKN, -.3 + B * .1);
     } else if (s.pose === 'ok') { R(HIPS, 0); R(SPINE, 0); R(CHEST, .05); R(HEAD, .1, w * .1); R(RSH, 2.6, 0, .2 + w * .2); R(REL, .3); R(LSH, .1); R(LEL, .2); R(LHP, w * .5 * v); R(RHP, -w * .5 * v); R(LKN, -.1); R(RKN, -.1); }
     else {
-      const p = s.pitch || 0, run = s.sprint ? 1 : 0; R(HIPS, -.05 - v * .1 - cr * .1, 0, c * .03 * v); R(SPINE, -.05 - cr * .25 + p * .25); R(CHEST, p * .3, w * .06 * v); R(HEAD, cr * .3 + p * .35 + .05);
-      if (s.melee) { R(RSH, 1.7 + Math.sin(performance.now() * .02) * .9, 0, -.1); R(REL, .5); R(LSH, .5 - w * .7 * v); R(LEL, 1); } else { const rl = s.reload ? .5 : 0; R(RSH, 1.12 + p * .45 + cr * .3 - run * .4 + this.kick, 0, -.12); R(REL, .42 + run * .6); R(LSH, 1.18 + p * .45 + cr * .3 - rl - run * .3, 0, s.oneHand ? -.1 : .42); R(LEL, s.oneHand ? .9 : .35 + rl); if (s.oneHand) b[LSH].rotation.x -= .5 * k; }
-      const st = .75 * v; R(LHP, w * st + cr * 1.15 + (s.air ? .5 : 0)); R(RHP, -w * st + cr * .85 + (s.air ? .2 : 0)); R(LKN, -.08 - Math.max(0, -c) * 1.15 * v - cr * 1.5 - (s.air ? .8 : 0)); R(RKN, -.08 - Math.max(0, c) * 1.15 * v - cr * 1.6 - (s.air ? .5 : 0));
+      const p = s.pitch || 0, run = s.sprint ? 1 : 0, st = 1 - v, B = Math.sin(this.t * .9) * .012, tw = s.oneHand ? .5 : PISTOL.has(this.gid) ? .35 : 1; hy = 0;
+      R(HIPS, -.06 - v * .14 - run * .08 - cr * .12, -.34 * tw * (1 - run * .7) + w * .1 * v, c * .03 * v); R(SPINE, -.08 - cr * .2 + p * .3 + B, -.16 * tw * (1 - run)); R(CHEST, -.04 + p * .4 + B, (-.12 * tw - w * .1 * v) * (1 - run * .3)); R(HEAD, .1 + v * .1 + run * .06 + cr * .26 + p * .28, .6 * tw * (1 - run * .75), s.oneHand ? .04 : -.13 * tw * (1 - run));
+      if (s.melee) { R(RSH, 1.7 + Math.sin(performance.now() * .02) * .9, 0, -.1); R(REL, .5); R(LSH, .5 - w * .7 * v); R(LEL, 1); }
+      const A = .72 * v + .1 * run; R(LHP, st * .42 + v * .16 + w * A + cr * .95 + (s.air ? .5 : 0), .1 * st, -.1 * st - cr * .12); R(RHP, -st * .16 + v * .16 - w * A + cr * .55 + (s.air ? .2 : 0), -.3 * st, .16 * st + cr * .16);
+      R(LKN, -st * .42 - v * .22 - Math.max(0, c) * 1.25 * v - cr * 1.05 - (s.air ? .7 : 0)); R(RKN, -st * .3 - v * .22 - Math.max(0, -c) * 1.25 * v - cr * 1.45 - (s.air ? .5 : 0));
+      if (!s.melee && this.gid) { held = this.aim(s, k, v, run); if (!held) { R(LSH, .12 - w * .55 * v, 0, -.16); R(LEL, .35 + v * .7); R(LWR, 0); } }
     }
-    b[0].position.y += (hy - b[0].position.y) * k;
+    if (s.alive !== false && s.pose !== 'crawl' && !s.slide && (hy === 0 || s.pose === 'hype')) hy = this.plant(k, R, s.pose === 'hype' ? 0 : c, s.pose === 'hype' ? 0 : v, s.air); b[0].position.y += (hy - b[0].position.y) * Math.min(1, k * 1.6);
   }
 }
 
 /* ---------- outfits ---------- */
 export const TEAMS = [{ name: 'EBT MOB', short: 'EBT', color: '#3dff86', dark: '#17803f' }, { name: 'WIC SIDE', short: 'WIC', color: '#ff8a2b', dark: '#b3520d' }];
-const STREET = [{ tops: ['#2f7d4c', '#dedacf', '#28543c', '#34373d', '#5c9a72'], pants: ['#3a4d6c', '#23262d', '#2c5a42', '#a89876'], ac: ['#f1ede2', '#1f9a4c', '#f2c230'] }, { tops: ['#d2662a', '#dedacf', '#a0482a', '#34373d', '#dc9548'], pants: ['#3a4d6c', '#23262d', '#6b3a22', '#a89876'], ac: ['#f1ede2', '#e8691c', '#20242c'] }], SOLO = ['#c62f35', '#2d5fc4', '#7a3fb0', '#e0b02a', '#f1ede2', '#2a2d35', '#1f9a8c', '#e2632a'];
+const PRINTS = ['PAST|DUE', 'NO|REFUNDS', 'BIG|BROKE', 'RENT|MONEY', 'FREE|LUNCH', 'BLOCK|PARTY', 'STAY|PAID'], TINT = [{ main: '#23683f', dark: '#173f2a', lite: '#3f8f5d' }, { main: '#c2571c', dark: '#6e2f14', lite: '#d98338' }], SOLO = ['#8e2b2c', '#2b4a7d', '#54356f', '#b08a2c', '#3b3f46', '#24665f'];
 export function outfit(team, seed, ffa) {
-  const h = n => { const x = Math.sin(seed * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x); }, pk = (a, n) => a[Math.floor(h(n) * a.length)], T = TEAMS[team], P = STREET[team], v = Math.floor(h(2) * 4), jersey = h(10) > .5, top = pk(ffa ? SOLO : P.tops, 1), ac = pk(ffa ? ['#f1ede2', '#20242c', '#f2c230'] : P.ac, 14), accent = ac === top ? '#20242c' : ac;
-  return { top, pants: pk(P.pants, 3), skin: SKINS[Math.floor(h(4) * 6)], accent, shortSleeve: jersey, shorts: jersey && h(13) > .4, socks: '#f1ede2', num: jersey ? 1 + Math.floor(h(15) * 98) : 0, hood: !jersey && v !== 3, sd: Math.floor(h(12) * 6), mask: v === 1 ? '#e6e2d6' : v === 0 ? '#2b2e36' : v === 2 && h(11) > .6 ? accent : null, beanie: v === 3 ? (ffa ? top : T.dark) : null, hair: '#17110e', beard: h(5) > .6 && v > 1 ? '#17110e' : null, shoe: h(6) > .5 ? '#f3f1ea' : h(6) > .25 ? '#22252b' : ffa ? '#c62f35' : T.color, chain: h(7) > .4 ? (ffa ? '$$$' : T.short) : null, chainColor: h(8) > .4 ? 'gold' : 'ice', gloves: h(9) > .8 ? '#22252b' : null };
+  const h = n => { const x = Math.sin(seed * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x); }, pk = (a, n) => a[Math.floor(h(n) * a.length)], T = TINT[team] || TINT[0], main = ffa ? pk(SOLO, 21) : T.main, dark = ffa ? main : T.dark, k = Math.floor(h(2) * 6), jeans = pk(['#33476a', '#26324a', '#4a6288', '#23262c'], 3), boot = pk(['#b07a3c', '#a06c34', '#2b2724'], 6), kick = pk(['#ecebe6', '#24262b', main], 6), hair = '#120e0c';
+  const o = { skin: SKINS[Math.floor(h(4) * 6)], hair, beard: h(5) > .5 ? hair : null, stache: h(5) > .85, sd: Math.floor(h(12) * 6), pants: jeans, denim: true, watch: h(17) > .5 ? (h(18) > .5 ? '#c79a3c' : '#c9ccd2') : null };
+  const head = n => { const q = Math.floor(h(n) * 6); if (q === 0) o.cap = main; else if (q === 1) { o.cap = '#25272c'; o.capBack = true; o.brim = main; } else if (q === 2) o.durag = main; else if (q === 3) { o.locs = 13; o.wrap = h(19) > .5 ? main : null; } else if (q === 4) o.wrap = main; else o.afro = h(20) > .4; };
+  if (k === 0) Object.assign(o, { top: '#dcd9d0', shortSleeve: true, vest: h(8) > .4 ? '#25272c' : dark, boots: boot }), head(30);
+  else if (k === 1) Object.assign(o, { top: '#26282d', hood: true, print: pk(PRINTS, 9), printC: T && main, mask: main, half: true, shoe: kick });
+  else if (k === 2) Object.assign(o, { top: h(8) > .4 ? '#dedbd2' : '#2b2d32', shortSleeve: true, tat: true, print: pk(PRINTS, 9), printC: main, boots: boot }), head(30);
+  else if (k === 3) Object.assign(o, { top: main, accent: '#e2ded3', pants: '#24262b', denim: false, shoe: kick }), head(30);
+  else if (k === 4) Object.assign(o, { top: pk(['#6d6f73', '#2b2d32'], 8), vest: main, mask: '#22242a', boots: boot });
+  else Object.assign(o, { top: dark, hood: h(8) > .5, print: pk(PRINTS, 9), printC: '#dedbd2', boots: boot }), o.hood || head(30);
+  if (h(7) > .55) { o.chain = ffa ? '$$$' : TEAMS[team].short; o.chainColor = h(8) > .4 ? 'gold' : 'ice'; } if (h(9) > .78) o.gloves = '#22252b'; return o;
 }
-export const DADS = [{ top: '#79b8a8', pants: '#b59a6b', skin: '#e0ae8c', shortSleeve: true, shorts: true, socks: '#f2f2f2', shoe: '#6b4a2c', hair: '#b4562a', bald: true, beard: '#b4562a', stache: true, baby: true, pack: true }, { top: '#e3a34f', pants: '#4d6076', skin: '#8a5a38', shortSleeve: true, shorts: true, socks: '#f2f2f2', shoe: '#ddd', hair: '#17110d', beard: '#17110d', stache: true, baby: true, pack: true, beanie: '#c33d4e' }, { top: '#c56b86', pants: '#59624a', skin: '#c08a62', shortSleeve: true, hair: '#2a1a10', baby: true, pack: true, bonnet: '#6b4fa0' }, { top: '#5d7fd0', pants: '#333', skin: '#57361f', shortSleeve: true, shorts: true, socks: '#ffd23f', shoe: '#222', hair: '#aaa', bald: true, beard: '#bbb', baby: true, pack: true }];
+export const DADS = [
+  { top: '#3a4250', pants: '#33476a', denim: true, skin: '#61402d', boots: '#8a5f30', hair: '#120e0c', beard: '#120e0c', watch: '#c9ccd2', baby: true, pack: true, sd: 1 },
+  { top: '#6b665c', shortSleeve: true, tat: true, pants: '#2a3040', denim: true, skin: '#85593f', boots: '#2b2724', hair: '#120e0c', beard: '#120e0c', cap: '#23262b', baby: true, pack: true, sd: 2 },
+  { top: '#4a3a30', hood: false, pants: '#26324a', denim: true, skin: '#432a1e', shoe: '#c9c7c0', hair: '#120e0c', durag: '#22242a', baby: true, pack: true, sd: 3 },
+  { top: '#39443a', shortSleeve: true, vest: '#2b2d30', pants: '#3b3a36', skin: '#9a6b4c', boots: '#6e4a28', hair: '#8b8781', bald: true, beard: '#a19c95', baby: true, pack: true, sd: 4 }];
 export const leanerOutfit = n => { const i = n % 9; return { sick: 1, top: ['#45443a', '#363f48', '#4d3630', '#2f382c', '#55504b'][i % 5], pants: ['#3a3d44', '#4b4336', '#2c3038'][i % 3], skin: ['#7d7c68', '#5f6555', '#85786a', '#4b4a3e'][i % 4], hood: i % 3 === 0, hair: '#2b2620', beanie: i % 3 === 1 ? '#54433a' : null, beard: i % 2 ? '#3a3128' : null, shoe: '#4a4038' }; };
 export const NPCS = {
   mama: { top: '#c93f8e', pants: '#5a2f58', skin: '#7a4e30', bonnet: '#8e4be0', robe: true, shoe: '#ffb3d5', hair: '#120c0a' },
@@ -93,7 +137,7 @@ export const FINISH = [{ n: 'Factory', lv: 1, c: '#ffffff' }, { n: 'Bodega Teal'
 const gm = new Map();
 export function gunMesh(i, fin = 0) {
   if (!gm.has(fin)) { const f = FINISH[fin] || FINISH[0]; gm.set(fin, f.ice ? new THREE.MeshStandardMaterial({ color: f.c, metalness: 1, roughness: .2, envMapIntensity: 2.6, side: 2 }) : surfaceMaterial(f.p ? { color: new THREE.Color(f.c).multiplyScalar(2.4), envMapIntensity: 1.6, emissive: f.c, emissiveIntensity: .02 } : { envMapIntensity: 2.4 })); }
-  const m = new THREE.Mesh(gunGeo(GUNS[i].id), gm.get(fin)); m.castShadow = true; Object.assign(m.userData, gunGeo(GUNS[i].id).userData); return m;
+  const m = new THREE.Mesh(gunGeo(GUNS[i].id), gm.get(fin)); m.castShadow = true; Object.assign(m.userData, gunGeo(GUNS[i].id).userData, { id: GUNS[i].id }); return m;
 }
 export function slipperMesh() { const a = new THREE.Mesh(new RoundedBoxGeometry(.09, .03, .27, 3, .012), new THREE.MeshStandardMaterial({ color: '#ff5aa8', roughness: .7 })), s = new THREE.Mesh(new THREE.TorusGeometry(.045, .014, 8, 14, Math.PI), new THREE.MeshStandardMaterial({ color: '#fff' })); s.position.set(0, .01, -.05); a.add(s); a.castShadow = true; return a; }
 

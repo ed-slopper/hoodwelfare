@@ -52,3 +52,5 @@ There is no build step. Uses [three.js](https://threejs.org) and PeerJS, both MI
 ## Look
 
 Cel-shaded street style: stepped light, thin ink edges from the depth buffer, contact shading, hard afternoon sun on the versus maps and neon night on the zombies avenue. All models and textures are generated in code.
+
+Walk over a gun dropped by a fallen player and press E (X on a pad) to swap it for yours, or to grab ammo if you already carry one.

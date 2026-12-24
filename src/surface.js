@@ -11,7 +11,7 @@ const HEIGHT = `
 varying vec3 vB;varying vec3 vS;
 float fadeF(float fr){return 1.-smoothstep(.18,.55,fr*length(fwidth(vB)));}
 float surfH(vec3 p,float ty,float fine,float mid){float o=0.;
- if(ty<.5){vec3 q=p+.03*vec3(vn(p*7.),vn(p*7.+7.),vn(p*7.+3.));float a=1.-abs(2.*vn(q*vec3(13.,8.,13.))-1.);float b=1.-abs(2.*vn(q.zyx*vec3(24.,17.,24.)+5.)-1.);o=a*a*.0062+b*b*.0022;}
+ if(ty<.5){vec3 q=p+.03*vec3(vn(p*7.),vn(p*7.+7.),vn(p*7.+3.));float a=1.-abs(2.*vn(q*vec3(13.,8.,13.))-1.);float b=1.-abs(2.*vn(q.zyx*vec3(24.,17.,24.)+5.)-1.);o=a*a*.0011+b*b*.0006;}
  else if(ty<1.5)o=vn(p*60.)*.0003;
  else if(ty<2.5)o=vn(p*1500.)*.00004*fine;
  else if(ty<3.5)o=vn(p*vec3(1400.,1400.,120.))*.000012*fine;
@@ -27,7 +27,7 @@ export function surfaceMaterial(o = {}) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + NOISE + HEIGHT)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float ty=vS.x,fine=fadeF(700.),mid=fadeF(170.);
-        if(ty<.5||ty>7.5){float w=vn(vB*vec3(17.,8.,17.));diffuseColor.rgb*=.93+.05*smoothstep(.34,.5,w)+.05*smoothstep(.58,.72,w);}
+        if(ty<.5||ty>7.5){float w=vn(vB*vec3(17.,8.,17.));diffuseColor.rgb*=.955+.07*w;{float tw=sin((vB.x+vB.z+vB.y*1.4)*1500.);diffuseColor.rgb*=1.+.05*tw*fine;}}
         else if(ty<1.5){float w=vn(vB*38.),r=vn(vB*95.);diffuseColor.rgb*=mix(vec3(.9,.85,.84),vec3(1.07,1.04,1.02),smoothstep(.35,.6,w));}
         else if(ty>2.5&&ty<3.5){float sc=smoothstep(.86,.93,vn(vB*vec3(700.,900.,45.)))*smoothstep(.5,.75,vn(vB*40.));diffuseColor.rgb+=sc*.09*mid;}
         else if(ty>4.5&&ty<5.5){float g=vn(vB*vec3(130.,130.,9.)+3.);diffuseColor.rgb*=.55+.75*g;}`)
@@ -42,7 +42,7 @@ export function surfaceMaterial(o = {}) {
         else if(ty<.5||ty>7.5){float e=1.-saturate(dot(normal,normalize(vViewPosition)));outgoingLight+=outgoingLight*smoothstep(.66,.76,e)*.3;}
         #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'surf2'; return m;
+  m.customProgramCacheKey = () => 'surf3'; return m;
 }
 // breaks up tiling on walls and streets: grime, stains and fine grit in world space
 export function weather(m) {
