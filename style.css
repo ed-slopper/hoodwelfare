@@ -58,3 +58,6 @@ footer{margin-top:auto;color:var(--dim);font-size:12px;padding-top:10px}
 @media(prefers-reduced-motion:reduce){.ctr{transition:none}}
 #menu{scrollbar-width:thin;scrollbar-color:#3a3d48 transparent}
 .split #feed{font-size:11px;opacity:.85}.split #feed div:nth-last-child(n+4){display:none}.split .ctr b{font-size:23px}
+body,button,#menu,#huds{user-select:none;-webkit-user-select:none}img,canvas{-webkit-user-drag:none}input{user-select:text;-webkit-user-select:text}
+
+.hm.kl{filter:brightness(.55) sepia(1) saturate(14) hue-rotate(-38deg);width:34px;height:34px;margin:-17px}

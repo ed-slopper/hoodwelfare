@@ -11,7 +11,12 @@ An original game with its own maps, characters, guns, art and sound. Not affilia
 - **Beef**: team vs team, first to 50
 - **Turf Tax**: hold the corner, and the corner moves
 - **Everybody Hates Everybody**: free for all, first to 25
-- **Dad of the Year**: co-op. Carry your sick kid five blocks up the avenue to the ER. Your guns fire naloxone, so nobody dies. They sober up and thank you.
+- **Gun Game**: every kill moves you to the next of 9 weapons. Win with the slipper. A slipper kill knocks the victim back one
+- **Kensington Nights**: co-op zombie survival with your sick kid strapped to your chest. Endless rounds, boarded windows and doors, roadblocks to buy, wall guns, a mystery car trunk, a rare wonder weapon, runners, leashed pitbulls, crawlers and grenades. Buy your way up the avenue to the hospital to escape
+
+## Maps
+
+The Courts, Payday Plaza, The Suburbs, The Hood, The Corner Stoe, The Parking Lot, and Kensington Ave for zombies.
 
 ## Killstreaks (pick 3)
 

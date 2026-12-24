@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+import { weather } from './surface.js';
 export const rand = (a = 1, b) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a));
 export const pick = a => a[Math.floor(Math.random() * a.length)];
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -80,10 +81,16 @@ export function materials() {
   m.metal = mk((g, h, r) => { fill(g, '#a2a4a8'); for (let x = 0; x < S; x += 32) { h.fillStyle = '#d8d8d8'; h.fillRect(x, 0, 14, S); } blotch(g, 20, '90,48,24', .42, 55, R); speckle(g, 5000, .16, 2, R); blotch(r, 10, '100,100,100', .6, 80, R); }, 2, { roughness: .6, metalness: .55 });
   m.wood = mk((g, h) => { fill(g, '#80603f'); for (let y = 0; y < S; y += 64) { g.fillStyle = `hsl(29,32%,${27 + R() * 14}%)`; g.fillRect(0, y, S, 62); h.fillStyle = '#202020'; h.fillRect(0, y + 61, S, 4); g.fillStyle = '#181008'; g.fillRect(0, y + 61, S, 3); } for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(20,10,4,${R() * .24})`; g.fillRect(R() * S, R() * S, 60 + R() * 160, 1.4); } }, 1.8, { roughness: .85 });
   m.dirt = mk((g, h) => { fill(g, '#39402c'); speckle(g, 30000, .24, 3, R); blotch(g, 24, '44,30,18', .55, 85, R); speckle(h, 24000, .4, 3, R); }, 1.6, { roughness: 1 });
+  m.siding = mk((g, h) => { fill(g, '#c9c8c2'); fill(h, '#808080'); for (let y = 0; y < S; y += 32) { const q = h.createLinearGradient(0, y, 0, y + 32); q.addColorStop(0, '#6a6a6a'); q.addColorStop(.9, '#e0e0e0'); q.addColorStop(1, '#202020'); h.fillStyle = q; h.fillRect(0, y, S, 32); g.fillStyle = `rgba(0,0,0,${R() * .07})`; g.fillRect(0, y, S, 32); g.fillStyle = 'rgba(20,20,24,.6)'; g.fillRect(0, y + 29, S, 3); g.fillRect(R() * S, y, 1.5, 30); } blotch(g, 22, '40,38,30', .2, 100, R); speckle(g, 4000, .08, 2, R); }, 1.5, { roughness: .72 });
+  m.shingle = mk((g, h) => { fill(g, '#555'); fill(h, '#303030'); for (let y = 0; y < 16; y++) for (let x = -1; x < 16; x++) { const X = x * 32 + (y % 2) * 16, l = 48 + R() * 30; g.fillStyle = `hsl(20,4%,${l}%)`; g.fillRect(X + 1, y * 32, 30, 29); h.fillStyle = `hsl(0,0%,${50 + R() * 30}%)`; h.fillRect(X + 1, y * 32, 30, 28); } speckle(g, 22000, .3, 2, R); speckle(h, 9000, .3, 2, R); blotch(g, 14, '15,18,12', .35, 110, R); }, 2, { roughness: .95 });
+  m.tile = mk((g, h, r) => { fill(g, '#2a2927'); fill(h, '#404040'); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { g.fillStyle = (x + y) % 2 ? `hsl(40,12%,${66 + R() * 8}%)` : `hsl(5,20%,${22 + R() * 6}%)`; g.fillRect(x * 64 + 1, y * 64 + 1, 62, 62); h.fillStyle = '#c0c0c0'; h.fillRect(x * 64 + 2, y * 64 + 2, 60, 60); } blotch(g, 26, '30,22,14', .3, 80, R); blotch(r, 20, '70,70,70', .7, 90, R); speckle(g, 5000, .12, 2, R); }, .9, { roughness: .7 });
+  m.bark = mk((g, h) => { fill(g, '#5e5044'); fill(h, '#707070'); for (let i = 0; i < 900; i++) { const x = R() * S, y = R() * S, l = 20 + R() * 90, v = R() < .5; g.fillStyle = v ? 'rgba(18,13,9,.45)' : 'rgba(150,132,112,.25)'; h.fillStyle = v ? 'rgba(0,0,0,.6)' : 'rgba(255,255,255,.4)'; g.fillRect(x, y, 2 + R() * 4, l); h.fillRect(x, y, 2 + R() * 4, l); } }, 2.4, { roughness: 1 });
+  m.leaf = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, side: 2 });
   m.paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62, metalness: .05 });
   m.car = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .26, metalness: .5, envMapIntensity: 2.4 });
   m.glass = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .08, metalness: .75, envMapIntensity: 2.4 });
   m.glow = new THREE.MeshBasicMaterial({ vertexColors: true });
+  for (const k of ['brick', 'asphalt', 'walk', 'conc', 'siding', 'shingle', 'wood']) weather(m[k]);
   return MATS = m;
 }
 
@@ -97,7 +104,7 @@ export function textTexture(lines, { w = 1024, h = 256, bg = null, fg = '#fff', 
     let fs = lh * size; g.font = `${tag ? 'italic 900' : '700'} ${fs}px ${font}`;
     const mw = g.measureText(t).width; if (mw > w * .88) { fs *= w * .88 / mw; g.font = `${tag ? 'italic 900' : '700'} ${fs}px ${font}`; }
     g.save(); g.translate(w / 2, lh * (i + .52)); if (tag) { g.rotate(-.05); g.transform(1, 0, -.18, 1, 0, 0); }
-    if (glow) { g.shadowColor = glow; g.shadowBlur = h * .12; }
+    if (glow) { g.shadowColor = glow; g.shadowBlur = h * .06; }
     if (tag) { g.strokeStyle = '#0b0b0d'; g.lineWidth = fs * .22; g.strokeText(t, 0, 0); }
     g.fillStyle = fg; g.fillText(t, 0, 0);
     if (tag) { g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = fs * .025; g.strokeText(t, -fs * .02, -fs * .02); g.fillStyle = fg; for (let k = 0; k < 5; k++) g.fillRect((Math.random() - .5) * mw * .8, fs * .2, fs * .03, fs * (.2 + Math.random() * .4)); }
@@ -159,7 +166,7 @@ export class World {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), o.glow ? new THREE.MeshBasicMaterial({ map: texture, transparent: true, color: new THREE.Color(1, 1, 1).multiplyScalar(o.glow) }) : new THREE.MeshStandardMaterial({ map: texture, transparent: true, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2 }));
     m.position.set(x, y, z); m.rotation.y = ry; if (o.flat) m.rotation.set(-Math.PI / 2, 0, ry); m.receiveShadow = !o.glow; this.group.add(m); return m;
   }
-  sign(t, x, y, z, w, h, ry, fg, glow = 1.7) { return this.plane(textTexture(t, { w: 1024, h: Math.round(1024 * h / w), bg: '#0a0a0e', fg, glow: fg, border: fg }), x, y, z, w, h, ry, { glow }); }
+  sign(t, x, y, z, w, h, ry, fg, glow = 1.15) { glow = Math.min(glow, 1.25); return this.plane(textTexture(t, { w: 1024, h: Math.round(1024 * h / w), bg: '#0a0a0e', fg, glow: fg, border: fg }), x, y, z, w, h, ry, { glow }); }
   tag(t, x, y, z, w, ry, fg) { return this.plane(textTexture(t, { fg, tag: true, h: 384 }), x, y, z, w, w * .375, ry); }
   lamp(x, z, dx = 0, dz = 1, color = 0xffb066) {
     this.cyl('metal', x, 0, z, .11, 6.4, '#4a4d52', true, .07); const hx = x + dx * 1.3, hz = z + dz * 1.3;
@@ -171,14 +178,15 @@ export class World {
   }
   light(x, y, z, color, i = 24) { this.lamps.push({ x, y, z, color, i }); }
   // flat-fronted building with windows on every side that faces the street
-  building(x, z, w, d, h, tint = '#fff', mat = 'brick', sides = 'nsew', base = 3.4) {
-    const R = this.R; this.box(mat, x, 0, z, w, h, d, tint); this.box('conc', x, h, z, w + .5, .5, d + .5, '#9a9693', false); this.box('conc', x, base - .3, z, w + .16, .28, d + .16, '#777', false);
+  building(x, z, w, d, h, tint = '#fff', mat = 'brick', sides = 'nsew', base = 3.4, y0 = 0) {
+    const R = this.R; this.box(mat, x, y0, z, w, h - y0, d, tint); this.box('conc', x, h, z, w + .5, .5, d + .5, '#9a9693', false); this.box('conc', x, base - .3, z, w + .16, .28, d + .16, '#777', false);
     const win = (px, py, pz, alongX) => {
-      const lit = R() < .27, c = lit ? pick2(R, ['#ffcf87', '#ffb45e', '#9fd0ff', '#ff9ecb', '#ffe9c2']) : '#141a24', a = alongX ? 1.15 : .06, b = alongX ? .06 : 1.15;
+      const lit = R() < .27, c = lit ? pick2(R, ['#6b4d2a', '#7a4f24', '#33475c', '#5c4a30', '#74603c']) : '#07090d', a = alongX ? 1.15 : .06, b = alongX ? .06 : 1.15;
       this.box('conc', px, py - .1, pz, alongX ? 1.45 : .24, .12, alongX ? .24 : 1.45, '#8b8784', false);
       this.box('conc', px, py + 1.6, pz, alongX ? 1.45 : .14, .14, alongX ? .14 : 1.45, '#6b6865', false);
       this.box(lit ? 'glow' : 'glass', px, py, pz, a, 1.6, b, c, false);
       this.box('paint', px, py + .76, pz, alongX ? 1.15 : .1, .06, alongX ? .1 : 1.15, '#1b1b1d', false); this.box('paint', px, py, pz, alongX ? .06 : .1, 1.6, alongX ? .1 : .06, '#1b1b1d', false);
+      if (lit) { const q = R(), t = (w, h, dx, y, c) => this.box('paint', px + (alongX ? dx : 0), y, pz + (alongX ? 0 : dx), alongX ? w : .075, h, alongX ? .075 : w, c, false); if (q < .4) for (let i = 0; i < 9; i++) t(1.1, .055, 0, py + 1.5 - i * .1, '#3b3126'); else if (q < .8) { t(.3, 1.56, -.4, py + .02, '#2c1d18'); t(.24, 1.56, .43, py + .02, '#2c1d18'); } }
       if (R() < .12) this.box('metal', px, py, pz, alongX ? .7 : .7, .42, .7, '#b9b9b5', false);
     };
     for (let y = base + .6; y < h - 2; y += 3.1) {
@@ -273,7 +281,7 @@ export class World {
 
   kave() {
     this.cx = 125; this.bounds = [-8, -11.5, 262, 11.5]; const R = this.R;
-    this.ground(127, 0, 290, 15, 'asphalt'); for (const s of [1, -1]) { this.box('walk', 127, 0, s * 9.8, 290, .16, 4.6, '#fff', true, .25); this.solid(-20, 0, s * 11.7 - (s < 0 ? 2 : 0), 270, 12, s * 11.7 + (s > 0 ? 2 : 0)); }
+    this.ground(127, 0, 290, 15, 'asphalt'); for (const s of [1, -1]) { this.box('walk', 127, 0, s * 9.8, 290, .16, 4.6, '#fff', true, .25); this.solid(-20, 0, s * 12.05 - (s < 0 ? 2 : 0), 270, 12, s * 12.05 + (s > 0 ? 2 : 0)); }
     for (let x = -6; x < 250; x += 5) this.line(x, 0, 2.4, .14);
     // the El
     for (let x = 0; x < 248; x += 12) { for (const s of [1, -1]) { this.box('metal', x, 0, s * 6.6, .5, 6.6, .5, '#47695f'); this.box('metal', x, 0, s * 6.6, .9, .4, .9, '#777'); } this.box('metal', x, 6.6, 0, .6, .8, 14.5, '#47695f', false); }
@@ -302,7 +310,7 @@ export class World {
 
   finish() {
     const m = materials(), mapRough = { paint: 1 };
-    for (const k in this.batches) { const list = this.batches[k].map(g => { for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(a)) g.deleteAttribute(a); return g; }); const me = new THREE.Mesh(mergeGeometries(list), m[k]); me.castShadow = k !== 'glow' && k !== 'asphalt' && k !== 'dirt'; me.receiveShadow = k !== 'glow'; this.group.add(me); }
+    for (const k in this.batches) { const list = this.batches[k].map(g => { for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(a)) g.deleteAttribute(a); return g; }); const me = new THREE.Mesh(mergeGeometries(list), m[k]); me.castShadow = k !== 'glow' && k !== 'asphalt' && k !== 'dirt' && k !== 'leaf'; me.receiveShadow = k !== 'glow'; this.group.add(me); }
     this.batches = {};
     // light cones
     const cg = new THREE.ConeGeometry(2.7, 5.8, 24, 1, true), cm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: 2, uniforms: {}, vertexShader: 'attribute vec3 tint;varying float h;varying vec3 t;varying vec3 n;varying vec3 v;void main(){h=uv.y;t=tint;vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-p.xyz);gl_Position=projectionMatrix*p;}', fragmentShader: 'varying float h;varying vec3 t;varying vec3 n;varying vec3 v;void main(){float e=pow(abs(dot(n,v)),1.6);gl_FragColor=vec4(t*e*h*h*.2,1.);}' });

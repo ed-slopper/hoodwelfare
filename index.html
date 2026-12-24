@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>HOODWELFARE</title>
-<meta name="description" content="Free browser FPS. Block vs block, dumb killstreaks, split-screen, peer-to-peer. Plus one dad, one sick baby and a very long avenue.">
+<meta name="description" content="Free browser FPS. Block vs block, dumb killstreaks, split-screen, peer-to-peer. Plus round-based zombie survival.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23ffc22e'/><circle cx='10' cy='11' r='3.5' fill='%23c98414'/><circle cx='21' cy='19' r='5' fill='%23c98414'/><circle cx='10' cy='24' r='2.5' fill='%23c98414'/></svg>">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
@@ -47,6 +47,7 @@
       <label>Music <input id="s-mus" type="range" min="0" max="1" step=".05"></label>
       <label>Graphics <select id="s-q"><option value="low">Low (old laptop)</option><option value="med">Medium</option><option value="high">High</option></select></label>
       <label><span>Announcer voice</span> <input id="s-voice" type="checkbox"></label>
+      <label><span>Full screen in matches</span> <input id="s-full" type="checkbox"></label>
       <label><span>Invert look</span> <input id="s-inv" type="checkbox"></label>
     </div>
   </section>
@@ -55,15 +56,16 @@
     <table><thead><tr><th></th><th>Keyboard + mouse</th><th>Gamepad</th><th>Player 2, no gamepad</th></tr></thead><tbody>
       <tr><th>Move / look</th><td>WASD / mouse</td><td>Sticks</td><td>Arrows / numpad 4 6 8 5</td></tr>
       <tr><th>Shoot / aim</th><td>Left / right click</td><td>RT / LT</td><td>Numpad 0 / .</td></tr>
-      <tr><th>Sprint / crouch</th><td>Shift / C</td><td>L3 / B</td><td>Right Shift / none</td></tr>
+      <tr><th>Sprint / crouch</th><td>Shift / Ctrl or C</td><td>L3 / B</td><td>Right Shift / none</td></tr>
       <tr><th>Jump</th><td>Space</td><td>A</td><td>Right Ctrl</td></tr>
       <tr><th>Reload / swap gun</th><td>R / Q or wheel</td><td>X / Y</td><td>Numpad Enter / +</td></tr>
+      <tr><th>Grenade</th><td>G</td><td>LB</td><td>Numpad *</td></tr>
       <tr><th>Slipper slap</th><td>V</td><td>RB or R3</td><td>Numpad 9</td></tr>
       <tr><th>Killstreaks</th><td>3, 4, 5</td><td>D-pad left, up, right</td><td>Numpad 1 2 3</td></tr>
       <tr><th>Buy / revive</th><td>E</td><td>X</td><td>Numpad 7</td></tr>
       <tr><th>Scoreboard</th><td>Tab</td><td>Back</td><td></td></tr>
     </tbody></table>
-    <p>Sprint then crouch to slide. Crouching hides you from the Nosy Auntie.</p>
+    <p>Press Ctrl while sprinting to slide, and jump out of it to keep your speed. Full screen stops Ctrl+W from closing the tab. Crouching hides you from the Nosy Auntie.</p>
   </section>
   <footer>Fictional crews, fictional people, cartoon violence, dumb jokes. Online play connects players directly, so people in your room can see your IP address.</footer>
 </main>
