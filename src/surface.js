@@ -55,8 +55,8 @@ export function weather(m) {
       {float a=vn(vW*.33),b=vn(vW*1.3+4.),c=vn(vW*vec3(3.1,.5,3.1)),f=1.-smoothstep(.2,.7,140.*length(fwidth(vW)));float l=dot(diffuseColor.rgb,vec3(.3,.59,.11));float g=smoothstep(.3,.42,a)*.5+smoothstep(.52,.64,a)*.5,k=smoothstep(.56,.62,b*.6+c*.5);${REAL ? `
         // water runs down walls, dirt climbs up from the street, and no two metres are the same colour
         float run=vn(vec3(vW.x*2.6,vW.y*.16,vW.z*2.6)),run2=vn(vec3(vW.x*9.,vW.y*.35,vW.z*9.)),wall=1.-smoothstep(.2,.6,abs(vNy)),foot=exp(-max(0.,vW.y)*1.5)*wall,soot=smoothstep(.45,.8,run*.65+run2*.4)*wall,patchy=vn(vW*.55+9.);
-        diffuseColor.rgb=mix(vec3(l),diffuseColor.rgb,.74)*(.7+.3*g-.16*k+.16*(patchy-.5))*(1.+f*(vn(vW*90.)-.5)*.2);diffuseColor.rgb*=1.-.42*soot;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.075,.066,.055),foot*(.4+.4*run2));diffuseColor.rgb*=1.-(1.-wall)*.24*smoothstep(.4,.7,vn(vW*.9+2.));}` : 'diffuseColor.rgb=mix(vec3(l),diffuseColor.rgb,1.12)*(.8+.24*g-.13*k)*(1.+f*(vn(vW*90.)-.5)*.14);}'}`);
-  }; m.customProgramCacheKey = () => 'weather3'; return m;
+        diffuseColor.rgb=mix(vec3(l),diffuseColor.rgb,.74)*(.7+.3*g-.16*k+.16*(patchy-.5))*(1.+f*(vn(vW*90.)-.5)*.2);diffuseColor.rgb*=1.-.42*soot;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.075,.066,.055),foot*(.4+.4*run2));diffuseColor.rgb*=1.-(1.-wall)*.24*smoothstep(.4,.7,vn(vW*.9+2.));diffuseColor.rgb*=mix(vec3(.62,.6,.57),vec3(1.3,1.17,1.02),wall);}` : 'diffuseColor.rgb=mix(vec3(l),diffuseColor.rgb,1.12)*(.8+.24*g-.13*k)*(1.+f*(vn(vW*90.)-.5)*.14);}'}`);
+  }; m.customProgramCacheKey = () => 'weather4'; return m;
 }
 // street paint that has been walked on for years
 export function worn(m) {

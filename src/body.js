@@ -20,7 +20,7 @@ export const fold = (x, y, z, s = 0) => ridge(x * 13 + y * 5 + s, y * 7 - x * 4,
 
 export class Builder {
   constructor(q = 1) { this.q = q; this.p = []; this.c = []; this.s = []; this.si = []; this.sw = []; this.ix = []; }
-  v(x, y, z, c, b, s) { if (this.gore && s[0] !== 6) { const g = n3(x * 17 + 3, y * 13, z * 17) * .65 + n3(x * 60, y * 38, z * 60) * .35, k = sm(.54, .66, g + G(Math.abs(x), 0, .05, y, 1.59, .035) * .22 * (z < 0) + (Math.abs(x) > .19 && y < .92 ? .2 : 0)); if (k > 0) c = mix(c, [.075 + g * .05, .006, .005], k * .92); } this.p.push(x, y, z); this.c.push(c[0], c[1], c[2]); this.s.push(s[0], s[1], s[2]); this.si.push(b[0][0], b[1]?.[0] ?? 0, 0, 0); this.sw.push(b[0][1], b[1]?.[1] ?? 0, 0, 0); }
+  v(x, y, z, c, b, s) { if (this.gore && s[0] !== 6) { const g = n3(x * 17 + 3, y * 13, z * 17) * .65 + n3(x * 60, y * 38, z * 60) * .35, k = sm(.6, .74, g + G(Math.abs(x), 0, .05, y, 1.59, .035) * .22 * (z < 0) + (Math.abs(x) > .19 && y < .92 ? .2 : 0)); { const d = n3(x * 7 + 9, y * 5, z * 7); c = mix(c, [.035, .028, .02], .25 + .5 * sm(.42, .7, d)); } if (k > 0) c = mix(c, [.045 + g * .03, .007, .005], k * .85); } this.p.push(x, y, z); this.c.push(c[0], c[1], c[2]); this.s.push(s[0], s[1], s[2]); this.si.push(b[0][0], b[1]?.[0] ?? 0, 0, 0); this.sw.push(b[0][1], b[1]?.[1] ?? 0, 0, 0); }
   grid(base, rows, W, seg, wrap) { for (let r = 0; r < rows; r++) for (let s = 0; s < seg; s++) { const a = base + r * W + s, b = base + r * W + (wrap ? (s + 1) % seg : s + 1); this.ix.push(b, a, a + W, b, a + W, b + W); } }
   // keys: [y, rx, rz, cx, cz]; angle 0 faces forward (-z)
   loft(keys, { step = .014, seg = 32, bone, col, surf = SURF.cloth, wr = 0, open = null, shape = null, seed = 0, disp = null, front = 0 }) {

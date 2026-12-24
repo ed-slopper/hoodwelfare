@@ -3,8 +3,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { textTexture } from './world.js';
-import { BONES, HIPS, SPINE, CHEST, HEAD, LSH, LEL, RSH, REL, LHP, LKN, RHP, RKN, LWR, RWR, LAN, RAN, SKINS, bodyGeo, armGeo, babyGeo } from './body.js';
-import { surfaceMaterial } from './surface.js';
+import { BONES, HIPS, SPINE, CHEST, HEAD, LSH, LEL, RSH, REL, LHP, LKN, RHP, RKN, LWR, RWR, LAN, RAN, SKINS, Builder, bodyGeo, armGeo, babyGeo } from './body.js';
+import { surfaceMaterial, SURF, LOOK } from './surface.js';
+import * as PPL from './people.js';
 import { gunGeo, knifeGeo } from './gunmodels.js';
 import { Ragdoll } from './ragdoll.js';
 import { bolt } from './kit.js';
@@ -30,24 +31,52 @@ const prints = {}; function print(text, col, V) { // chest and back graphics tha
   const key = text + col; prints[key] ??= new THREE.MeshStandardMaterial({ map: textTexture(text.split('|'), { w: 512, h: 512, fg: col, size: text.includes('|') ? .7 : .4 }), transparent: true, alphaTest: .3, roughness: .95, polygonOffset: true, polygonOffsetFactor: -4 });
   const g = new THREE.Group(); for (const a of [0, 1]) { const q = new THREE.CylinderGeometry(.192, .184, .2, 20, 1, true, (a ? 0 : Math.PI) - .72, 1.44); q.scale(1, 1, a ? .72 : .82); const m = new THREE.Mesh(q, prints[key]); m.position.y = -.035; g.add(m); } return g;
 }
-const Y = new THREE.Vector3(0, 1, 0), E = new THREE.Euler(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), qP = new THREE.Quaternion(), qG = new THREE.Quaternion(), qH = new THREE.Quaternion(), qU = new THREE.Quaternion(), qF = new THREE.Quaternion(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), vS = new THREE.Vector3(), vW = new THREE.Vector3(), vD = new THREE.Vector3(), vU = new THREE.Vector3(), vF = new THREE.Vector3(), vN = new THREE.Vector3(), vZ = new THREE.Vector3(), vA = new THREE.Vector3(), mB = new THREE.Matrix4(), OFF = { grip: new THREE.Vector3(0, .055, .014), hx: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2) };
+const Y = new THREE.Vector3(0, 1, 0), E = new THREE.Euler(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), qP = new THREE.Quaternion(), qG = new THREE.Quaternion(), qH = new THREE.Quaternion(), qU = new THREE.Quaternion(), qF = new THREE.Quaternion(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), vS = new THREE.Vector3(), vW = new THREE.Vector3(), vD = new THREE.Vector3(), vU = new THREE.Vector3(), vF = new THREE.Vector3(), vN = new THREE.Vector3(), vZ = new THREE.Vector3(), vA = new THREE.Vector3(), vG = new THREE.Vector3(), mB = new THREE.Matrix4(), OFF = { grip: new THREE.Vector3(0, .055, .014), hx: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2) };
 const PISTOL = new Set(['switchy', 'babyblue', 'deuce']), FORE = { taco: -.185, repo: -.23, sweeper: -.27, pastdue: -.23, defroster: -.2 };
+const tags = {}; function tagMesh(t) { tags[t] ??= new THREE.MeshStandardMaterial({ map: textTexture(t.split('|')[0], { w: 256, h: 128, fg: t.split('|')[1], size: .8 }), transparent: true, alphaTest: .25, roughness: .9, polygonOffset: true, polygonOffsetFactor: -4 }); const m = new THREE.Mesh(new THREE.PlaneGeometry(.062, .031), tags[t]); m.rotation.y = Math.PI + .3; return m; }
 export class Character {
   constructor(o) {
-    const q = detail.q * (o.sick ? .6 : 1), key = JSON.stringify(o) + q; if (!geoCache.has(key)) geoCache.set(key, bodyGeo(o, q)); const lk = key + 'L'; if (!geoCache.has(lk)) geoCache.set(lk, bodyGeo(o, q * .4)); this.hi = geoCache.get(key); this.lo = geoCache.get(lk); this.o = o; this.root = new THREE.Group(); this.fall = new THREE.Group(); this.root.add(this.fall);
-    this.b = BONES.map(([p, x, y, z]) => { const b = new THREE.Bone(); const q = p < 0 ? [0, 0, 0] : BONES[p].slice(1); b.position.set(x - q[0], y - q[1], z - q[2]); return b; }); BONES.forEach(([p], i) => p >= 0 && this.b[p].add(this.b[i]));
-    this.mesh = new THREE.SkinnedMesh(geoCache.get(key), clothMat()); this.mesh.add(this.b[0]); this.mesh.bind(new THREE.Skeleton(this.b)); this.mesh.castShadow = true; this.mesh.frustumCulled = false; this.fall.add(this.mesh);
-    if (o.print && !o.vest) this.b[CHEST].add(print(o.print, o.printC || '#f1ede2'));
-    if (o.chain) this.b[CHEST].add(chain(o.chain, o.chainColor)); this.hand = new THREE.Group(); this.hand.position.set(0, -.055, -.014); this.hand.rotation.x = -Math.PI / 2; this.b[RWR].add(this.hand); this.dv = Math.random() * 2 - 1; this.ik = 0; this.t = Math.random() * 9; this.sp = 0; this.dead = 0; this.kick = 0; this.hitK = 0;
+    if (LOOK > 1 && o.ppl) return this.person(o);
+    this.classic(o);
   }
-  hold(mesh) { this.hand.clear(); this.gid = mesh?.userData.id; if (mesh) { mesh.position.set(0, .045, -.01); this.hand.add(mesh); } }
-  lod(d) { const far = this.mesh.geometry === this.lo; if (far ? d < 11 : d > 13) this.mesh.geometry = far ? this.hi : this.lo; }
+  // scanned person on the same skeleton; the drawn body stands in until the files arrive
+  person(o) {
+    if (!PPL.isReady(o.ppl)) { this.classic(o); const hid = [this.mesh, ...this.b[CHEST].children.filter(c => c.userData.x)]; hid.forEach(c => c.visible = false); PPL.need(o.ppl).then(() => { if (this.gone) return; this.mesh.removeFromParent(); this.b[0].removeFromParent(); this.b[CHEST].children.filter(c => c.userData.x).forEach(c => c.removeFromParent()); this.wear(o); }, e => { console.warn('people not loaded', e); hid.forEach(c => c.visible = true); }); return; }
+    this.rig(o); this.wear(o); this.ready();
+  }
+  wear(o) {
+    const L = PPL.parts(o.ppl), sk = this.mesh?.skeleton || new THREE.Skeleton(this.b), ms = this.fall.children.length ? this.root.layers.mask : 1; this.b[0].updateMatrixWorld(true); if (!this.mesh) sk.calculateInverses();
+    if (!o.ppl.z) L.push([PPL.crewExtra(o.ppl, Builder, SURF), clothMat()]); this.skin = new THREE.Group(); this.skin.add(this.b[0]);
+    for (const [g, m] of L) { const a = new THREE.SkinnedMesh(g, m); a.bind(sk, new THREE.Matrix4()); a.castShadow = a.receiveShadow = true; a.frustumCulled = false; this.skin.add(a); this.mesh = a; } this.fall.add(this.skin); this.hi = this.lo = this.mesh.geometry; this.grip();
+    if (o.ppl.tag) { const t = tagMesh(o.ppl.tag); t.position.set(-.078, .02, PPL.chestZ(-.078, 1.32) - .004); this.b[CHEST].add(t); } if (o.baby) { const c = babyMesh(); c.position.set(0, -.1, -.205); c.castShadow = true; this.b[CHEST].add(c); }
+    this.root.traverse(m => m.layers.mask = ms);
+  }
+  classic(o) {
+    const q = detail.q * (o.sick ? .6 : 1), key = JSON.stringify(o) + q; if (!geoCache.has(key)) geoCache.set(key, bodyGeo(o, q)); const lk = key + 'L'; if (!geoCache.has(lk)) geoCache.set(lk, bodyGeo(o, q * .4)); this.hi = geoCache.get(key); this.lo = geoCache.get(lk); this.rig(o);
+    this.mesh = new THREE.SkinnedMesh(geoCache.get(key), clothMat()); this.mesh.add(this.b[0]); this.mesh.bind(new THREE.Skeleton(this.b)); this.mesh.castShadow = true; this.mesh.frustumCulled = false; this.fall.add(this.mesh);
+    if (o.print && !o.vest) { const p = print(o.print, o.printC || '#f1ede2'); p.userData.x = 1; this.b[CHEST].add(p); }
+    if (o.chain) { const c = chain(o.chain, o.chainColor); c.userData.x = 1; this.b[CHEST].add(c); } this.ready();
+  }
+  rig(o) {
+    this.o = o; this.root = new THREE.Group(); this.fall = new THREE.Group(); this.root.add(this.fall);
+    this.b = BONES.map(([p, x, y, z]) => { const b = new THREE.Bone(); const q = p < 0 ? [0, 0, 0] : BONES[p].slice(1); b.position.set(x - q[0], y - q[1], z - q[2]); return b; }); BONES.forEach(([p], i) => p >= 0 && this.b[p].add(this.b[i]));
+  }
+  ready() {
+    this.hand = new THREE.Group(); this.hand.position.set(0, -.055, -.014); this.hand.rotation.x = -Math.PI / 2; this.b[RWR].add(this.hand); this.dv = Math.random() * 2 - 1; this.ik = 0; this.t = Math.random() * 9; this.sp = 0; this.dead = 0; this.kick = 0; this.hitK = 0; this.grip();
+  }
+  hold(mesh) { this.hand.clear(); this.gid = mesh?.userData.id; if (mesh) this.hand.add(mesh); this.grip(); }
+  // fingers fitted to the gun, and the gun fitted to the hand
+  grip() {
+    if (!this.hand) return; const crew = this.skin && this.o.ppl && !this.o.ppl.z, S = this.seat = crew ? PPL.seat(this.gid) : null, m = this.hand.children[0]; if (crew) this.skin.children[1].geometry = PPL.crewHands(this.gid);
+    if (S) { this.hand.quaternion.copy(S.r.q).invert(); this.hand.position.copy(S.r.p).negate().applyQuaternion(this.hand.quaternion); m?.position.set(0, 0, 0); } else { this.hand.position.set(0, -.055, -.014); this.hand.rotation.set(-Math.PI / 2, 0, 0); m?.position.set(0, .045, -.01); }
+  }
+  lod(d) { if (this.skin) return; const far = this.mesh.geometry === this.lo; if (far ? d < 11 : d > 13) this.mesh.geometry = far ? this.hi : this.lo; }
   // physics takes over the body; revive hands it back to the animations
   die(world, o = {}) { if (this.rag) return; const a = Math.random() * 6.28; this.rag = new Ragdoll(this, world, { dx: Math.sin(a), dz: Math.cos(a), power: 1.2, ...o }); }
   revive() { if (!this.rag) return; this.rag = null; this.dead = 0; for (const b of this.b) b.rotation.set(0, 0, 0); this.b[0].position.set(0, .95, 0); }
   flinch(dx, dz, k = 1) { const y = this.root.rotation.y, s = Math.sin(y), c = Math.cos(y); this.hf = -(dx * -s + dz * -c); this.hs = dx * c - dz * s; this.hitK = k; }
   layer(n) { this.root.traverse(m => m.layers.set(n)); }
-  dispose() { this.root.removeFromParent(); this.mesh.skeleton.dispose(); }
+  dispose() { this.gone = true; this.root.removeFromParent(); this.mesh.skeleton.dispose(); if (this.skin) for (const m of this.skin.children) if (m.isSkinnedMesh && m.material !== clothMat()) m.material.dispose(); }
   // two-bone reach: puts wrist of arm (sh, el, wr) on target vW with hand rotation qH, elbow drawn toward pole vA
   reach(sh, el, wr, k) {
     const b = this.b, L1 = .27, L2 = .275; vS.copy(b[sh].position).applyQuaternion(qP).add(this.cp); vD.subVectors(vW, vS); let d = vD.length(); vD.multiplyScalar(1 / d); d = Math.min(.538, Math.max(.12, d));
@@ -63,6 +92,7 @@ export class Character {
     v2.set(0, .15, 0).applyQuaternion(qP).add(this.cp); E.set(p + this.kick * .25 - sp * .55 - rl * .2, sp * .85, (s.oneHand ? .35 : 0) - rl * .35 + sp * .1); qG.setFromEuler(E);
     if (pis) vD.set(s.oneHand ? .12 : .045, -.025, -.47 + rl * .14); else vD.set(.1, -.055, -.3); v1.copy(vD).applyQuaternion(q2.setFromAxisAngle(vN.set(1, 0, 0), p)); v1.lerp(vN.set(.13, -.27 + Math.abs(c) * .025, -.25 + w * .03), sp); v2.add(v1); v2.z += this.kick * .12; v2.y += c * .006 * v;
     const px = v2.x, py = v2.y, pz = v2.z; vD.set(0, -.045, .024).applyQuaternion(qG); const gx = px + vD.x, gy = py + vD.y, gz = pz + vD.z;
+    const S = this.seat; if (S) { vD.set(0, 0, .014).applyQuaternion(qG); vG.set(px, py, pz).add(vD); qH.copy(qG).multiply(S.r.q); vW.copy(S.r.p).applyQuaternion(qG).add(vG); vA.set(.62, -1, .15); this.reach(RSH, REL, RWR, k); if (s.oneHand && !rl || s.call > 0 || s.toss > 0) return false; const mg = Math.sin(this.t * 2) * .02; qH.copy(qG).multiply(S.l.q); vW.copy(S.l.p); vW.y -= rl * (pis ? .1 : .13 + mg); if (!pis) vW.z -= (FORE[this.gid] ?? -.2) * rl * .6; vW.applyQuaternion(qG).add(vG); vA.set(-.5, -1, .1); this.reach(LSH, LEL, LWR, k); return true; }
     qH.copy(qG).multiply(OFF.hx); vW.copy(OFF.grip).applyQuaternion(qH); vW.x += gx; vW.y += gy; vW.z += gz; vA.set(.62, -1, .15); this.reach(RSH, REL, RWR, k);
     if (s.oneHand && !rl || s.call > 0 || s.toss > 0) return false;
     if (pis) { qH.copy(qG).multiply(OFF.hx).multiply(q2.setFromAxisAngle(vN.set(0, 1, 0), -.35)); vD.set(-.026, -.058 - rl * .1, .008).applyQuaternion(qG); }
@@ -110,7 +140,7 @@ export class Character {
 export const TEAMS = [{ name: 'EBT MOB', short: 'EBT', color: '#3dff86', dark: '#17803f' }, { name: 'WIC SIDE', short: 'WIC', color: '#ff8a2b', dark: '#b3520d' }];
 const PRINTS = ['PAST|DUE', 'NO|REFUNDS', 'BIG|BROKE', 'RENT|MONEY', 'FREE|LUNCH', 'BLOCK|PARTY', 'STAY|PAID'], TINT = [{ main: '#23683f', dark: '#173f2a', lite: '#3f8f5d' }, { main: '#c2571c', dark: '#6e2f14', lite: '#d98338' }], SOLO = ['#8e2b2c', '#2b4a7d', '#54356f', '#b08a2c', '#3b3f46', '#24665f'];
 export function outfit(team, seed, ffa) {
-  const h = n => { const x = Math.sin(seed * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x); }, pk = (a, n) => a[Math.floor(h(n) * a.length)], T = TINT[team] || TINT[0], main = ffa ? pk(SOLO, 21) : T.main, dark = ffa ? main : T.dark, k = Math.floor(h(2) * 6), jeans = pk(['#33476a', '#26324a', '#4a6288', '#23262c'], 3), boot = pk(['#b07a3c', '#a06c34', '#2b2724'], 6), kick = pk(['#ecebe6', '#24262b', main], 6), hair = '#120e0c';
+  const h = n => { const x = Math.sin(seed * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x); }, pk = (a, n) => a[Math.floor(h(n) * a.length)], T = TINT[team] || TINT[0], main = ffa ? pk(SOLO, 21) : T.main, dark = ffa ? main : T.dark, k = Math.floor(h(2) * 6), jeans = pk(['#25334c', '#1b2434', '#324460', '#1c1e23'], 3), boot = pk(['#b07a3c', '#a06c34', '#2b2724'], 6), kick = pk(['#ecebe6', '#24262b', main], 6), hair = '#120e0c';
   const o = { skin: SKINS[Math.floor(h(4) * 6)], hair, beard: h(5) > .5 ? hair : null, stache: h(5) > .85, sd: Math.floor(h(12) * 6), fv: Math.floor(h(13) * 40), pants: jeans, denim: true, watch: h(17) > .5 ? (h(18) > .5 ? '#c79a3c' : '#c9ccd2') : null };
   const head = n => { const q = Math.floor(h(n) * 6); if (q === 0) o.cap = main; else if (q === 1) { o.cap = '#25272c'; o.capBack = true; o.brim = main; } else if (q === 2) o.durag = main; else if (q === 3) { o.locs = 13; o.wrap = h(19) > .5 ? main : null; } else if (q === 4) o.wrap = main; else o.afro = h(20) > .4; };
   if (k === 0) Object.assign(o, { top: '#dcd9d0', shortSleeve: true, vest: h(8) > .4 ? '#25272c' : dark, boots: boot }), head(30);
@@ -119,14 +149,19 @@ export function outfit(team, seed, ffa) {
   else if (k === 3) Object.assign(o, { top: main, accent: '#e2ded3', pants: '#24262b', denim: false, shoe: kick }), head(30);
   else if (k === 4) Object.assign(o, { top: pk(['#6d6f73', '#2b2d32'], 8), vest: main, mask: '#22242a', boots: boot });
   else Object.assign(o, { top: dark, hood: h(8) > .5, print: pk(PRINTS, 9), printC: '#dedbd2', boots: boot }), o.hood || head(30);
-  if (h(7) > .55) { o.chain = ffa ? '$$$' : TEAMS[team].short; o.chainColor = h(8) > .4 ? 'gold' : 'ice'; } if (h(9) > .78) o.gloves = '#22252b'; return o;
+  if (h(7) > .55) { o.chain = ffa ? '$$$' : TEAMS[team].short; o.chainColor = h(8) > .4 ? 'gold' : 'ice'; } if (h(9) > .78) o.gloves = '#22252b';
+  const mark = ffa ? pk(['#e8e6e0', '#d9b24a', '#c8413c', '#5f93d8', '#a77bd1'], 21) : team ? '#e8772a' : '#35b567'; o.ppl = guy(seed, mark, ffa ? null : TEAMS[team]?.short); return o;
 }
+// young, black hoodie up, twists or curls out, black jeans; only the strings, lining and chest letters say which crew
+export function guy(seed, mark, tag) { const h = n => { const x = Math.sin(seed * 7.13 + n * 41.7) * 24634.63; return x - Math.floor(x); }, pk = (a, n) => a[Math.floor(h(n) * a.length)]; return { face: pk(PPL.CREW, 1), hair: h(2) > .4 ? 'twists' : 'curls', tone: .92 + h(3) * .22, top: pk(['#1a1b1f', '#1f2025', '#24262b'], 4), pants: pk(['#17181c', '#1f2126', '#26282e'], 5), shoe: pk(['#d4d2cc', '#17181b', '#c9c7c1'], 6), string: mark, line: mark, rip: h(8) > .45 ? 1 : 0, seed: Math.floor(h(9) * 6), tag: tag && tag + '|' + mark }; }
 export const DADS = [
   { top: '#3a4250', pants: '#33476a', denim: true, skin: '#61402d', boots: '#8a5f30', hair: '#120e0c', beard: '#120e0c', watch: '#c9ccd2', baby: true, pack: true, sd: 1 },
   { top: '#6b665c', shortSleeve: true, tat: true, pants: '#2a3040', denim: true, skin: '#85593f', boots: '#2b2724', hair: '#120e0c', beard: '#120e0c', cap: '#23262b', baby: true, pack: true, sd: 2 },
   { top: '#4a3a30', hood: false, pants: '#26324a', denim: true, skin: '#432a1e', shoe: '#c9c7c0', hair: '#120e0c', durag: '#22242a', baby: true, pack: true, sd: 3 },
   { top: '#39443a', shortSleeve: true, vest: '#2b2d30', pants: '#3b3a36', skin: '#9a6b4c', boots: '#6e4a28', hair: '#8b8781', bald: true, beard: '#a19c95', baby: true, pack: true, sd: 4 }];
-export const leanerOutfit = n => { const i = n % 9; return { sick: 1, top: ['#45443a', '#363f48', '#4d3630', '#2f382c', '#55504b'][i % 5], pants: ['#3a3d44', '#4b4336', '#2c3038'][i % 3], skin: ['#7d7c68', '#5f6555', '#85786a', '#4b4a3e'][i % 4], hood: i % 3 === 0, hair: '#2b2620', beanie: i % 3 === 1 ? '#54433a' : null, beard: i % 2 ? '#3a3128' : null, shoe: '#4a4038' }; };
+DADS.forEach((d, i) => d.ppl = guy(i * 3 + 2, ['#d8d6d0', '#c8413c', '#5f93d8', '#d9b24a'][i], null));
+const SICK = ['z1', 'z6', 'z4', 'z2', 'z7', 'z5', 'z3']; export const preload = zombies => Promise.all([PPL.need({}), ...(zombies ? SICK.map(z => PPL.load(z)) : [])]);
+export const leanerOutfit = n => { const i = n % 9; return { ppl: { z: SICK[n % 7], seed: n % 5, pants: null, shoe: '#1d1a17' }, sick: 1, top: ['#45443a', '#363f48', '#4d3630', '#2f382c', '#55504b'][i % 5], pants: ['#3a3d44', '#4b4336', '#2c3038'][i % 3], skin: ['#7d7c68', '#5f6555', '#85786a', '#4b4a3e'][i % 4], hood: i % 3 === 0, hair: '#2b2620', beanie: i % 3 === 1 ? '#54433a' : null, beard: i % 2 ? '#3a3128' : null, shoe: '#4a4038' }; };
 export const NPCS = {
   mama: { top: '#c93f8e', pants: '#5a2f58', skin: '#7a4e30', bonnet: '#8e4be0', robe: true, shoe: '#ffb3d5', hair: '#120c0a' },
   granny: { top: '#9b86c9', pants: '#554a70', skin: '#7a4e30', bonnet: '#e8e2f5', glasses: true, hair: '#ddd' },
@@ -154,4 +189,4 @@ export function knifeMesh() { gm.has(0) || gunMesh(0); const m = new THREE.Mesh(
 export function slipperMesh() { const a = new THREE.Mesh(new RoundedBoxGeometry(.09, .03, .27, 3, .012), new THREE.MeshStandardMaterial({ color: '#ff5aa8', roughness: .7 })), s = new THREE.Mesh(new THREE.TorusGeometry(.045, .014, 8, 14, Math.PI), new THREE.MeshStandardMaterial({ color: '#fff' })); s.position.set(0, .01, -.05); a.add(s); a.castShadow = true; return a; }
 
 /* first-person arms share the body's sleeve and hand geometry */
-export function viewArm(o, s) { return new THREE.Mesh(armGeo(o, s), clothMat()); }
+export function viewArm(o, s) { if (LOOK > 1 && o.ppl && !o.ppl.z && PPL.isReady(o.ppl)) { const m = new THREE.Mesh(PPL.armPart(s), PPL.parts(o.ppl)[0][1]); m.userData.fit = id => { const g = m.geometry = PPL.armPart(s, id); return g.userData.q && g.userData; }; return m; } return new THREE.Mesh(armGeo(o, s), clothMat()); }

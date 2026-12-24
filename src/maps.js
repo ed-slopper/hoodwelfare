@@ -90,7 +90,7 @@ Object.assign(World.prototype, {
       this.van(s * 45.6, s * -2.4, Math.PI / 2, '#b9bab4'); this.barrier(s * 46.4, s * 2.6, 1, 4.4); this.planks(s * 46.9, 7.2, s * 46.9, 32.6, 2.1); this.planks(s * 46.9, -7.2, s * 46.9, -32.6, 2.1); for (const [x, z] of [[-34, 45], [-6, 46], [24, 45], [60, 20], [60, -20], [64, 45]]) { const c = pk(R, sd); this.box('siding', x * s, 0, z * s, 13, 3.4, 10, c, false); this.gable(x * s, z * s, 13, 10, 3.4, 3.2, R() < .5, pk(R, rf), c); if (R() < .7) this.box('glow', x * s + 2, 1.2, z * s - s * 5.02, 1.4, 1.2, .05, '#7a5a30', false); }
       for (let i = 0; i < 6; i++) this.spawns[s > 0 ? 0 : 1].push([s * (42 + (i % 2) * 2), s * (12 + i * 2.6)]);
     }
-    this.trash(50, -45, -8, 45, 8); this.zones = [{ x: 0, z: 0, r: 5 }, { x: 0, z: 18, r: 5 }, { x: 0, z: -18, r: 5 }]; this.drive = { z: 0, x0: -42, x1: 42 };
+    this.trash(90, -45, -8, 45, 8); this.zones = [{ x: 0, z: 0, r: 5 }, { x: 0, z: 18, r: 5 }, { x: 0, z: -18, r: 5 }]; this.drive = { z: 0, x0: -42, x1: 42 };
   },
 
   hood() {
@@ -113,7 +113,7 @@ Object.assign(World.prototype, {
       this.poles([[-48, s * 6.9], [s * -24, s * 6.9], [s * 9, s * 6.9], [48, s * 6.9]].sort((a, b) => a[0] - b[0])); this.wire(s * 9, 7.2, s * 6.9, s * 7, 7.2, -s * 6.9, .6); this.shoes(s * 8, 6.62, 0); this.lamp(s * -15.4, s * 5.6, 0, -s); this.lamp(s * 21.6, s * 5.6, 0, -s); this.lamp(s * -40, s * 5.6, 0, -s, 0xcfe0ff); this.lamp(s * -6, s * 29, 0, -s); this.lamp(s * 19, s * 20.4, 0, s, 0xcfe0ff); this.lamp(s * 42.6, s * 21, 0, s);
       this.tag(s > 0 ? 'EBT MOB' : 'WIC SIDE', s * 15.66, 2, s * 14.5, 6, s > 0 ? -Math.PI / 2 : Math.PI / 2, s > 0 ? '#4dff88' : '#ff8a2b'); this.building(s * 50, 0, 10, 80, 12, '#998c86', 'brick', s > 0 ? 'w' : 'e'); this.van(s * 43.4, s * -2.2, Math.PI / 2, '#23262b'); for (let i = 0; i < 6; i++) this.spawns[s > 0 ? 0 : 1].push([s * (40 + (i % 3) * 1.6), s * (20.8 + (i > 2 ? 7 : 0))]);
     }
-    this.trash(230, -44, -30, 44, 30); this.zones = [{ x: 0, z: 0, r: 5 }, { x: 10, z: 14, r: 5 }, { x: -10, z: -14, r: 5 }]; this.drive = { z: 0, x0: -40, x1: 40 }; this.skyline(68);
+    this.trash(414, -44, -30, 44, 30); this.zones = [{ x: 0, z: 0, r: 5 }, { x: 10, z: 14, r: 5 }, { x: -10, z: -14, r: 5 }]; this.drive = { z: 0, x0: -40, x1: 40 }; this.skyline(68);
   },
 
   stoe() {
@@ -140,7 +140,7 @@ Object.assign(World.prototype, {
       for (let i = 0; i < 6; i++) { const q = -36 + i * 14.4; this.building(q, s * 36, 14.2, 9.6, 8 + R() * 8, pk(R, ['#fff', '#cba', '#b9a9a0', '#a98c80']), 'brick', s > 0 ? 'n' : 's'); if (Math.abs(q) > 9) this.store(['HAIR DEPOT', 'LOANS 4 LOANS', 'WANG WINGS', 'DOLLAR DOLLAR', 'BLESSED PAWN', 'KEYS & CHEESE'][(i + (s > 0 ? 3 : 0)) % 6], q, s * 31.1, 9, -s, ['#ff5bb0', '#ffe14d', '#66e0ff', '#ff6a3a', '#8dff5b', '#c58bff'][i], (i + s) % 3 === 0); } this.building(s * 44, 0, 9.6, 90, 13, '#998c86', 'brick', s > 0 ? 'w' : 'e'); this.van(s * 38.2, s * 2.4, Math.PI / 2, '#1d2024'); this.tag(s > 0 ? 'EBT MOB' : 'WIC SIDE', s * 39.1, 1.9, s * 15, 6, s > 0 ? -Math.PI / 2 : Math.PI / 2, s > 0 ? '#4dff88' : '#ff8a2b');
       for (let i = 0; i < 6; i++) this.spawns[s > 0 ? 0 : 1].push([s * (31 + (i % 3) * 2), s * (18.4 + (i > 2 ? 8.6 : 0))]);
     }
-    this.trash(210, -38, -30, 38, 30); this.zones = [{ x: 0, z: 0, r: 5 }, { x: 18.4, z: -14.4, r: 5 }, { x: -18.4, z: 14.4, r: 5 }]; this.drive = { z: 0, x0: -35, x1: 35 }; this.skyline(66);
+    this.trash(378, -38, -30, 38, 30); this.zones = [{ x: 0, z: 0, r: 5 }, { x: 18.4, z: -14.4, r: 5 }, { x: -18.4, z: 14.4, r: 5 }]; this.drive = { z: 0, x0: -35, x1: 35 }; this.skyline(66);
   },
 
   lot() {
@@ -165,6 +165,6 @@ Object.assign(World.prototype, {
       const fx = s * 22, fz = s * 27.6; this.box('car', fx, .5, fz, 5.4, 2.4, 2.1, s > 0 ? '#b8482a' : '#2c7a6b'); for (const o of [-1.8, 1.8]) for (const q of [-.95, .95]) { const g = new THREE.CylinderGeometry(.4, .4, .24, 18); g.rotateX(Math.PI / 2); g.translate(fx + o, .4, fz + q); this.add(g, 'paint', '#0c0c0d'); } this.box('glow', fx, 1.5, fz - s * 1.07, 2.8, .95, .04, '#d9a860', false); this.box('metal', fx, 1.4, fz - s * 1.25, 3, .06, .4, '#b9bcc0', false); this.box('paint', fx, 2.55, fz - s * 1.6, 3.2, .06, 1.1, '#d6b23c', false); this.sign(s > 0 ? 'TACOS & BAIL' : 'WET BURGERS', fx, 3.25, fz - s * 1.02, 4.6, .6, s > 0 ? Math.PI : 0, '#ffd23f', 1.6); this.light(fx, 2.2, fz - s * 2, 0xffc070, 20); for (let i = 0; i < 9; i++) this.box('glow', fx - 2.4 + i * .6, 2.8, fz - s * 1.1, .05, .07, .05, '#ffdf9a', false);
       this.building(s * 50, 0, 10, 80, 10, '#8f8a86', 'conc', s > 0 ? 'w' : 'e'); this.fence(s * 44.8, -30, s * 44.8, 30, 3); this.tag(s > 0 ? 'EBT MOB' : 'WIC SIDE', s * 44.9, 2, s * 14, 6.4, s > 0 ? -Math.PI / 2 : Math.PI / 2, s > 0 ? '#4dff88' : '#ff8a2b'); for (let i = 0; i < 6; i++) this.spawns[s > 0 ? 0 : 1].push([s * (39.5 + (i % 2) * 2.4), s * (21 + i * 1.3)]);
     }
-    this.trash(230, -44, -30, 44, 30); this.zones = [{ x: 0, z: 0, r: 5 }, { x: 0, z: 24, r: 5 }, { x: 0, z: -24, r: 5 }]; this.drive = { z: 0, x0: -40, x1: 40 }; this.skyline(72);
+    this.trash(414, -44, -30, 44, 30); this.zones = [{ x: 0, z: 0, r: 5 }, { x: 0, z: 24, r: 5 }, { x: 0, z: -24, r: 5 }]; this.drive = { z: 0, x0: -40, x1: 40 }; this.skyline(72);
   },
 });

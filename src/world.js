@@ -89,7 +89,7 @@ export function materials() {
   m.tile = mk((g, h, r) => { fill(g, '#2a2927'); fill(h, '#404040'); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { g.fillStyle = (x + y) % 2 ? `hsl(40,12%,${66 + R() * 8}%)` : `hsl(5,20%,${22 + R() * 6}%)`; g.fillRect(x * 64 + 1, y * 64 + 1, 62, 62); h.fillStyle = '#c0c0c0'; h.fillRect(x * 64 + 2, y * 64 + 2, 60, 60); } blotch(g, 26, '30,22,14', .3, 80, R); blotch(r, 20, '70,70,70', .7, 90, R); speckle(g, 5000, .12, 2, R); }, .9, { roughness: .7 });
   m.bark = mk((g, h) => { fill(g, '#5e5044'); fill(h, '#707070'); for (let i = 0; i < 900; i++) { const x = R() * S, y = R() * S, l = 20 + R() * 90, v = R() < .5; g.fillStyle = v ? 'rgba(18,13,9,.45)' : 'rgba(150,132,112,.25)'; h.fillStyle = v ? 'rgba(0,0,0,.6)' : 'rgba(255,255,255,.4)'; g.fillRect(x, y, 2 + R() * 4, l); h.fillRect(x, y, 2 + R() * 4, l); } }, 2.4, { roughness: 1 });
   m.leaf = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, side: 2 });
-  m.paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62, metalness: .05 });
+  m.paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62, metalness: .05, side: 2 });
   m.car = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .26, metalness: .5, envMapIntensity: 2.4 });
   m.glass = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .12, metalness: .45, envMapIntensity: 1.1 });
   m.worn = worn(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
@@ -221,7 +221,7 @@ export class World {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(L, h), new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: .04, side: 2, metalness: .2, roughness: .6, depthWrite: false })); m.position.set((x0 + x1) / 2, h / 2, (z0 + z1) / 2); m.rotation.y = -Math.atan2(z1 - z0, x1 - x0); this.group.add(m);
     const c = this.solid(Math.min(x0, x1) - .06, 0, Math.min(z0, z1) - .06, Math.max(x0, x1) + .06, h, Math.max(z0, z1) + .06); c.see = true;   // bullets and eyes pass through
   }
-  trash(n, x0, z0, x1, z1) { const R = this.R; for (let i = 0; i < n / 9; i++) this.junk(x0 + this.D() * (x1 - x0), z0 + this.D() * (z1 - z0), 1 + this.D() * 2, .5); for (let i = 0; i < n; i++) { const x = x0 + R() * (x1 - x0), z = z0 + R() * (z1 - z0), s = .08 + R() * .16; const g = new THREE.BoxGeometry(s * 1.6, s * .5, s); g.rotateY(R() * 6); g.translate(x, s * .25 + .02, z); this.add(g, 'paint', pick2(R, ['#c9c5ba', '#7d3030', '#2f4d7c', '#9c8b62', '#e2e2dd', '#3c3c3c'])); } }
+  trash(n, x0, z0, x1, z1) { const R = this.R; for (let i = 0; i < n / 9; i++) this.junk(x0 + this.D() * (x1 - x0), z0 + this.D() * (z1 - z0), 1 + this.D() * 2, .5); for (let i = 0; i < n; i++) { const x = x0 + R() * (x1 - x0), z = z0 + R() * (z1 - z0), s = .08 + R() * .16; const q = R(); let g; if (q < .72) { /* crumpled paper and wrappers */ g = new THREE.PlaneGeometry(s * 1.5, s * 1.1, 3, 3); g.rotateX(-Math.PI / 2); const v = g.attributes.position; for (let k = 0; k < v.count; k++) { v.setY(k, R() * s * .28); v.setX(k, v.getX(k) * (.8 + R() * .35)); } g = g.toNonIndexed(); g.computeVertexNormals(); } else if (q < .9) { /* flattened cups and cans */ g = new THREE.CylinderGeometry(.036, .028, .11, 9); g.rotateZ(Math.PI / 2); g.scale(1, .7, 1); g.translate(0, .025, 0); } else g = new THREE.BoxGeometry(s * 1.2, .02, s * .9); g.rotateY(R() * 6); g.translate(x, .03, z); this.add(g, 'paint', pick2(R, q < .72 ? ['#b9b5aa', '#cbc8c0', '#a39a88', '#8d8a84', '#c4b79a'] : ['#8f8b83', '#6d3a36', '#3f5670', '#8a7a58', '#b8b6b0'])); } }
   ground(x, z, w, d, mat, y = 0, color = '#fff', scale = .2) { const g = new THREE.PlaneGeometry(w, d, 1, 1); g.rotateX(-Math.PI / 2); g.translate(x, y, z); this.add(g, mat, color, false, scale); }
   line(x, z, w, d, c = '#b7a24a') { this.ground(x, z, w, d, 'worn', .025, c); }
   arc(x, z, r, a0, a1, w = .14, c = '#efece2') { const g = new THREE.RingGeometry(r - w / 2, r + w / 2, 48, 1, a0, a1 - a0); g.rotateX(-Math.PI / 2); g.translate(x, .025, z); this.add(g, 'worn', c, false); }
@@ -266,7 +266,7 @@ export class World {
       this.tag(s > 0 ? 'EBT MOB' : 'WIC SIDE', s * 20.44, 1.8, s * 9, 5, s > 0 ? -Math.PI / 2 : Math.PI / 2, s > 0 ? '#4dff88' : '#ff8a2b'); this.tag('RENT DUE', s * -28, 1.7, s * 6.94, 4.6, s > 0 ? Math.PI : 0, '#ff4fa3');
       for (let i = 0; i < 6; i++) this.spawns[s > 0 ? 0 : 1].push([s * (41 + (i % 2) * 2.4), s * (17 + i * 1.3)]);
     }
-    this.trash(150, -46, -34, 46, 34); this.zones = [{ x: 0, z: 0, r: 5 }, { x: 22, z: -13, r: 5 }, { x: -22, z: 13 + 8, r: 5 }]; this.zones[2] = { x: -22, z: 13, r: 0 }; this.zones = [{ x: 0, z: 0, r: 5 }, { x: 20, z: -14, r: 5 }, { x: -20, z: 20, r: 4.5 }];
+    this.trash(320, -46, -34, 46, 34); this.zones = [{ x: 0, z: 0, r: 5 }, { x: 22, z: -13, r: 5 }, { x: -22, z: 13 + 8, r: 5 }]; this.zones[2] = { x: -22, z: 13, r: 0 }; this.zones = [{ x: 0, z: 0, r: 5 }, { x: 20, z: -14, r: 5 }, { x: -20, z: 20, r: 4.5 }];
     this.zones[2] = { x: -20, z: 14, r: 5 }; this.drive = { z: 28.5, x0: -46, x1: 46 }; this.skyline(75);
   }
 
