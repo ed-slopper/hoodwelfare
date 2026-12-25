@@ -19,7 +19,7 @@ export function initAudio() {
     vox = ctx.createGain(); vox.connect(l); mouth = ctx.createGain(); mouth.connect(l); } setVol(); fill();
   noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 }
-export function setVol() { if (!ctx) return; top.gain.value = vol.all; sfx.gain.value = vol.sfx; hits.gain.value = vol.hits; steps.gain.value = vol.steps; stepTap.gain.value = vol.steps / .8; amb.gain.value = vol.amb; guns.gain.value = vol.guns * 1.25; gunTap.gain.value = vol.guns / .8; vox.gain.value = vol.call * 1.15; mouth.gain.value = vol.voices; mus.gain.value = vol.music * .6; }
+export function setVol() { if (!ctx) return; top.gain.value = vol.all; sfx.gain.value = vol.sfx; hits.gain.value = vol.hits; steps.gain.value = vol.steps; stepTap.gain.value = vol.steps / .8; amb.gain.value = vol.amb; guns.gain.value = vol.guns * 1.25; gunTap.gain.value = vol.guns / .8; vox.gain.value = vol.call * 1.15; mouth.gain.value = vol.voices; mus.gain.value = vol.music * .6; if (tune) tune.v.gain.value = vol.music * 1.1; }
 // what the sound of a place hangs on: steps and ambience with their own volume, shots and steps to echo, and where the echo goes. Null until sound may start
 export const kit = () => ctx ? { ctx, steps, amb, room, shots: gunTap, stepTap } : null;
 const ok = () => ctx && ctx.state === 'running';
@@ -66,6 +66,8 @@ export function play(n, g = 1, pan = 0) {
     case 'bark': for (let i = 0; i < 2; i++) { tone(o, t + i * .19, .13, 330 + Math.random() * 60, 130, 'sawtooth', .35); burst(o, t + i * .19, .13, 900, 'bandpass', 1, 1.2, 400); } break;
     case 'box': for (let i = 0; i < 14; i++) tone(o, t + i * .23 * (1 - i * .01), .16, 220 * 2 ** ([0, 1, 6, 7, 3, 10, 6][i % 7] / 12), 220 * 2 ** ([0, 1, 6, 7, 3, 10, 6][i % 7] / 12), 'square', .07); break;
     case 'round': for (const f of [49, 73.4, 77.8, 116.5]) { tone(o, t, 3, f, f * .97, 'sawtooth', .13); } tone(o, t, 1.6, 70, 24, 'sine', 1.3); burst(o, t, 2.6, 300, 'lowpass', .7, 1, 60); break;
+    case 'glass': { burst(o, t, .05, 6500, 'highpass', 1); burst(o, t + .02, .34, 5200, 'highpass', .5, .7, 7800); for (let i = 0; i < 11; i++) { const f = 2100 + Math.random() * 4800; tone(o, t + Math.random() * .1 + (i > 6 ? .22 + Math.random() * .34 : 0), .05 + Math.random() * .16, f, f * .985, 'sine', .05 + Math.random() * .07); } break; }
+    case 'ignite': burst(o, t, .75, 380, 'lowpass', 1.3, .8, 1100); burst(o, t + .1, 1.1, 900, 'bandpass', .35, .6, 260); break;
     case 'chain': if (BUF.repo0) clip('repo0', o, .85, { rate: .7 + Math.random() * .05 }); burst(o, t, .1, 1500, 'lowpass', 1, .8, 200); tone(o, t, .09, 120, 45, 'sine', .8); break;
     case 'unwrap': for (let i = 0; i < 3; i++) { burst(o, t + i * .16, .13, 2300 + i * 500, 'bandpass', 1, 1.4, 5200); burst(o, t + i * .16 + .1, .03, 5200, 'highpass', .5); } break;
     case 'count': tone(o, t, .16, 740, 740, 'square', .16); tone(o, t, .16, 370, 370, 'sine', .3); break;
@@ -100,6 +102,15 @@ export function music(play = true, mood = 0) {
   clearInterval(timer); on = play; if (!play || !ctx) return; const r = Math.random, root = 41 + Math.floor(r() * 5), sc = [0, 2, 3, 5, 7, 8, 11, 12], mel = Array.from({ length: 32 }, (_, i) => i % 3 === 0 || r() < .16 ? sc[Math.floor(r() * 8)] : null), prog = [[0, -4, 3, -1], [0, 3, -2, -4], [0, -5, -4, -1]][Math.floor(r() * 3)];
   pat = { root, mel, prog, bass: Array.from({ length: 16 }, (_, i) => i === 0 || i === 6 || (i > 2 && r() < .22)), slide: Array.from({ length: 16 }, () => r() < .4 ? [7, 12, -5, 3][Math.floor(r() * 4)] : 0), hat: Array.from({ length: 16 }, (_, i) => i % 3 === 0 || r() < .38), roll: Math.floor(r() * 4) * 4 + 2, mood }; step = 0; next = ctx.currentTime + .1; timer = setInterval(sched, 60);
 }
+// the songs behind the menus: '' for none, 'menu', or 'zm' for the zombies screens. Call it as often as you like, it only acts on a change
+let tune = null, want = '';
+export function title(k) {
+  if (!ctx || ctx.state !== 'running' && k) return; if (document.hidden) k = ''; if (k === want) return; want = k;
+  if (!tune) { const v = ctx.createGain(); v.gain.value = vol.music * 1.1; v.connect(top); tune = { v, s: {} }; } const T = tune.s;
+  if (k && !T[k]) { const e = new Audio(new URL('../assets/music-' + k + '.mp3', import.meta.url).href), f = ctx.createGain(); e.loop = true; e.preload = 'auto'; f.gain.value = 0; ctx.createMediaElementSource(e).connect(f); f.connect(tune.v); T[k] = { e, f }; }
+  for (const n in T) { const { e, f } = T[n], on = n === k; clearTimeout(T[n].off); f.gain.cancelScheduledValues(0); f.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, on ? .5 : .28); if (on) e.play().catch(() => { want = null; }); else T[n].off = setTimeout(() => { e.pause(); if (!k) e.currentTime = 0; }, 1500); }
+}
+export const titled = () => want;
 // the hidden song in the zombies maps: the beat from the top and louder, for about two and a half minutes
 export function song(mood = 0) { if (!ctx) return; music(true, mood); mus.gain.setTargetAtTime(vol.music * 1.15, ctx.currentTime, .4); mus.gain.setTargetAtTime(vol.music * .6, ctx.currentTime + 150, 2); }
 function sched() {

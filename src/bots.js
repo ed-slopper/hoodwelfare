@@ -143,6 +143,7 @@ export function think(G, p, dt) {
   a.mt -= dt; a.st -= dt; a.ft -= dt; a.use -= dt; a.gt -= dt; a.glt -= dt; p.rl -= dt; if (a.re && p.rl <= 0) { a.re = 0; am[0] = g.mag; } if (am[0] <= 0 && p.rl <= 0) { const side = p.guns[0] >= 0 && p.slot === 0 && a.tg && a.vis && hyp(a.tg.x - p.x, a.tg.z - p.z) < 15 && p.ammo[1][0] > 0; side ? swap(G, p, a) : reload(G, p, a, g); }
   if ((a.sc -= dt) <= 0) { const s = rand(.12, .19); scan(G, p, a, me, B, s); a.sc = s; for (const o of G.props.values()) if (o.kind === 'nade' && o.by !== p.id && a.nf !== o.id && hyp(o.x - p.x, o.z - p.z) < 5.5 && o.fu < 1.7 && (G.ffa || o.team !== p.team)) { a.nf = o.id; G.bark(p, 'grenade', .6); if (chance(.35 + me.sk * .55)) hide(G, p, a, B, o, 1.3, 'nade'); } }
   // a car full of shooters: out of the street, behind something. A bomber close by: turn to him at once
+  { const w = c > (a.wv || 0) && G.sm.danger(p.x, p.z); if (w) { a.wv = c + rand(.6, 1.1); if (chance(.55 + me.sk * .4)) hide(G, p, a, B, { x: w.x, y: 0, z: w.z }, 1.6, 'car'); } } // a burning car
   let car = null; for (const o of G.props.values()) if (o.kind === 'driveby' && foeProp(G, p, o) && hyp(o.x - p.x, o.z - p.z) < 27) car = o;
   if (car && c > (a.dv || 0) && a.tg !== car && a.mode !== 'cover' && !(p.hm && chance(.5))) { a.dv = c + rand(.5, 1); if (W.clear(car.x, 1.4, car.z, p.x, p.y + 1.2, p.z) && !(a.tg && a.vis && !a.tg.kind && hyp(a.tg.x - p.x, a.tg.z - p.z) < 12)) { a.dv = c + rand(2.5, 4); if (!hide(G, p, a, B, car, rand(1.5, 3), 'car') && !aloft(p) && B.budget > 0 && Math.abs(p.z - W.drive.z) < 6) { a.mode = 'go'; a.arrive = ''; route(G, p, a, me, B, p.x + rand(-5, 5), W.drive.z + (Math.sign(p.z - W.drive.z) || pick([-1, 1])) * rand(9, 14)); } } }
   // shot at from above: get something between you and it
@@ -224,7 +225,7 @@ export function think(G, p, dt) {
 
   /* trigger */
   const off = Math.abs(wrap(look - a.ex - p.yaw)); p.err = .012 * (1.3 - me.sk); if (T && fire) {
-    if (p.slip) { if (td < 2.6 && off < .6 && p.melee < -.35) G.slap(p); } else if (td < 2.3 && off < .5 && p.melee < -.35 && !T.kind && (T.hp <= 55 || chance(dt * 1.6))) G.slap(p);
+    if (p.slip) { if (td < (off < .25 ? 4.4 : 2.6) && off < .6 && p.melee < -.35) G.slap(p); } else if (td < 2.3 && off < .5 && p.melee < -.35 && !T.kind && (T.hp <= 55 || chance(dt * 1.6))) G.slap(p); else if (!p.slip && td < 4.2 && td > 2.8 && off < .22 && p.melee < -1.2 && !T.kind && (am[0] <= 0 || p.rl > 0 || chance(dt * .5 * me.sk))) G.slap(p);
     else if (td < R[1] * 1.1 && p.cool <= 0 && p.rl <= 0 && p.melee <= 0 && (p.rz || 0) <= 0 && !(p.prc > 0) && !(p.toss > .22) && !(p.call > .5) && !(a.nd) && am[0] > 0 && (p.adsF >= .95 || !o.ads || td < 9 && !g.scope) && off < Math.atan2(g.pellets ? .8 : .42, td) + (g.auto ? .022 : .006)) {
       if (g.scope && a.tt < .55 - me.sk * .25) p.cool = .05; else {
         G.shoot(p); if (!(p.eff.first > 0)) am[0]--; p.nf = .22; const F = g.F || FEEL[g.id], q = 1.15 - me.sk * .6; a.ey += F.climb * q; a.ex += F.climb * F.side * rand(-1.4, 1.4) * q; if (g.scope) { a.ex += rand(-.03, .03) * q; a.ey += .03 * q; } else if (!g.auto) p.cool += rand(.02, .16) * (1.4 - me.sk) + (td > 20 ? rand(0, .12) : 0);

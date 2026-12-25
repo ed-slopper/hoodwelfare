@@ -37,7 +37,7 @@ export const Streaks = {
     o.jam = Math.hypot(o.x - x0, o.z - z0) < dt * 1.5 ? (o.jam || 0) + dt : 0; if (o.jam > 1.2 && d < 5 || o.jam > 5) o.fuse = .3;
   },
   bomb(o, r) {
-    if (!this.props.delete(o.id)) return; const own = this.ps.get(o.by); this.emit({ t: 'boom', x: r1(o.x), y: r1(o.y + .5), z: r1(o.z) }); if (!own) return;
+    if (!this.props.delete(o.id)) return; const own = this.ps.get(o.by); this.emit({ t: 'boom', x: r1(o.x), y: r1(o.y + .5), z: r1(o.z), i: o.by }); if (!own) return;
     for (const q of [...this.ps.values()]) if (q.alive && this.enemy(own, q)) { const l = Math.hypot(q.x - o.x, (q.y - o.y) * 1.3, q.z - o.z); if (l < r && (l < 1.6 || this.world.clear(o.x, o.y + 1.2, o.z, q.x, q.y + 1.2, q.z))) this.damage(q, 175 * (1 - l / r * .8), own, 'SUICIDE BOMBER', false, true, o); }
   },
 
@@ -55,7 +55,7 @@ export const Streaks = {
 
   /* ---------- what every machine sees ---------- */
   sprayFx(e) {
-    if (e.k) { this.fx.poof(e.x, e.y + 1, e.z, .5, .5, .5, 14, .8); return; } if (this.copSpray(e) || this.birdSpray(e)) return; const to = v3(e.a, e.b, e.c), c = this.pch?.get(e.id), s = c?.sh?.[e.i]; if (s) { s.aim = to; s.hot = 1.2; s.ch.kick = .25; }
+    if (e.k) { this.fx.poof(e.x, e.y + 1, e.z, .5, .5, .5, 14, .8); return; } this.sm.shot({ x: e.x, y: e.y, z: e.z }, { x: e.a, y: e.b, z: e.c }, this.ps.get(this.props.get(e.id)?.by), 16); if (this.copSpray(e) || this.birdSpray(e)) return; const to = v3(e.a, e.b, e.c), c = this.pch?.get(e.id), s = c?.sh?.[e.i]; if (s) { s.aim = to; s.hot = 1.2; s.ch.kick = .25; }
     const m = v3(e.x, e.y, e.z), d = to.clone().sub(m).normalize(); m.addScaledVector(d, .75); this.fx.muzzle(m, .45); this.fx.tracer(m, to); const [q, a] = this.hear(e); gunSnd('switchy', q, a);
   },
   streakBody(o) {

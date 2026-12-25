@@ -103,7 +103,7 @@ document.addEventListener('visibilitychange', () => { try { if (document.hidden)
 /* ---------- the shell ---------- */
 export const M = {
   screens: {}, api: {}, prof: {}, save() { }, open: false, over: false, note: '', el, glyph, sfx, nav, card, hold, moving, mapInfo: id => ({ name: id || '', desc: '' }), mapPic() { }, modeName: m => m || '', onBase: null, onStart: null,
-  get cur() { return top() || null; }, get depth() { return stack.length; },
+  get cur() { return top() || null; }, get zomb() { return M.open && root?.dataset.bg === 'zm' || stack.some(s => s.id === 'zm'); }, get depth() { return stack.length; },
   go(id, arg = {}) { if (!M.screens[id]) { sfx('no'); return false; } def()?.close?.(); stack.push({ id, arg, f: M.screens[id].start || 0 }); M.note = ''; def().open?.(arg); draw(true); return true; },
   // swap the screen without growing the way back
   swap(id, arg = {}) { if (!M.screens[id]) return false; def()?.close?.(); stack.pop(); stack.push({ id, arg, f: M.screens[id].start || 0 }); M.note = ''; def().open?.(arg); draw(true); return true; },

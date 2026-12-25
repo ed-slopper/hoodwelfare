@@ -18,6 +18,9 @@ export class Trail {
 }
 /* per gun. b/u/l/r: how much of the kick goes back, muzzle up, lift, roll. w, z: how quick and how bouncy it comes back. cam: how far the view rolls.
    at: moves its place at the hip [x, y, z, pitch]. heft: how much it trails behind a turn. cyc: seconds for the action to cycle by itself, tr: how far it travels */
+// looking a gun over: seconds, then where it is held and how it is turned (tilt, swing, roll). First one side, then the other
+const LOOKS = { long: [[0, 0, 0, 0, 0, 0, 0], [.42, -.15, .05, -.06, .2, .62, .18], [1, -.155, .055, -.06, .24, .74, .24], [1.42, -.05, .04, -.07, .3, -.42, .7], [1.95, -.045, .045, -.07, .34, -.5, .78], [2.3, 0, 0, 0, 0, 0, 0]], pis: [[0, 0, 0, 0, 0, 0, 0], [.36, -.11, .06, -.1, .42, 1.02, .12], [.95, -.115, .065, -.1, .48, 1.14, .16], [1.35, -.1, .055, -.1, .5, -.55, .75], [1.9, -.095, .06, -.1, .55, -.68, .82], [2.25, 0, 0, 0, 0, 0, 0]] };
+export const along = (K, t) => { let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++; const a = K[i], b = K[i + 1], q = sm(t, a[0], b[0]); return a.slice(1).map((v, j) => v + (b[j + 1] - v) * q); };
 export const HAND = {
   switchy: { b: 1.1, u: 1.05, l: .08, r: .8, w: 30, z: .5, cam: .0045, heft: .7, cyc: .05, tr: .021 },
   babyblue: { b: 1.15, u: 1.5, l: .12, r: 1.1, w: 23, z: .5, cam: .007, heft: .7, cyc: .085, tr: .024 },
@@ -51,7 +54,7 @@ const NONE = {}, zero = () => [0, 0, 0, 0, 0, 0], mix = (a, b, k) => a.map((v, i
    beat(n, [gun jolt]) is called once as each moment n goes by */
 export function hands(o, v, p, g, dt, jolt) {
   const id = g.id, H = HAND[id] || HAND.repo, L = LD[id] || NONE, pis = g.slot === 2, A = o.act; let G = zero(), on = 0, r = null, P = null, ron = 0; o.shell = false; o.fast = 0; o.off = false; A.slide = A.bolt = A.handle = A.pump = A.lift = A.open = A.turn = 0; o.mag = null;
-  let now = 0; const W0 = o.ph === (o.ph = p.toss > 0 ? 't' : p.call > 0 ? 'c' : p.rl > 0 ? 'r' : v.since < 60 / g.rpm ? 's' : v.first > 0 ? 'f' : '') ? o.now : 0, beat = (n, j, cam, snd) => { if (now >= n && !(W0 >= n)) jolt(j, cam, snd); }, place = (at, rot) => { P = at; r = rot; };
+  let now = 0; const W0 = o.ph === (o.ph = p.toss > 0 ? 't' : p.call > 0 ? 'c' : p.rl > 0 ? 'r' : v.since < 60 / g.rpm ? 's' : v.first > 0 ? 'f' : p.ins?.k === 0 ? 'i' : '') ? o.now : 0, beat = (n, j, cam, snd) => { if (now >= n && !(W0 >= n)) jolt(j, cam, snd); }, place = (at, rot) => { P = at; r = rot; };
   // the action cycles by itself: back at once, forward again within a few frames. An empty pistol stays open
   const s = v.since, dry = pis && id !== 'deuce' && p.ammo?.[p.slot]?.[0] === 0; if (H.cyc) { const c = min(H.cyc, 48 / g.rpm); A.slide = A.bolt = s < c * .45 ? 1 : 1 - go(s, c * .45, c); } if (dry) A.slide = 1; if (id === 'deuce') { A.turn = sm(s, .05, .2) - 1; A.hammer = sm(s, .1, .24) * (1 - sm(s, .3, .4)); }
   // racking it by hand: u seconds from the moment the pull starts
@@ -91,15 +94,16 @@ export function hands(o, v, p, g, dt, jolt) {
     const q = now = v.since * g.rpm / 60; A.pump = hit(q, .2, .3) * (1 - go(q, .4, .52)); const w = sm(q, .14, .3) * (1 - sm(q, .46, .72)); G = [-.012 * w, -.012 * w, .008 * w, .08 * w, .06 * w, .13 * w]; beat(.17, null, 0, 'pump'); beat(.29, [0, -.004, .024, .05, 0, .04], .004); beat(.52, [0, .004, -.026, -.05, 0, -.03], .004);
   } else if (id === 'pastdue' && p.shots && v.since < 60 / g.rpm && p.cool > 0) { // throw the bolt between shots
     const q = now = v.since * g.rpm / 60; bolt((q - .15) / .4); const w = sm(q, .14, .26) * (1 - sm(q, .46, .7)); G = [-.02 * w, -.015 * w, .01 * w, .09 * w, .05 * w, .2 * w]; beat(.24, null, 0, 'rack'); beat(.31, [0, -.004, .022, .04, 0, .04], .003); beat(.445, [0, .003, -.024, -.04, 0, -.04], .004);
-  } else if (v.first > 0) { // a gun you have not held yet: bring it up, work the action once
-    const u = now = v.firstT, w = sm(u, .12, .3) * (1 - sm(u, .74, .98)); if (L.rack) { G = L.rp.map(x => x * w); on = sm(u, .12, .33) * (1 - sm(u, .62, .84)); place(rack(u - .42, .06, .2), RACK_R[id]); beat(.46, [0, -.006, .02, .04, 0, .02], .003); beat(.59, [0, .004, -.022, -.05, 0, -.03], .005); beat(.35, null, 0, 'rack'); }
+  } else if (v.first > 0 || p.ins?.k === 0) { // a gun you have not held yet: bring it up, work the action once
+    const see = v.first > 0 ? null : p.ins.t, u = now = see === null ? v.firstT : see - 1.98, w = sm(u, .12, .3) * (1 - sm(u, .74, .98)); if (L.rack) { G = L.rp.map(x => x * w); on = sm(u, .12, .33) * (1 - sm(u, .62, .84)); place(rack(u - .42, .06, .2), RACK_R[id]); beat(.46, [0, -.006, .02, .04, 0, .02], .003); beat(.59, [0, .004, -.022, -.05, 0, -.03], .005); beat(.35, null, 0, 'rack'); }
     else if (id === 'pastdue') { G = [-.02 * w, -.01 * w, .01 * w, .08 * w, .06 * w, .2 * w]; bolt((u - .2) / .62); beat(.34, null, 0, 'rack'); beat(.5, [0, -.004, .02, .03, 0, .03], .003); beat(.62, [0, .003, -.022, -.04, 0, -.03], .004); }
     else if (id === 'sweeper' || id === 'nasal') { G = [-.012 * w, .005 * w, .01 * w, .12 * w, .08 * w, .14 * w]; A.pump = hit(u, .36, .45) * (1 - go(u, .58, .65)); beat(.3, null, 0, 'pump'); beat(.43, [0, -.004, .024, .05, 0, .04], .004); beat(.64, [0, .004, -.026, -.05, 0, -.03], .004); }
     else if (id === 'deuce') { const k = sm(u, .14, .28) * (1 - go(u, .62, .7)); A.open = k; A.turn = -3 * hit(u, .24, .72); G = [-.04 * w, .02 * w, 0, .16 * w, .2 * w, -.2 * w]; beat(.68, [.01, -.004, 0, .04, -.08, .14], .006); beat(.63, null, 0, 'rack'); }
+    if (see !== null) { const Q = along(LOOKS[pis ? 'pis' : 'long'], see); G = G.map((x, i) => x + Q[i]); if (u < .1) { on = 0; P = null; } beat(-1.95, [0, .006, 0, .03, 0, .02]); }
   }
   o.now = now;
   // the gun drifts to where this wants it, quickly; a cancelled reload eases out instead of jumping
-  const k = 1 - exp(-dt * (p.rl > 0 ? 60 : 24)); for (let i = 0; i < 6; i++) o.g[i] += (G[i] - o.g[i]) * k;
+  const k = 1 - exp(-dt * (p.rl > 0 ? 60 : p.ins ? 16 : 24)); for (let i = 0; i < 6; i++) o.g[i] += (G[i] - o.g[i]) * k;
   o.on = on > o.on || P ? on : o.on * exp(-dt * 20); if (o.on < .015) o.on = 0; if (P) { o.p.set(...P); o.q.setFromEuler(E.set(...r)); }
   o.ron = ron; if (ron > 0) { const a = A.lift * 1.02, x = .05, y = -.03, C = cos(a), S = sin(a); o.rp.set(x * C - y * S, .0245 + x * S + y * C, .037 + A.bolt * H.tr); o.rq.setFromEuler(E.set(.15, .25, -.35 + a * .55)); }
   return o;

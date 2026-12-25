@@ -45,7 +45,7 @@ export const Drops = {
   // every machine: who got it
   opened(e, p) {
     if (!p) return; const s = STREAKS[e.s], H = this.hud, own = this.ps.get(e.o), [d, a] = this.hear(p); play('unwrap', 1 / (1 + d * .15), a); if (!s) return;
-    if (p.local >= 0) { p.guns.forEach((g, i) => { if (g >= 0) p.ammo[i] = [this.def(p, g).mag, this.def(p, g).res]; }); H.center(p.local, `${s.ic} ${s.name.toUpperCase()}`, own && own !== p && this.enemy(p, own) ? 'Stolen. Full health, armor and ammo' : 'Full health, armor and ammo'); play('cash', .6); play('streak', .5); }
+    if (p.local >= 0) { p.guns.forEach((g, i) => { if (g >= 0) p.ammo[i] = [this.def(p, g).mag, this.def(p, g).res]; }); H.center(p.local, s.name.toUpperCase(), own && own !== p && this.enemy(p, own) ? 'Stolen. Full health, armor and ammo' : 'Full health, armor and ammo'); play('cash', .6); play('streak', .5); }
     if (own && own !== p && own.local >= 0) H.center(own.local, 'YOUR PACKAGE IS GONE', `${p.bot ? '[BOT] ' : ''}${p.name} took it`);
   },
   // made while the match loads, so the first one does not stall the game

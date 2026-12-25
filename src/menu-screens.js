@@ -38,6 +38,10 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Look at your gun', 'Press F to turn your gun over. Press F again to get the knife out and flip it. On a phone or controller, press reload with a full mag.'],
+  ['One-hand aim', 'Aiming turns pistols on their side and holds long guns out in one hand. The sight still sits where the shots go.'],
+  ['Knife lunge', 'Press knife with somebody a few steps ahead and you rush in and stab them.'],
+  ['Things break', 'Windows shatter. Shoot a car enough and it burns, then blows up. Red gas bottles go off at once.'],
   ['Choppers', 'Pig Patrol flies and shoots by itself. In the Pig Copter you are on the gun. Both can be shot down.'],
   ['Prison Drone Drop', 'A drone flies the package in. Hold E to get a random killstreak plus full health, armor and ammo. You can steal the other side\'s.'],
   ['New voices', 'A new announcer, and the people in the match talk now: they call out enemies, reloads and grenades.'],
