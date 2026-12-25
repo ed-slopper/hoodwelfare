@@ -14,7 +14,7 @@ An original game, not affiliated with any other game. The maps, guns, cars, menu
 - **Kill Confirmed**: the dead drop their chain. Grab theirs to score, grab your team's to deny it, first to 40
 - **Search & Destroy**: one life a round. Plant the bomb at A or B, or stop it. First to four rounds
 - **Free for All**: no teams, first to 25 kills
-- **Gun Game**: every kill moves you to the next of 9 weapons. Win with the knife. A knife kill knocks the victim back one
+- **Gun Game**: every kill moves you to the next of 16 weapons. Win with the knife. A knife kill knocks the victim back one
 - **Zombies**: co-op zombie survival with your sick kid strapped to your chest. Endless rounds, boarded windows and doors, roadblocks to buy, wall guns, a mystery car trunk, a rare wonder weapon, runners, leashed pitbulls, crawlers and grenades. Three maps, each with its own quest to finish and secrets to find
 
 Windows shatter, cars burn and then blow up, and red gas bottles go off at once. Knifing somebody a few steps away makes you lunge at them. Aiming turns pistols sideways and holds long guns out in one hand. Press F to look your gun over, and F again for the knife.
@@ -45,7 +45,7 @@ Kills made by a streak do not count toward the next one. In Team Deathmatch, a t
 
 ## Ranks
 
-70 ranks, each with its own badge, then 10 prestiges. Ranks open guns, perks, grenades, killstreaks, emblems and banners. Kills and headshots with a gun open its attachments and skins. Challenges pay extra XP. Everything is saved in the browser on your own phone or computer, so clearing browser data resets it.
+15 guns and 15 perks to build classes from. 70 ranks, each with its own badge, then 10 prestiges. Ranks open guns, perks, grenades, killstreaks, emblems and banners. Kills and headshots with a gun open its attachments and skins. Challenges pay extra XP. Everything is saved in the browser on your own phone or computer, so clearing browser data resets it.
 
 ## Multiplayer
 

@@ -38,7 +38,7 @@ const prints = {}; function print(text, col, V) { // chest and back graphics tha
   const g = new THREE.Group(); for (const a of [0, 1]) { const q = new THREE.CylinderGeometry(.192, .184, .2, 20, 1, true, (a ? 0 : Math.PI) - .72, 1.44); q.scale(1, 1, a ? .72 : .82); const m = new THREE.Mesh(q, prints[key]); m.position.y = -.035; g.add(m); } return g;
 }
 const Y = new THREE.Vector3(0, 1, 0), E = new THREE.Euler(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), qP = new THREE.Quaternion(), qG = new THREE.Quaternion(), qH = new THREE.Quaternion(), qU = new THREE.Quaternion(), qF = new THREE.Quaternion(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), vS = new THREE.Vector3(), vW = new THREE.Vector3(), vD = new THREE.Vector3(), vU = new THREE.Vector3(), vF = new THREE.Vector3(), vN = new THREE.Vector3(), vZ = new THREE.Vector3(), vA = new THREE.Vector3(), vG = new THREE.Vector3(), mB = new THREE.Matrix4(), OFF = { grip: new THREE.Vector3(0, .055, .014), hx: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2) };
-const PISTOL = new Set(['switchy', 'babyblue', 'deuce']), FORE = { taco: -.185, repo: -.23, sweeper: -.27, pastdue: -.23, defroster: -.2 };
+const PISTOL = new Set(['switchy', 'babyblue', 'deuce', 'hipoint', 'deagle', 'mac10', 'tec9']), FORE = { mp5: -.22, sks: -.25, twin: -.23, m249: -.22, taco: -.185, repo: -.23, sweeper: -.27, pastdue: -.23, defroster: -.2 };
 export class Character {
   constructor(o) {
     if (LOOK > 1 && o.ppl) return this.person(o);
@@ -200,6 +200,15 @@ export const GUNS = [
   { id: 'deuce', name: 'COLT PYTHON', slot: 2, d: 52, rpm: 150, mag: 6, res: 36, rl: 2.2, sp: .026, ads: .005, rec: .036, fall: [20, 45, .55], hs: 1.9, zoom: 1.3, mob: 1.04, desc: 'Six shot .357 revolver. Slow and very strong.' },
   { id: 'babyblue', name: 'GLOCK 22', slot: 2, d: 29, rpm: 390, mag: 15, res: 75, rl: 1.6, sp: .024, ads: .0055, rec: .017, fall: [18, 42, .55], hs: 1.6, zoom: 1.25, mob: 1.06, desc: 'A .40 with a blue frame. Accurate and quick.' },
   { id: 'defroster', name: 'THE DEFROSTER', d: 1100, rpm: 150, mag: 20, res: 100, rl: 2.8, sp: .012, ads: .003, rec: .02, fall: [40, 80, .8], hs: 1.2, zoom: 1.3, mob: .97, wonder: 1, splash: 2.8, desc: 'A microwave with the door ripped off and the safety cut out.' },
+  // saved classes and other players keep guns by their place in this list: new ones only ever go at the end
+  { id: 'mp5', name: 'MP5', slot: 1, d: 22, rpm: 800, mag: 30, res: 150, rl: 1.9, sp: .026, ads: .0065, rec: .007, fall: [15, 40, .5], hs: 1.4, auto: 1, zoom: 1.3, mob: 1.05, desc: '9 mm submachine gun. Light, steady and quick to aim.' },
+  { id: 'sks', name: 'SKS', slot: 1, d: 47, rpm: 260, mag: 20, res: 80, rl: 2.4, sp: .042, ads: .0035, rec: .024, fall: [38, 85, .7], hs: 1.6, zoom: 1.5, mob: .98, desc: 'Sawed-off semi auto with a banana mag. Two or three hits.' },
+  { id: 'twin', name: 'DOUBLE BARREL', slot: 1, d: 17, rpm: 190, mag: 2, res: 30, rl: 1.9, sp: .078, ads: .064, rec: .07, fall: [6, 17, .1], hs: 1.15, pellets: 10, zoom: 1.1, mob: 1.06, desc: 'Sawed-off with two shells. Nothing hits harder up close.' },
+  { id: 'm249', name: 'M249', slot: 1, d: 27, rpm: 740, mag: 100, res: 200, rl: 4.6, sp: .058, ads: .0065, rec: .012, fall: [32, 78, .65], hs: 1.4, auto: 1, zoom: 1.35, mob: .86, desc: 'Belt fed, 100 in the bag. Slow to carry, slow to load.' },
+  { id: 'hipoint', name: 'HI-POINT C9', slot: 2, d: 33, rpm: 280, mag: 8, res: 56, rl: 1.5, sp: .032, ads: .0085, rec: .019, fall: [15, 36, .5], hs: 1.6, zoom: 1.2, mob: 1.07, desc: 'The cheapest pistol there is. Heavy slide, eight shots.' },
+  { id: 'deagle', name: 'DESERT EAGLE', slot: 2, d: 58, rpm: 190, mag: 7, res: 35, rl: 1.8, sp: .034, ads: .006, rec: .04, fall: [18, 42, .5], hs: 1.8, zoom: 1.3, mob: 1.01, desc: 'Chrome .50. Two hits, if you can hold it down.' },
+  { id: 'mac10', name: 'MAC-10', slot: 2, d: 17, rpm: 1150, mag: 32, res: 128, rl: 1.6, sp: .055, ads: .024, rec: .009, fall: [9, 26, .4], hs: 1.3, auto: 1, zoom: 1.15, mob: 1.06, desc: 'Empties itself in under two seconds. Get close.' },
+  { id: 'tec9', name: 'TEC-9', slot: 2, d: 24, rpm: 460, mag: 32, res: 128, rl: 1.7, sp: .036, ads: .0095, rec: .0115, fall: [14, 34, .5], hs: 1.4, zoom: 1.2, mob: 1.05, desc: 'As fast as you can pull it, 32 in the stick.' },
 ];
 export const GI = Object.fromEntries(GUNS.map((g, i) => [g.id, i]));
 export const FINISH = [{ n: 'Factory', c: '#ffffff' }, { n: 'Bodega Teal', k: 15, c: '#4fd8d0', p: 1 }, { n: 'Hot Pink Slip', hs: 10, c: '#ff5aa8', p: 1 }, { n: 'Government Cheese', k: 75, c: '#ffc22e', p: 1 }, { n: 'Iced Out', k: 250, c: '#e6f2ff', ice: 1 }, { n: 'Solid Gold', c: '#ffc247', ice: 1, all: 1 },

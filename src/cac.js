@@ -18,7 +18,7 @@ export const loadOf = c => { const { n, p, ...l } = c; return l; };
 export const cleanClassName = (v, old) => v.replace(/[^\w .,'!&-]/g, '').trim().slice(0, 16) || old;
 
 /* ---------- slots ---------- */
-const EFFECT = { run: 'Faster movement, gun up sooner after a run', hands: '30% faster reload and swap', deep: 'More spare ammo, one extra lethal', ghost: 'Hidden from Snitch, Child Support and Pigs', hollow: '8% more damage', hustle: 'Killstreaks cost one less kill', steady: '25% tighter from the hip', quiet: 'Near-silent footsteps', reach: 'Longer knife reach' };
+const EFFECT = { run: 'Faster movement, gun up sooner after a run', hands: '30% faster reload and swap', deep: 'More spare ammo, one extra lethal', ghost: 'Hidden from Snitch, Child Support and Pigs', hollow: '8% more damage', hustle: 'Killstreaks cost one less kill', steady: '25% tighter from the hip', quiet: 'Near-silent footsteps', reach: 'Longer knife reach', scav: 'Ammo from the fallen', slick: 'Longer slides, no hard landings', aid: 'Heals in half the time', coat: '45% less blast damage', ring: 'Shows runners close by on the map', road: 'Drops a live grenade when you die' };
 export const SLOTS = [['a', 'Primary'], ['am', 'Primary attachments'], ['f', 'Primary skin'], ['b', 'Secondary'], ['bm', 'Secondary attachments'], ['g', 'Secondary skin'], ['l', 'Grenade'], ['k1', 'Perk 1'], ['k2', 'Perk 2'], ['k3', 'Perk 3'], ['n', 'Rename']];
 export const perkIn = (c, t) => PERKS.findIndex((p, i) => p.t === t && c.k & 1 << i), attNames = m => ATT.filter((_, i) => m & 1 << i).map(a => a.n);
 export const nades = c => LETHAL[c.l].c + (perkIn(c, 1) === 2 ? 1 : 0), kills = (c, i) => STREAKS[i].n - (c.k & 1 << 5 ? 1 : 0);

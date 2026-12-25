@@ -28,6 +28,8 @@ export const HAND = {
   taco: { b: 1.45, u: 1.5, l: .16, r: 1.1, w: 25, z: .48, cam: .0075, heft: 1, cyc: .07, tr: .038 },
   repo: { at: [-.016, -.004, .105, .035], b: 1.35, u: 1.3, l: .16, r: 1.1, w: 29, z: .5, cam: .005, heft: .9, tr: .05 },
   sweeper: { b: 1.2, u: 1.25, l: .16, r: 1.2, w: 15, z: .52, cam: .017, heft: 1.05 },
+  mp5: { at: [-.01, -.004, .07, .02], b: 1.3, u: 1.2, l: .14, r: 1, w: 31, z: .5, cam: .0045, heft: .85, tr: .05 }, sks: { b: 1.4, u: 1.45, l: .16, r: 1.1, w: 21, z: .5, cam: .01, heft: 1.05, cyc: .1, tr: .045 }, twin: { b: 1.3, u: 1.4, l: .18, r: 1.3, w: 13.5, z: .5, cam: .021, heft: .95 }, m249: { at: [-.016, -.012, .1, .03], b: 1.35, u: 1.1, l: .16, r: 1.2, w: 24, z: .55, cam: .007, heft: 1.35 },
+  hipoint: { b: 1.15, u: 1.5, l: .12, r: 1.1, w: 21, z: .5, cam: .008, heft: .8, cyc: .1, tr: .026 }, deagle: { b: 1.15, u: 1.45, l: .12, r: 1.2, w: 15, z: .54, cam: .014, heft: 1, cyc: .11, tr: .026 }, mac10: { b: 1.1, u: 1.05, l: .08, r: .9, w: 31, z: .5, cam: .005, heft: .8, tr: .048 }, tec9: { b: 1.15, u: 1.25, l: .1, r: 1, w: 25, z: .5, cam: .006, heft: .85, tr: .05 },
   pastdue: { b: 1.15, u: 1.2, l: .16, r: 1.1, w: 12, z: .56, cam: .018, heft: 1.4, tr: .068 },
   defroster: { b: 1.2, u: 1.2, l: .15, r: 1.2, w: 17, z: .5, cam: .01, heft: 1.2 },
 };
@@ -43,8 +45,15 @@ const LD = {
   pastdue: { at: [.016, -.072, -.066], r: [1.08, -.42, -.18], top: [0, -.01, -.066], pop: [0, -.045, .003], off: [-.09, -.32, .12], rock: -.16, pose: [-.03, .03, 0, .16, .08, -.28], rp: [-.02, 0, 0, .06, .06, -.05] },
   defroster: { at: [-.034, .094, -.002], r: [.75, -.5, -.5], top: [0, .07, 0], pop: [-.01, .05, .004], off: [-.26, -.36, .1], rock: .12, pose: [-.02, -.015, -.03, .1, .16, -.12], rp: [-.02, -.01, -.03, .06, .1, -.06] },
 };
+Object.assign(LD, {
+  mp5: { at: [.01, -.11, -.1], r: [1.08, -.42, -.18], top: [0, 0, -.0775], pop: [0, -.05, .002], off: [-.09, -.32, .1], rock: -.14, rack: [-.036, .05, -.27], pose: [-.035, .035, 0, .2, .1, -.32], rp: [-.03, .01, .02, .1, .1, -.16] },
+  sks: { at: [.01, -.115, -.088], r: [1.08, -.42, -.18], top: [0, 0, -.084], pop: [0, -.035, 0], off: [-.09, -.32, .1], rock: -.42, rack: [.036, .041, -.028], pose: [-.035, .035, 0, .2, .1, -.3], rp: [-.045, .01, .01, .13, .12, .42] },
+  m249: { at: [-.028, -.125, -.083], r: [1.08, -.42, -.18], top: [0, -.012, -.083], pop: [0, -.06, .004], off: [-.14, -.36, .1], rock: -.08, pose: [-.02, .02, -.02, .22, .06, -.2], rp: [-.015, 0, -.02, .1, .06, -.08] },
+  mac10: { at: [.012, -.165, .06], r: [1.08, -.42, -.18], top: [0, -.05, .015], pop: [0, -.06, .01], off: [-.1, -.32, .1], rock: 0, rack: [0, .063, -.05], pose: [-.055, .1, -.03, .4, .16, -.42], rp: [-.05, .04, -.03, .12, .22, .12] },
+  tec9: { at: [.012, -.115, -.085], r: [1.08, -.42, -.18], top: [0, -.04, -.0945], pop: [0, -.055, 0], off: [-.1, -.32, .1], rock: 0, rack: [-.03, .042, -.068], pose: [-.045, .06, -.02, .3, .14, -.36], rp: [-.04, .03, -.02, .12, .14, -.1] },
+}); LD.hipoint = LD.babyblue; LD.deagle = LD.babyblue;
 LD.nasal = LD.sweeper = { at: [-.012, -.05, -.07] };
-const RACK_R = { switchy: [.5, -.55, -1.1], babyblue: [.5, -.55, -1.1], taco: [.55, -.5, -1.25], repo: [.5, -.35, -.9] };
+const RACK_R = { switchy: [.5, -.55, -1.1], babyblue: [.5, -.55, -1.1], taco: [.55, -.5, -1.25], repo: [.5, -.35, -.9], mp5: [.7, -.4, -.5], sks: [.55, -.5, -1.25], hipoint: [.5, -.55, -1.1], deagle: [.5, -.55, -1.1], mac10: [.5, -.55, -1.1], tec9: [.7, -.45, -.6] };
 const T = new THREE.Vector3(), E = new THREE.Euler(), V3 = a => new THREE.Vector3(...a);
 const NONE = {}, zero = () => [0, 0, 0, 0, 0, 0], mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 
@@ -64,7 +73,7 @@ function frag(q) {
    act: how far each moving part has gone, 0..1, mag: magazine offset and tip, shell: is the round in the hand to be seen.
    beat(n, [gun jolt]) is called once as each moment n goes by */
 export function hands(o, v, p, g, dt, jolt) {
-  const id = g.id, H = HAND[id] || HAND.repo, L = LD[id] || NONE, pis = g.slot === 2, A = o.act; let G = zero(), on = 0, r = null, P = null, ron = 0; o.shell = false; o.fast = 0; o.gr = null; o.off = false; A.slide = A.bolt = A.handle = A.pump = A.lift = A.open = A.turn = 0; o.mag = null;
+  const id = g.id, H = HAND[id] || HAND.repo, L = LD[id] || NONE, pis = g.slot === 2, A = o.act; let G = zero(), on = 0, r = null, P = null, ron = 0; o.shell = false; o.fast = 0; o.gr = null; o.off = false; A.slide = A.bolt = A.handle = A.pump = A.lift = A.open = A.turn = A.cover = 0; o.mag = null;
   let now = 0; const W0 = o.ph === (o.ph = p.toss > 0 ? 't' : p.call > 0 ? 'c' : p.rl > 0 ? 'r' : v.since < 60 / g.rpm ? 's' : v.first > 0 ? 'f' : p.ins?.k === 0 ? 'i' : '') ? o.now : 0, beat = (n, j, cam, snd) => { if (now >= n && !(W0 >= n)) jolt(j, cam, snd); }, place = (at, rot) => { P = at; r = rot; };
   // the action cycles by itself: back at once, forward again within a few frames. An empty pistol stays open
   const s = v.since, dry = pis && id !== 'deuce' && p.ammo?.[p.slot]?.[0] === 0; if (H.cyc) { const c = min(H.cyc, 48 / g.rpm); A.slide = A.bolt = s < c * .45 ? 1 : 1 - go(s, c * .45, c); } if (dry) A.slide = 1; if (id === 'deuce') { A.turn = sm(s, .05, .2) - 1; A.hammer = sm(s, .1, .24) * (1 - sm(s, .3, .4)); }
@@ -89,6 +98,11 @@ export function hands(o, v, p, g, dt, jolt) {
       G = mix(zero(), [-.045, .045, -.015, .2, .16, -.5], sm(q, 0, .1) * (1 - sm(q, .74, .84))); const w = sm(q, .8, .86) * (1 - sm(q, .95, 1)); G = G.map((x, i) => x + [-.01, .01, .01, .09, .05, .1][i] * w);
       place([-.012 - .06 * d, -.049 - .2 * d, -.052 + .09 * d - .02 * push * (1 - d)], [1.2, -.4, -.2]); on = sm(q, 0, .08) * (1 - sm(q, .755, .83)); o.shell = q < .72 && q > .06 && (c > .5 || c < .13); o.nose = [.012, .033, -.018];
       A.pump = hit(q, pb - .04, pb) * (1 - go(q, pf - .05, pf)); for (let i = 1; i < 6; i++) beat(i / 7, [0, .007, -.004, .035, 0, .02]); beat(pb, [0, -.004, .02, .05, 0, .03], .003); beat(pf, [0, .002, -.022, -.04, 0, -.02], .003);
+    } else if (id === 'twin') { // break it open, let the empties jump out, drop two fresh ones in, snap it shut
+      const shut = .82, op = hit(q, .06, .14), cl_ = go(q, shut - .045, shut); A.open = op * (1 - cl_); G = mix(zero(), [-.045, .035, .02, .3, .2, -.22], sm(q, .02, .15) * (1 - sm(q, shut - .06, shut + .12)));
+      const k = cl((q - .2) / .5) * 2, c = k % 1, n = min(1, Math.floor(k)), d = q >= .7 ? 0 : c < .72 ? 1 - hit(c, .2, .72) : sm(c, .8, 1) * (n ? .4 : .7), away = q < .2 ? 1 : d; on = sm(q, .02, .12) * (1 - sm(q, shut + .02, .96));
+      place(q < shut - .06 ? [-.012 + (n ? .012 : -.012) - .07 * away, -.012 - .22 * away, -.03 + .12 * away] : [-.02, -.055 + .02 * cl_, -.2], [1.15, -.45, -.2]); o.shell = q > .2 && q < .7 && c < .76; o.nose = [.012, .033, -.018];
+      beat(.13, [0, -.01, .012, .09, .02, -.05], .006); beat(.41, [0, .003, -.004, .03, 0, .02]); beat(.66, [0, .003, -.004, .03, 0, .02]); beat(shut, [0, .012, -.012, -.12, 0, .06], .009);
     } else if (L.pose) {
       const out = .19, in1 = .6, set = min(.6 + .235 / R, .705), r0 = .76, back = .05 / R, home = min(r0 + .195 / R, .925) - r0, far = go(q, out + .02, .35) - hit(q, .4, .585), pop = q < .4 ? hit(q, out - .005, out + .025) : key(q, [[.4, 1], [.575, .8], [in1, .42], [in1 + (set - in1) * .7, .3]]) * (1 - go(q, set - .025, set));
       const up = sm(q, 0, .1), over = sm(q, set + .005, r0 - .01), end = 1 - sm(q, .9, 1); G = mix(mix(zero(), L.pose, up), L.rp, over); G = G.map(x => x * end); { const w = sm(q, out + .02, .4) * (1 - sm(q, .42, set)); G[1] -= .012 * w; G[3] += .05 * w; G[5] += .08 * w; }
@@ -98,6 +112,7 @@ export function hands(o, v, p, g, dt, jolt) {
       const tr = sm(q, set + .012, r0 - .012), gone = r0 + home; on = sm(q, 0, .11); let a = onMag(), ra = [L.r[0] + tip, L.r[1], L.r[2]];
       if (L.rack) { const b = rack(t - r0 * R, .05, home * R), rb = RACK_R[id], arc = sin(tr * PI); a = mix(a, b, tr); a[0] -= .045 * arc; a[1] += .015 * arc; ra = mix(ra, rb, tr); on *= 1 - sm(q, gone + .005, min(.995, gone + .11)); beat(r0 + back, [0, -.006, .02, .035, 0, .02], .003); beat(gone, [0, .004, -.022, -.05, 0, -.03], .005); }
       else if (id === 'pastdue') { on *= 1 - sm(q, set + .02, .77); bolt((q - .72) / .25); beat(r0 + back, [0, -.004, .02, .03, 0, .02], .003); beat(r0 + home, [0, .003, -.02, -.03, 0, -.03], .004); }
+      else if (id === 'm249') { A.cover = hit(q, .06, .14) * (1 - go(q, .8, .85)); const w = sm(q, set + .02, .76) * (1 - sm(q, .89, .98)); a = mix(a, [-.022, .062 + .05 * A.cover, -.07 + .02 * A.cover], sm(q, set + .015, .77)); ra = mix(ra, [.6, -.5, -1], w); on *= 1 - sm(q, .89, .98); beat(.14, [0, -.006, .004, .05, 0, .02], .003); beat(.85, [0, -.012, 0, -.07, 0, .02], .006); }
       else { on *= 1 - sm(q, .88, .97); const w = go(q, .74, .775) - sm(q, .775, .86); a[0] -= .05 * sin(PI * cl((q - set) / (.775 - set))); beat(.775, [.008, -.006, 0, 0, .05, .06], .004); }
       place(a, ra); beat(out, [-.003, -.014, 0, -.07, 0, -.04], .003); beat(in1, [0, .006, 0, .02, 0, .01]); beat(set, [.004, .024, .004, .1, 0, .06], .007);
     }
@@ -109,6 +124,7 @@ export function hands(o, v, p, g, dt, jolt) {
     const see = v.first > 0 ? null : p.ins.t, u = now = see === null ? v.firstT : see - 1.98, w = sm(u, .12, .3) * (1 - sm(u, .74, .98)); if (L.rack) { G = L.rp.map(x => x * w); on = sm(u, .12, .33) * (1 - sm(u, .62, .84)); place(rack(u - .42, .06, .2), RACK_R[id]); beat(.46, [0, -.006, .02, .04, 0, .02], .003); beat(.59, [0, .004, -.022, -.05, 0, -.03], .005); beat(.35, null, 0, 'rack'); }
     else if (id === 'pastdue') { G = [-.02 * w, -.01 * w, .01 * w, .08 * w, .06 * w, .2 * w]; bolt((u - .2) / .62); beat(.34, null, 0, 'rack'); beat(.5, [0, -.004, .02, .03, 0, .03], .003); beat(.62, [0, .003, -.022, -.04, 0, -.03], .004); }
     else if (id === 'sweeper' || id === 'nasal') { G = [-.012 * w, .005 * w, .01 * w, .12 * w, .08 * w, .14 * w]; A.pump = hit(u, .36, .45) * (1 - go(u, .58, .65)); beat(.3, null, 0, 'pump'); beat(.43, [0, -.004, .024, .05, 0, .04], .004); beat(.64, [0, .004, -.026, -.05, 0, -.03], .004); }
+    else if (id === 'twin') { A.open = sm(u, .16, .3) * (1 - go(u, .56, .66)); G = [-.03 * w, .02 * w, 0, .2 * w, .14 * w, -.16 * w]; beat(.65, [0, .01, -.01, -.1, 0, .06], .006); beat(.6, null, 0, 'rack'); }
     else if (id === 'deuce') { const k = sm(u, .14, .28) * (1 - go(u, .62, .7)); A.open = k; A.turn = -3 * hit(u, .24, .72); G = [-.04 * w, .02 * w, 0, .16 * w, .2 * w, -.2 * w]; beat(.68, [.01, -.004, 0, .04, -.08, .14], .006); beat(.63, null, 0, 'rack'); }
     if (see !== null) { const Q = along(LOOKS[pis ? 'pis' : 'long'], see); G = G.map((x, i) => x + Q[i]); if (u < .1) { on = 0; P = null; } beat(-1.95, [0, .006, 0, .03, 0, .02]); }
   }
@@ -126,6 +142,7 @@ export function setParts(m, parts, mag, o, id) {
   z('slide', A.slide * tr); z('bolt', A.bolt * tr); z('handle', A.handle * tr); z('pump', A.pump * PUMP); if (parts.lid) parts.lid.visible = max(A.pump, A.bolt) < .12;
   if (parts.arm) { const a = A.lift * 1.02; parts.arm.rotation.z = a; parts.arm.position.set(.0245 * sin(a), .0245 * (1 - cos(a)), A.bolt * tr); }
   if (parts.cyl) { const c = parts.cyl, a = A.turn * PI / 3, b = A.open * 1.75, Y = .016, px = -.008, py = -.009, x = Y * sin(a), y = Y - Y * cos(a); c.rotation.z = a + b; const C = cos(b), S = sin(b); c.position.set(px + (x - px) * C - (y - py) * S, py + (x - px) * S + (y - py) * C, 0); }
+  for (const [n, a, y0, z0] of [['bar', -A.open * .78, -.006, -.066], ['cover', (A.cover || 0) * 1.15, .0445, .05]]) if (parts[n]) { const C = cos(a), S = sin(a); parts[n].rotation.x = a; parts[n].position.set(0, y0 - y0 * C + z0 * S, z0 - y0 * S - z0 * C); }
   if (parts.hammer) { const a = (A.hammer || 0) * .55, y = .013, z0 = .008; parts.hammer.rotation.x = a; parts.hammer.position.set(0, y - y * cos(a) + z0 * sin(a), z0 - y * sin(a) - z0 * cos(a)); }
   if (mag) { const q = o.mag; if (q) { const C = cos(q.a), S = sin(q.a), [, y, zz] = q.top; mag.rotation.x = q.a; mag.position.set(q.p[0], y + q.p[1] - (y * C - zz * S), zz + q.p[2] - (y * S + zz * C)); mag.visible = !o.off; } else { mag.rotation.x = 0; mag.position.set(0, 0, 0); mag.visible = true; } }
 }

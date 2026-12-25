@@ -13,8 +13,8 @@ export const code = p => (p.pr | 0) * 100 + levelAt(p.xp), split = rk => { rk = 
 
 /* ---------- what opens when ---------- */
 const AT = {
-  g: { taco: 1, switchy: 1, repo: 4, babyblue: 7, sweeper: 12, deuce: 19, pastdue: 26 },
-  k: { run: 1, hollow: 1, steady: 1, hands: 5, quiet: 10, ghost: 15, reach: 21, deep: 28, hustle: 35 },
+  g: { taco: 1, switchy: 1, repo: 4, babyblue: 7, sweeper: 12, deuce: 19, pastdue: 26, hipoint: 2, mp5: 9, tec9: 14, twin: 16, sks: 22, mac10: 24, deagle: 30, m249: 33 },
+  k: { run: 1, hollow: 1, steady: 1, hands: 5, quiet: 10, ghost: 15, reach: 21, deep: 28, hustle: 35, slick: 6, scav: 11, aid: 13, ring: 18, coat: 25, road: 32 },
   l: { frag: 1, gum: 8, m80: 17 },
   s: { snitch: 1, crate: 1, homies: 1, driveby: 1, bomber: 6, pigeon: 13, support: 23, first: 31, pig: 3, swat: 27, patrol: 17, gunner: 37, scam: 33 },
 };
@@ -29,7 +29,7 @@ export const gunKills = (st, id) => { const q = st?.g?.[id] || [0, 0, 0]; return
 const path = new Map(); export const attPath = gi => { if (!path.has(gi)) { const late = LATER[GUNS[gi].id] || [], of = (L, S) => L.map(id => ATT.findIndex(a => a.id === id)).filter(i => fits(gi, i)).map((i, n) => [i, S[n]]); path.set(gi, [...of(ORDER.filter(q => !late.includes(q)), STEP), ...of(ORDER2.filter(q => q !== 'dot' && q !== 'scope' || late.includes(q)), STEP2)].sort((a, b) => a[1] - b[1])); } return path.get(gi); };
 export const attNeed = (gi, i) => attPath(gi).find(q => q[0] === i)?.[1] ?? 0, attOpen = (p, gi, i) => gunKills(p.st, GUNS[gi].id) >= attNeed(gi, i) || has(p, `a:${GUNS[gi].id}:${ATT[i].id}`);
 // skins: k kills or hs headshots with that gun, pr a prestige, all every other skin that is not a prestige one. Heavy guns need half the headshots
-const need = (f, gi) => f.hs ? GUNS[gi].id === 'sweeper' || GUNS[gi].id === 'pastdue' ? Math.ceil(f.hs / 2) : f.hs : f.k || 0;
+const need = (f, gi) => f.hs ? ['sweeper', 'pastdue', 'twin'].includes(GUNS[gi].id) ? Math.ceil(f.hs / 2) : f.hs : f.k || 0;
 export function skinLeft(p, gi, i) { // '' when open, else what is missing
   const f = FINISH[i]; if (!i || has(p, 'f:' + i)) return ''; if (f.pr) return (p.pr | 0) >= f.pr ? '' : 'Prestige ' + f.pr; if (f.all) return FINISH.every((q, j) => q.pr || q.all || !skinLeft(p, gi, j)) ? '' : 'All other skins';
   const n = need(f, gi), v = f.hs ? p.st?.g?.[GUNS[gi].id]?.[1] || 0 : gunKills(p.st, GUNS[gi].id); return v >= n ? '' : `${v}/${n} ${f.hs ? 'headshots' : 'kills'}`;

@@ -33,14 +33,19 @@ export const PERKS = [
   { id: 'run', t: 1, n: 'Running Late', d: 'Faster on your feet, gun up sooner after a run.' }, { id: 'hands', t: 1, n: 'Quick Hands', d: 'Reload and swap 30% faster.' }, { id: 'deep', t: 1, n: 'Deep Pockets', d: 'Half again as much spare ammo and one more lethal.' },
   { id: 'ghost', t: 2, n: 'No Fixed Address', d: 'Snitches and Child Support cannot find you.' }, { id: 'hollow', t: 2, n: 'Hollow Points', d: '8% more damage.' }, { id: 'hustle', t: 2, n: 'Side Hustle', d: 'Killstreaks cost one less kill.' },
   { id: 'steady', t: 3, n: 'Steady Hands', d: 'A quarter tighter from the hip.' }, { id: 'quiet', t: 3, n: 'House Slippers', d: 'Your footsteps barely make a sound.' }, { id: 'reach', t: 3, n: 'Pimp Slap', d: 'Your knife stays home. A longer rush and an open hand that puts anybody down in one.' },
+  // saved classes and other players keep perks by their place in the list: new ones only ever go at the end
+  { id: 'scav', t: 1, n: 'Pocket Check', d: 'Walk over anybody who got dropped and take their ammo.' }, { id: 'slick', t: 1, n: 'Fresh Kicks', d: 'Slide further and more often. Landing never slows you down.' },
+  { id: 'aid', t: 2, n: 'Medicaid', d: 'You start healing in half the time, and heal faster.' }, { id: 'coat', t: 2, n: 'Bubble Coat', d: 'Explosions do about half the damage.' },
+  { id: 'ring', t: 3, n: 'Doorbell Cam', d: 'Anybody running near you shows up on your map.' }, { id: 'road', t: 3, n: 'Going Away Party', d: 'Leave a live grenade behind when you die.' },
 ];
 export const LETHAL = [{ id: 'frag', n: 'Frag', c: 2, fu: 3.4, bf: 2.1, ck: 1, r: 5.6, dm: 125, d: 'Two. Bounces. Hold it to burn the fuse down, but not for too long.' }, { id: 'gum', n: 'Gum Bomb', c: 2, fu: 1.5, r: 4.4, dm: 118, d: 'Two. Sticks where it lands.' }, { id: 'm80', n: 'M-80s', c: 4, fu: .95, r: 3.3, dm: 72, d: 'Four. Short fuse, small bang.' }];
 export const bit = id => 1 << ATT.findIndex(a => a.id === id), pbit = id => 1 << PERKS.findIndex(a => a.id === id);
 export const [DOT, SCOPE, CAN, BRAKE, GRIP, LASER, EXT, FAST, HOLO, TUBE, ACOG, HI, IRON, CHOKE, SHORT, LONG, NOSTOCK, WIRE, BIPOD, SMALL, STOCK] = ATT.map((_, i) => 1 << i);
 const GLASS = DOT | SCOPE | HOLO | TUBE | ACOG, PIS = GRIP | HOLO | TUBE | ACOG | HI | IRON | CHOKE | SHORT | LONG | NOSTOCK | BIPOD | STOCK;
-const NO = { switchy: PIS, babyblue: PIS | SMALL, deuce: PIS & ~(SHORT | LONG | TUBE) | CAN | EXT | SMALL | WIRE, taco: HI | IRON | CHOKE | SHORT | NOSTOCK, repo: HI | CHOKE | NOSTOCK, sweeper: GRIP | SCOPE | ACOG | HI | IRON | BIPOD | SMALL | NOSTOCK | SHORT, pastdue: CHOKE | WIRE | SMALL | STOCK, defroster: -1 };
+const NO = { switchy: PIS, babyblue: PIS | SMALL, deuce: PIS & ~(SHORT | LONG | TUBE) | CAN | EXT | SMALL | WIRE, taco: HI | IRON | CHOKE | SHORT | NOSTOCK, repo: HI | CHOKE | NOSTOCK, sweeper: GRIP | SCOPE | ACOG | HI | IRON | BIPOD | SMALL | NOSTOCK | SHORT, pastdue: CHOKE | WIRE | SMALL | STOCK, defroster: -1,
+  mp5: HI | IRON | CHOKE | NOSTOCK | SHORT | BIPOD, sks: HI | IRON | CHOKE | NOSTOCK | SHORT, twin: GRIP | SCOPE | ACOG | HI | IRON | BIPOD | SMALL | EXT | NOSTOCK | SHORT | CAN | BRAKE | CHOKE | LASER, m249: HI | IRON | CHOKE | NOSTOCK | EXT | FAST, hipoint: PIS | SMALL, deagle: PIS | CAN, mac10: PIS | DOT, tec9: PIS | DOT };
 // the gun's own shape with these parts on or off, or nothing when it is as it left the factory (src/gunmodels.js)
-const BARE = { taco: 1, repo: 1, sweeper: 1 }, CUT = { taco: 1, sweeper: 1 }, cutTo = (id, m) => CUT[id] ? m & LONG || id === 'sweeper' && m & EXT ? 0 : -1 : m & SHORT ? -1 : m & LONG ? 1 : 0;
+const BARE = { taco: 1, repo: 1, sweeper: 1, mp5: 1, sks: 1, twin: 1, m249: 1 }, CUT = { taco: 1, sweeper: 1 }, cutTo = (id, m) => CUT[id] ? m & LONG || id === 'sweeper' && m & EXT ? 0 : -1 : m & SHORT ? -1 : m & LONG ? 1 : 0;
 export function shapeOf(id, m) { const v = {}; if (m & NOSTOCK) v.st = 'off'; if (m & WIRE) v.st = 'wire'; if (m & SHORT) v.b = -1; if (m & LONG) v.b = 1; /* these three come without a stock, two of them with a cut barrel. The Mossberg's longer tube needs the whole barrel */ if (BARE[id] && !(m & STOCK)) v.st ??= 'off'; if (CUT[id]) { delete v.b; if (cutTo(id, m)) v.b = -1; } if (id === 'repo' || id === 'pastdue') { if (m & IRON) v.o = 'iron'; else if (m & HI) v.o = 'long'; else if (m & GLASS) v.o = 'off'; if (id === 'pastdue' && m & BIPOD) v.bi = 1; } if ((id === 'switchy' || id === 'taco') && m & SMALL) v.m = 'small'; for (const _ in v) return v; return null; }
 export const fits = (gi, i) => !(NO[GUNS[gi]?.id] & 1 << i);
 // four attachments at most, never two from the same slot
@@ -69,8 +74,9 @@ export function bars(g) { const F = g.F || FEEL[g.id], c = v => Math.max(.04, Ma
 
 /* ---------- parts ---------- */
 // where things bolt on: optic z, bore height, z of the under-barrel part. Heights of top and bottom are read off the gun itself.
-const AT = { switchy: [.004, .03, -.112], babyblue: [.004, .03, -.112], deuce: [-.03, .03, -.16], taco: [-.01, .012, -.2], repo: [-.072, .021, -.27], sweeper: [-.035, .0255, -.385], pastdue: [-.03, .021, -.26], defroster: [0, .03, -.2] };
-const BI = { taco: -.236, repo: -.325, pastdue: -.342 };
+const AT = { switchy: [.004, .03, -.112], babyblue: [.004, .03, -.112], deuce: [-.03, .03, -.16], taco: [-.01, .012, -.2], repo: [-.072, .021, -.27], sweeper: [-.035, .0255, -.385], pastdue: [-.03, .021, -.26], defroster: [0, .03, -.2],
+  mp5: [-.02, .0225, -.25], sks: [-.055, .0265, -.29], twin: [-.075, .0225, -.25], m249: [-.045, .021, -.29], hipoint: [.004, .0345, -.105], deagle: [-.13, .0325, -.14], mac10: [.02, .0345, -.09], tec9: [.02, .0335, -.16] };
+const BI = { taco: -.236, repo: -.325, pastdue: -.342, sks: -.335, m249: -.33 };
 let glow, glass, black; export const dots = on => { if (glow) glow.visible = on; }; /* the lit dot in every sight, off while a Scam Method runs */ const mat = () => { glow ??= new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, .05, .03) }); black ??= new THREE.MeshBasicMaterial({ color: '#07080a', side: THREE.DoubleSide }); glass ??= new THREE.MeshStandardMaterial({ color: '#7fb4c8', transparent: true, opacity: .055, roughness: .05, metalness: .2, depthWrite: false, side: THREE.DoubleSide }); };
 const spot = (r, n = 16) => new THREE.CircleGeometry(r, n), shared = new Map(), geo = (k, f) => { if (!shared.has(k)) shared.set(k, f()); return shared.get(k); };
 export function bolt(m, id, mask, magMesh) {

@@ -20,6 +20,14 @@ export const FEEL = {
   sweeper: { up: .22, down: .17, out: .13, draw: .36, cam: .046, climb: .006, side: .3, w: 12, push: .095, tip: .2, roll: .1, fov: 2.4 },
   pastdue: { up: .33, down: .2, out: .2, draw: .46, cam: .052, climb: .008, side: .35, w: 10.5, push: .12, tip: .17, roll: .09, fov: 2.6 },
   defroster: { up: .24, down: .18, out: .15, draw: .38, cam: .02, climb: .003, side: .3, w: 14, push: .06, tip: .1, roll: .06, fov: 1.4 },
+  mp5: { up: .17, down: .13, out: .11, draw: .28, cam: .0052, climb: .0024, side: .45, w: 21, push: .02, tip: .024, roll: .03, fov: .3 },
+  sks: { up: .22, down: .16, out: .14, draw: .35, cam: .017, climb: .0052, side: .4, w: 16, push: .05, tip: .08, roll: .05, fov: .8 },
+  twin: { up: .2, down: .15, out: .11, draw: .32, cam: .058, climb: .008, side: .3, w: 11, push: .12, tip: .28, roll: .12, fov: 3 },
+  m249: { up: .36, down: .22, out: .22, draw: .52, cam: .0085, climb: .004, side: .6, w: 17, push: .034, tip: .03, roll: .04, fov: .5 },
+  hipoint: { up: .15, down: .12, out: .09, draw: .22, cam: .0165, climb: .003, side: .4, w: 17, push: .036, tip: .15, roll: .06, fov: .6 },
+  deagle: { up: .2, down: .15, out: .12, draw: .27, cam: .04, climb: .0065, side: .35, w: 12.5, push: .06, tip: .36, roll: .09, fov: 1.6 },
+  mac10: { up: .16, down: .12, out: .09, draw: .23, cam: .0072, climb: .0042, side: 1, w: 22, push: .022, tip: .05, roll: .08, fov: .3 },
+  tec9: { up: .16, down: .12, out: .1, draw: .24, cam: .0095, climb: .0028, side: .5, w: 20, push: .028, tip: .08, roll: .06, fov: .4 },
 };
 export const easeOut = t => 1 - (1 - t) ** 1.9;
 // timers every player has, bots and remote players included

@@ -4,7 +4,7 @@ import { DK, STL } from './gunkit.js';
 // where a barrel gives or takes length: plain stretches only [near end, far end, how much is left when cut, when long]
 const BARREL = {
   taco: [[-.272, -.322, .3, 1.5], [-.3645, -.3985, .2, 2.1]], repo: [[-.145, -.346, .72, 1.16], [-.397, -.4475, .3, 1.75]], sweeper: [[-.362, -.427, .1, 1], [-.482, -.522, .15, 2.6]],
-  pastdue: [[-.386, -.565, .35, 1.3]], deuce: [[-.092, -.186, .22, 1.7]],
+  pastdue: [[-.386, -.565, .35, 1.3]], deuce: [[-.092, -.186, .22, 1.7]], mp5: [[-.343, -.358, 1, 5]], sks: [[-.396, -.432, 1, 2.6]], twin: [[-.312, -.36, 1, 2.6]], m249: [[-.445, -.53, .3, 1.5]],
 };
 // moves a point along the gun when the barrel is cut or long
 export const warpOf = (id, b) => { const L = BARREL[id]; if (!b || !L) return z => z; return z => { let o = z; for (const [a, e, s, l] of L) if (z < a) o -= (Math.max(z, e) - a) * (1 - (b < 0 ? s : l)); return o; }; };

@@ -10,6 +10,14 @@ const PICK = {
   repo: ([x0, y0, z0, x1, y1, z1]) => z0 > .0435 && z1 < .066 && y0 > .035 && 'handle',
   sweeper: ([x0, y0, z0, x1, y1, z1]) => z0 > -.3575 && z1 < -.0995 ? 'pump' : x0 > .0157 && z0 > -.0775 && z1 < -.0138 && y0 > .015 && 'lid',
   pastdue: ([x0, y0, z0, x1, y1, z1]) => x0 > .0105 && x1 > .04 && z0 > .025 && z1 < .0475 ? 'arm' : (z0 > .0515 && z1 < .096 && x0 > -.0125 && x1 < .0125 && y0 > .012 && y1 < .037 || y0 > .018 && y1 < .037 && x0 > -.007 && x1 < .0112 && z0 > -.0725 && z1 < -.0015) && 'bolt',
+  mp5: ([x0, y0, z0, x1, y1, z1]) => x1 < -.005 && y0 > .042 && z0 > -.3 && z1 < -.278 && 'handle',
+  sks: ([x0, y0, z0, x1, y1, z1]) => y0 > .0275 && z0 > -.0955 && z1 < -.0115 && x1 < .04 && 'bolt',
+  twin: b => b[5] < -.0587 && 'bar',
+  m249: ([x0, y0, z0, x1, y1, z1]) => y0 > .0415 && z0 > -.136 && z1 < .056 && x1 < .024 && 'cover',
+  hipoint: ([x0, y0, z0, x1, y1, z1]) => y0 > .0165 && z0 > -.1445 && z1 < .0515 && 'slide',
+  deagle: ([x0, y0, z0, x1, y1, z1]) => y0 > .017 && (z0 > -.0725 && z1 < .0525 && !(z1 < -.051) || z0 < -.19 && y1 < .026 && (x0 > .009 || x1 < -.009)) && 'slide',
+  mac10: ([x0, y0, z0, x1, y1, z1]) => y0 > .0495 && z0 > -.0735 && z1 < -.0585 && 'handle',
+  tec9: ([x0, y0, z0, x1, y1, z1]) => x1 < -.0142 && y0 > .034 && z0 > -.0915 && z1 < -.0805 && 'handle',
   defroster: ([x0, y0, z0, x1, y1, z1]) => y0 > .068 && z0 > -.0365 && z1 < .046 && 'mag', // the battery box on top
 };
 // triangles that share corners make one solid
@@ -29,7 +37,7 @@ function cut(id, g) {
 let steel, brass, red; const mats = () => { steel ??= new THREE.MeshStandardMaterial({ color: '#7d8086', roughness: .34, metalness: .85 }); brass ??= new THREE.MeshStandardMaterial({ color: '#b98d3e', roughness: .32, metalness: .85 }); red ??= new THREE.MeshStandardMaterial({ color: '#8f1f1a', roughness: .5 }); };
 const rod = (r, z0, z1, y, x = 0) => new THREE.CylinderGeometry(r, r, z1 - z0, 18).rotateX(Math.PI / 2).translate(x, y, (z0 + z1) / 2);
 // what shows once a piece has moved: the barrel under the slide, the bolt's body, the stem of the charging handle
-const EXTRA = { switchy: ['gun', () => rod(.0066, -.144, -.03, .0318)], babyblue: ['gun', () => rod(.0066, -.144, -.03, .0318)], repo: ['handle', () => new THREE.BoxGeometry(.012, .0055, .07).translate(0, .0382, .012)], pastdue: ['bolt', () => rod(.0084, -.004, .056, .0245)] }, ex = {};
+const EXTRA = { switchy: ['gun', () => rod(.0066, -.144, -.03, .0318)], babyblue: ['gun', () => rod(.0066, -.144, -.03, .0318)], repo: ['handle', () => new THREE.BoxGeometry(.012, .0055, .07).translate(0, .0382, .012)], pastdue: ['bolt', () => rod(.0084, -.004, .056, .0245)], hipoint: ['gun', () => rod(.0068, -.137, -.03, .0345)], deagle: ['gun', () => rod(.0105, -.075, -.024, .0325)] }, ex = {};
 // takes the player's own copy of a gun apart. Returns the pieces by name, each still sitting where it was
 export function takeApart(m) {
   mats(); const id = m.userData.id, { rest, parts } = cut(id, m.geometry), o = {}; m.geometry = rest; for (const k in parts) { const q = new THREE.Mesh(parts[k], m.material); q.name = k; m.add(q); o[k] = q; }
