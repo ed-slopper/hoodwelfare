@@ -15,6 +15,13 @@ export const classes = p => priv ? p.pcls : p.cls, picked = p => priv ? p.pci : 
 // the Ghost Gun moved from 13 to 7, where Direct Deposit was. Somebody who had both gets another one
 export const moved = a => Array.isArray(a) ? a.map(i => i === 13 ? 7 : i).map((i, j, b) => b.indexOf(i) === j ? i : [0, 2, 5].find(k => !b.includes(k))) : a;
 export const cleanClasses = L => L.forEach(c => { Object.assign(c, cleanLoad(c)); c.p = moved(c.p); if (!Array.isArray(c.p) || c.p.length !== 3 || c.p.some(i => !STREAKS[i])) c.p = [0, 2, 5]; });
+// Three killstreak setups of three, one in use whatever the class. Private matches keep their own, with everything open.
+const three = (p, a, or) => { const ok = i => STREAKS[i] && (priv || isOpen(p, 's', STREAKS[i].id)); return [...new Set([...(Array.isArray(a) ? a : []), ...or, ...STREAKS.keys()])].filter(ok).slice(0, 3).sort(byKills); };
+export function setups(p) {
+  const k = priv ? 'pks' : 'ks', o = p[k] && typeof p[k] === 'object' ? p[k] : p[k] = { i: 0, L: [classes(p)[picked(p)].p] }, was = Array.isArray(o.L) ? o.L : []; o.i = Math.max(0, Math.min(2, o.i | 0)); o.L = [[0, 2, 5], [1, 2, 5], [0, 1, 5]].map((d, j) => three(p, was[j], d)); return o;
+}
+// puts a setup in use, with new streaks in it if there are any
+export function useSetup(p, i, a) { const o = setups(p); o.i = i; if (a) o.L[i] = three(p, a, []); for (const c of classes(p)) c.p = [...o.L[i]]; if (!priv) p.picks = [...o.L[i]]; }
 export const packed = c => ({ ...loadOf(c), p: c.p });
 export const loadOf = c => { const { n, p, ...l } = c; return l; };
 export const cleanClassName = (v, old) => v.replace(/[^\w .,'!&-]/g, '').trim().slice(0, 16) || old;

@@ -51,3 +51,4 @@
 .ks .mi-three .at{background:rgba(240,189,58,.26);box-shadow:inset 0 0 0 max(2px,calc(2.5 * var(--u))) var(--ks)}.ks .mi-three .at u{background:var(--ks);color:#17130a}
 #menu .ks .g-st button{background:rgba(10,9,6,.62);color:#ecdcae}.ks .g-st small{color:#a89a72}.ks .g-st i{min-width:calc(30 * var(--u));text-align:center;color:var(--ks)}
 #menu .ks .g-st button.sel{background:rgba(240,189,58,.28);box-shadow:inset calc(5 * var(--u)) 0 var(--ks)}#menu .ks .g-st button.on{background:var(--ks);box-shadow:none;color:#17130a}.ks .g-st .on small,.ks .g-st .on i{color:#2c230c!important}.ks .g-st .on .ks-i g+g{color:#17130a}.ks .g-st .on .ks-i g:first-child{opacity:0}
+.ks .mi-three div{cursor:pointer;min-height:calc(94 * var(--u))}.ks .mi-three .none{justify-content:center;background:rgba(10,9,6,.45);color:#a89a72;box-shadow:inset 0 0 0 max(1px,calc(1.5 * var(--u))) rgba(240,189,58,.3);cursor:default}.ks .mi-h small.hot{color:#8a1408;font-weight:700}

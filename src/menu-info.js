@@ -1,4 +1,4 @@
-// Callsign & killstreaks, and the barracks: the card you show other people, the three streaks you carry, and the numbers of your whole career.
+// Callsign & killstreaks, and the barracks: the card you show other people, the three setups of killstreaks you can carry, and the numbers of your whole career.
 // For other screens: emblem(id, size) and banner(id, w, h) give a canvas, streakPic(id, size) a killstreak picture, card({ name, em, bn, lv }) the whole callsign
 // (as wide as its box), lookOf(prof) what a player wears, lookFor(seed) a look for bots. record(prof, G, win) is called once when a match ends.
 import { M, el } from './menu.js';
@@ -9,7 +9,7 @@ import { LETHAL } from './kit.js';
 import { TOP, MAXP, total, levelAt, rankName, code, split, spread, isOpen, openAt, gifts, attPath, attOpen, gunKills, skinLeft, prestige } from './ranks.js';
 import { FINISH } from './models.js';
 import { ATT } from './kit.js';
-import { classes, picked, inPrivate, isPrivate } from './cac.js';
+import { classes, picked, inPrivate, isPrivate, setups, useSetup } from './cac.js';
 import { flat } from './cac-art.js';
 import { rankMark } from './rank-art.js';
 import { EMBLEMS, BANNERS, emblem, banner, streakPic, streakMark } from './menu-info-art.js';
@@ -51,10 +51,10 @@ function key(k) {
 
 /* ---------- callsign & killstreaks ---------- */
 const WHAT = { snitch: 'Shows enemies on your map for 20 seconds. Crouch to hide.', crate: 'A drone brings a random killstreak, health, armor and ammo. Hold to open. Can be stolen.', homies: 'Three AI friends fight beside you for 60 seconds.', bomber: 'Runs at the closest enemy and blows up. Can be shot.', pigeon: 'Hits the spot you aim at two seconds later. Hurts and blinds.', driveby: 'An SUV with three shooters for 45 seconds. Can be shot.', support: 'Takes 40 health from every enemy. Slows and marks them.', pig: 'A cop guards the spot for 60 seconds and shoots enemies. Can be shot.', swat: 'Ten second countdown. Every enemy dies and you win.', patrol: 'A police chopper shoots enemies by itself for 50 seconds. Can be shot down.', gunner: 'You shoot from a police chopper for 40 seconds. Your body can still be killed.', scam: 'Jams the other team for 30 seconds: no HUD, sights or killstreaks. Their choppers crash.', ghost: 'Full auto Glock in a 3D printed shell. Hits like a sniper. 150 rounds, no reload.' }, ORDER = STREAKS.map((_, i) => i).sort(byKills);
-const cls = () => classes(M.prof) || [], from = () => cls()[picked(M.prof)], HUSTLE = 1 << 5, need = s => s.n - (from()?.k & HUSTLE ? 1 : 0), same = () => cls().every(c => c.p.join() === cls()[0].p.join());
-function setStreak(slot, i, b) {
-  const p = [...from().p]; if (!inPrivate() && !isOpen(M.prof, 's', STREAKS[i].id) || p.includes(i) && p[slot] !== i) return M.sfx('no'); p[slot] = i; p.sort(byKills); for (const c of cls()) c.p = [...p]; M.prof.picks = [...p]; M.sfx('ok'); M.save(); M.api.setClass?.();
-  M.cur.f = 3 + p.indexOf(i); M.refresh();
+const cls = () => classes(M.prof) || [], from = () => cls()[picked(M.prof)], HUSTLE = 1 << 5, need = s => s.n - (from()?.k & HUSTLE ? 1 : 0), listed = n => setups(M.prof).L[n].map(i => STREAKS[i].name).join(', ');
+// a setup is used from the moment somebody opens it or finishes it
+let paint = null; function take(n, a) {
+  useSetup(M.prof, n, a); M.save(); M.api.setClass?.(); document.querySelectorAll('.m-left .m-row').forEach(r => { r.querySelector('.m-tag')?.remove(); if (+r.dataset.i === 3 + n) el('em', 'm-tag', r, 'In use'); }); const d = document.querySelector('.m-left > .m-desc'); if (d) d.textContent = listed(n); paint?.();
 }
 const lockTag = (b, o) => { if (!isOpen(M.prof, o.kind, o.id, o.lv)) { b.classList.add('lock'); el('small', '', b, 'Level ' + o.lv); } };
 function looks(p, row, L, k, cols, pic) { const has = o => isOpen(M.prof, k, o.id, o.lv); for (const o of L) o.kind = k;
@@ -64,18 +64,26 @@ function looks(p, row, L, k, cols, pic) { const has = o => isOpen(M.prof, k, o.i
   const t = el('p', 'mi-say', p), say = o => { t.replaceChildren(); el('b', '', t, o.n); el('span', '', t, !has(o) ? `Unlocks at level ${o.lv}` : lookOf(M.prof)[k] === o.id ? 'In use' : 'Unlocked'); }; say(L.find(o => o.id === cur));
 }
 const ic = id => { const e = el('em', 'ks-i'); e.innerHTML = flat(id); return e; };
-function streaks(p, slot) {
-  const c = from(); p.classList.add('ks'); strip(p, 'Killstreaks', 'Pick three'); const top = el('div', 'mi-three', p); c.p.forEach((i, j) => { const s = STREAKS[i], b = el('div', j === slot ? 'at' : '', top); el('u', '', b, need(s)); b.append(ic(s.id)); el('b', '', b, s.name); });
-  tiles(p, 3 + slot, 1, ORDER.map(i => STREAKS[i]), (b, s, i) => { i = ORDER[i]; b.append(ic(s.id)); const t = el('span', '', b); el('b', '', t, s.name); el('small', '', t, WHAT[s.id] || s.d); el('i', '', b, need(s)); if (!isOpen(M.prof, 's', s.id)) { b.classList.add('taken'); t.lastChild.textContent = 'Unlocks at level ' + openAt('s', s.id); } if (c.p[slot] === i) b.classList.add('sel'); else if (c.p.includes(i)) b.classList.add('taken'); }, (s, i, b) => setStreak(slot, ORDER[i], b)).classList.add('g-st');
+function streaks(p, n) {
+  let d = [...setups(M.prof).L[n]], full = 0; p.classList.add('ks'); const h = el('small', '', strip(p, 'Killstreaks ' + (n + 1))), top = el('div', 'mi-three', p), shut = i => !inPrivate() && !isOpen(M.prof, 's', STREAKS[i].id);
+  const flip = i => {
+    if (d.includes(i)) { d = d.filter(q => q !== i); full = 0; M.sfx('back'); return paint(); } if (shut(i)) return M.sfx('no'); if (d.length > 2) { full = 1; M.sfx('no'); return paint(); }
+    d = [...d, i].sort(byKills); M.sfx('ok'); if (d.length > 2) take(n, d); else paint();
+  };
+  tiles(p, 3 + n, 1, ORDER.map(i => STREAKS[i]), (b, s, i) => { i = ORDER[i]; b.append(ic(s.id)); const t = el('span', '', b); el('b', '', t, s.name); el('small', '', t, shut(i) ? 'Unlocks at level ' + openAt('s', s.id) : WHAT[s.id] || s.d); el('i', '', b, need(s)); if (shut(i)) b.classList.add('taken'); }, (s, i) => flip(ORDER[i])).classList.add('g-st'); const L = grid.L;
+  paint = () => {
+    h.textContent = full ? 'Take one off first' : d.length < 3 ? `Pick ${3 - d.length} more` : setups(M.prof).i === n ? 'In use' : 'Pick three'; h.classList.toggle('hot', !!full || d.length < 3); L.forEach((b, i) => { const on = d.includes(ORDER[i]); b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); });
+    top.replaceChildren(...[0, 1, 2].map(j => { const s = STREAKS[d[j]], b = el('div', s ? 'at' : 'none'); if (s) { el('u', '', b, need(s)); b.append(ic(s.id)); el('b', '', b, s.name); b.onclick = () => flip(STREAKS.indexOf(s)); } else el('b', '', b, 'Pick one'); return b; }));
+  }; paint();
 }
 M.screens.callsign = {
-  title: 'Callsign', cls: 'mi', key, open() { if (!same()) { const p = from().p; for (const c of cls()) c.p = [...p]; M.save(); } grid = null; },
+  title: 'Callsign', cls: 'mi', key, open() { useSetup(M.prof, setups(M.prof).i); M.save(); grid = null; },
   items: () => [
     { t: 'Name', desc: 'The name other players see.', input: { get: () => M.prof.name, set: v => { const n = M.api.rename ? M.api.rename(v) : M.prof.name = v; document.querySelector('.mi-big .mi-cn b')?.replaceChildren(n); return n; }, max: 16 } },
     { t: 'Banner', desc: 'The strip behind your name.', on: enter }, { t: 'Emblem', desc: 'The picture next to your name.', on: enter },
-    ...[1, 2, 3].map((n, i) => ({ t: 'Killstreak ' + n, sep: !i, desc: STREAKS[from().p[i]].name, on: enter })),
+    ...[1, 2, 3].map((n, i) => ({ t: 'Killstreaks ' + n, sep: !i, tag: setups(M.prof).i === i ? 'In use' : '', desc: () => listed(i), on: () => { take(i); enter(); } })),
   ],
-  side(R, i) { const p = el('div', 'mi-p', R); grid = null; if (i === 0) { p.classList.add('low'); strip(p, 'Callsign'); el('div', 'mi-big', p).append(card(mine(), 500)); } else if (i === 1) looks(p, 1, BANNERS, 'bn', 4, id => banner(id, px(116), px(38))); else if (i === 2) looks(p, 2, EMBLEMS, 'em', 8, id => emblem(id, px(58))); else streaks(p, i - 3); },
+  side(R, i) { const p = el('div', 'mi-p', R); grid = paint = null; if (i === 0) { p.classList.add('low'); strip(p, 'Callsign'); el('div', 'mi-big', p).append(card(mine(), 500)); } else if (i === 1) looks(p, 1, BANNERS, 'bn', 4, id => banner(id, px(116), px(38))); else if (i === 2) looks(p, 2, EMBLEMS, 'em', 8, id => emblem(id, px(58))); else streaks(p, i - 3); },
 };
 
 /* ---------- barracks ---------- */
@@ -108,7 +116,7 @@ function medals(p) {
   el('p', 'mi-note', p, pr >= MAXP ? 'You have every prestige.' : `At level ${TOP} you can go back to level 1 with a new badge. Guns, perks, grenades and killstreaks lock again. You keep skins, attachments, emblems, banners and all your numbers.`); const f = el('p', 'mi-note', p); f.textContent = 'Prestige skins: ' + FINISH.filter(q => q.pr).map(q => `${q.n} (${q.pr})`).join(', ') + '.';
   el('p', 'mi-note hot', p, pr >= MAXP ? '' : l < TOP ? `${N(total(TOP) - (M.prof.xp || 0))} XP to go.` : sure ? 'Press again to prestige. This cannot be undone.' : 'You are ready. Press Prestige.');
 }
-function goPrestige() { if (level() < TOP || (M.prof.pr | 0) >= MAXP) return M.sfx('no'); if (!sure) { sure = 1; M.sfx('ok'); return M.refresh(); } sure = 0; if (prestige(M.prof, LOOKS)) { M.save(); M.api.setClass?.(); M.sfx('ok'); M.refresh(); } }
+function goPrestige() { if (level() < TOP || (M.prof.pr | 0) >= MAXP) return M.sfx('no'); if (!sure) { sure = 1; M.sfx('ok'); return M.refresh(); } sure = 0; if (prestige(M.prof, LOOKS)) { useSetup(M.prof, setups(M.prof).i); M.save(); M.api.setClass?.(); M.sfx('ok'); M.refresh(); } }
 const PAGES = [['Career', 'Your level and your numbers from every finished match.', career], ['Weapons', 'Kills with each weapon and your next attachment.', weapons], ['Challenges', 'Goals that fill up while you play. Every step pays XP.', challenges]];
 PAGES.splice(1, 0, ['Ranks', 'All seventy ranks and what each one unlocks.', ladder, enter], ['Prestige', 'Start over with a new badge.', medals, goPrestige]);
 M.screens.barracks = { title: 'Barracks', cls: 'mi', key, items: () => PAGES.map(([t, desc, , on]) => ({ t, desc, ...(on ? { on } : {}) })), side(R, i) { grid = null; if (i !== 2) sure = 0; PAGES[i][2](el('div', 'mi-p', R)); } };

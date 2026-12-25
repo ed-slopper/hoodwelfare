@@ -1,7 +1,7 @@
 // The shell's own screens: title, multiplayer, zombies, game setup, settings, controls, pause.
-import { MODES } from './game.js';
+import { MODES, STREAKS } from './game.js';
 import { M, el } from './menu.js';
-import { classCard, classes, picked, pick } from './cac.js';
+import { classCard, classes, picked, pick, setups, useSetup } from './cac.js';
 import { mapInfo, known, mapIds } from './menu-maps.js';
 const S = M.screens, A = () => M.api, Q = new URL(import.meta.url).search, versus = () => Object.keys(MODES).filter(k => k !== 'dad'), turn = (L, v, d) => L[(L.indexOf(v) + d + L.length) % L.length], has = id => !!S[id];
 const BOTS = [0, 3, 5, 7, 9, 11, 13], SKILL = ['Easy', 'Normal', 'Hard'], onoff = v => v ? 'On' : 'Off';
@@ -30,13 +30,14 @@ S.mp = {
     { t: 'Find game', desc: 'Searches for real players for up to a minute, then bots fill in, marked BOT. People in the room can see your IP address.', on: lobby('find', () => A().quick(M.say)) },
     { t: 'Private match', desc: 'Pick the mode, the map and the bots. Play alone or invite friends. Everything is unlocked, no XP.', on: lobby('private', () => M.go('setup', { kind: 'private' })) },
     { t: 'Shooting range', desc: 'Paper targets at 10, 100 and 1000 meters. Every gun and part is open, and you can change them while you are there.', on: () => A().start({ mode: 'range', map: 'range', bots: 0, n: 1 }) },
-    { ...nav('classes', 'Create a class', 'Create your own custom classes.', true), ls: -.01 }, nav('callsign', 'Callsign & killstreaks', 'Your name, your card and your three killstreaks.'), nav('barracks', 'Barracks', 'Your level and your numbers.'),
+    { ...nav('classes', 'Create a class', 'Create your own custom classes.', true), ls: -.01 }, nav('callsign', 'Callsign & killstreaks', 'Your name, your card and your killstreak setups.'), nav('barracks', 'Barracks', 'Your level and your numbers.'),
     !A().phone && { t: 'Split screen', sep: true, desc: 'Two to four people on this screen. Everything is unlocked, no XP.', on: lobby('split', () => M.go('setup', { kind: 'split' })) }, { t: 'Controls', sep: A().phone, desc: 'What every button does.', on: () => M.go('controls') },
     { t: 'Changelog', ls: .021, sep: true, desc: "What's new in the game.", on: () => M.go('changelog') }, { t: 'Visit website', desc: 'The project on GitHub, in a new tab.', on: () => window.open('https://github.com/ed-slopper/hoodwelfare', '_blank', 'noopener') },
     { t: 'Options', sep: true, desc: 'Name, aim, sound and graphics.', on: () => M.go('settings') }, { t: 'Quit', desc: 'Back to the title screen.', on: () => M.back() }],
   side: R => logo(R),
 };
 const LOG = [
+  ['Killstreak setups', 'Killstreaks 1, 2 and 3 are now three separate setups. Pick all three streaks of a setup on one screen, and switch setups from the pause menu.'],
   ['Ghost Gun', 'It takes the place of Direct Deposit, which is gone. 12 kills now instead of 13, and it unlocks at level 31.'],
   ['Gore', 'Wounds soak through clothes, blood pools under bodies, and heavy guns and explosions take off heads and limbs. Options has a switch to turn it off.'],
   ['Raccoon', 'He replaces the Snitch: same 3 kills, better dressed, and he tells you where everybody is.'],
@@ -138,6 +139,7 @@ const kits = () => { const T = A().match(); return !!T && !T.G.gg && !T.G.dad; }
 S.pause = {
   title: 'Smoke break', cls: 'k-list pz', foot: [], items: () => { const T = A().match(), net = T?.net, rng = T?.G.rng; return [
     { t: 'Resume', id: 'b-resume', on: () => A().resume() }, ...(kits() ? classes(M.prof).map((c, i) => ({ t: c.n, sep: !i, c: i, cls: 'k-row' + (i === picked(M.prof) ? ' k-use' : ''), tag: i === picked(M.prof) ? 'In use' : '', desc: i === picked(M.prof) ? 'This is your class.' : rng ? 'Pick it and it is in your hands when you go back.' : 'Pick it and you get it at your next spawn.', on: () => { pick(M.prof, i); M.save(); A().setClass(); M.refresh(); } })) : []),
+    kits() && !rng && { t: 'Killstreaks', sep: true, val: () => String(setups(M.prof).i + 1), desc: () => setups(M.prof).L[setups(M.prof).i].map(i => STREAKS[i].name).join(', ') + '. A change counts from your next spawn.', step: d => { useSetup(M.prof, (setups(M.prof).i + d + 3) % 3); M.save(); A().setClass(); } },
     rng && { t: 'Create a class', sep: true, desc: 'Change any gun, part, skin, grenade or perk. Everything is open.', on: () => M.go('classes') }, rng && { t: 'Reset the targets', desc: 'Fresh paper on all three.', on: () => { rng.reset(); A().resume(); } },
     { t: 'Options', sep: true, on: () => M.go('settings') }, { t: 'Controls', on: () => M.go('controls') },
     net && { t: 'Copy invite link', sep: true, desc: 'Copies a link that opens this room.', on: () => A().invite(M.say) }, { t: rng ? 'Leave the range' : 'Leave match', sep: !net, desc: net ? 'Online matches keep running while you are in here.' : '', on: () => A().leave() }]; },
