@@ -137,7 +137,7 @@ function setupPost() {
     // 1/z is linear across any flat surface on screen, so its second difference is zero on walls and floors and spikes at silhouettes
     float iz(vec2 p){return max(1e-5,1./nf.x-texture2D(tD,clamp(p,lo,hi)).r*(nf.y-nf.x)/(nf.y*nf.x));}
     void main(){vec4 q=rc[0];for(int i=1;i<4;i++){if(i<n&&u.x>=rc[i].x&&u.x<rc[i].x+rc[i].z&&u.y>=rc[i].y&&u.y<rc[i].y+rc[i].w)q=rc[i];}lo=q.xy+px*.5;hi=q.xy+q.zw-px*.5;
-    vec3 c=texture2D(tDiffuse,u).rgb;float k=iz(u),z=1./k;vec2 o=px*w;
+    vec3 c=texture2D(tDiffuse,u).rgb;float hot=smoothstep(.42,.6,c.r-max(c.g,c.b));float k=iz(u),z=1./k;vec2 o=px*w;
     float a=iz(u+vec2(o.x,0.)),b=iz(u-vec2(o.x,0.)),d=iz(u+vec2(0.,o.y)),e=iz(u-vec2(0.,o.y)),m=max(k,max(max(a,b),max(d,e))),zn=1./m;
     float L=(abs(a+b-2.*k)+abs(d+e-2.*k))/m*zn,T=.012+.02*zn;float ink=LK>1?0.:smoothstep(T,T*4.5,L)*mix(.72,.12,smoothstep(8.,40.,zn));
     #if AO>0
@@ -149,7 +149,7 @@ function setupPost() {
     #if LK>1
     {float g=dot(c,vec3(.3,.59,.11));c=mix(vec3(g),c,LK==2?.88:.62);c*=LK==2?tint:vec3(.96,1.,1.015);c=mix(c,vec3(.03,.035,.04)+c*.95,LK==2?.25:.5);float n1=fract(sin(dot(gl_FragCoord.xy+fract(sd)*71.,vec2(12.9898,78.233)))*43758.5453)-.5;c+=n1*(LK==2?.022:.04)*(1.-g*.6);}
     #endif
-    vec2 l=(u-q.xy)/q.zw-.5;c*=1.-dot(l,l)*.28;gl_FragColor=vec4(c,1.);}` }); if (q !== 'low') comp.addPass(new ShadePass(grade.uniforms, q === 'med' ? 7 : 11)); comp.addPass(grade);
+    vec2 l=(u-q.xy)/q.zw-.5;c*=1.-dot(l,l)*.28;/* the lit dot of a sight keeps its red */c=mix(c,vec3(1.,.07,.05),hot);gl_FragColor=vec4(c,1.);}` }); if (q !== 'low') comp.addPass(new ShadePass(grade.uniforms, q === 'med' ? 7 : 11)); comp.addPass(grade);
 }
 { const o = ShaderPass.prototype.render; ShaderPass.prototype.render = function (...a) { if (this.uniforms.tD) { this.uniforms.tD.value = depthTex; this.uniforms.tint.value.copy(tint); } o.apply(this, a); }; }
 setupPost(); { let rt = 0; const go = () => { setupPost(); if (S) { S.layout(); } }; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(go, 150); }); }
@@ -252,7 +252,7 @@ async function begin(cfg, { net = null, wel = null, nLocal, ctrls, hi = [], keep
 function wire(net, G, host) {
   if (host) {
     net.about = () => LB.about();
-    net.onMsg = (m, c) => { if (m.k === 'hi') { if (c.ready) return; const n = clamp(m.n | 0, 1, 4); if (G.over || G.humans().length + n > 8) return c.send({ k: 'full' }); const ids = []; let tm; for (let i = 0; i < n; i++) { const was = G.known(m.was, i); if (was && !i) tm = was.team; const L = (isPrivate(G.cfg) ? m.pl : 0) || m.l || {}, pk = Array.isArray(L.p) ? [...new Set(L.p.map(x => x | 0))].filter(x => STREAKS[x]).slice(0, 3) : []; const p = G.add({ name: i ? `${cleanName(m.name).slice(0, 12)} #${i + 1}` : m.name, owner: c.peer, team: tm, cl: cleanLoad(L), picks: pk.length === 3 ? pk : [0, 2, 5], fin: clamp(L.f | 0, 0, FINISH.length - 1) }); tm = p.team; G.back(p, was); p.rk = clamp(m.lv | 0, 0, 1070); Object.assign(p, lookOf(m)); ids.push(p.id); } G.fillBots(); c.m = LB.rec(m, tm); c.send({ k: 'wel', cfg: G.cfg, ids, r: G.roster(), rk: ranks(G), sm: G.sm.state() }); c.ready = true; G.sendRoster(); net.cast({ k: 'rk', r: ranks(G) }); G.emit({ t: 'msg', m: `${cleanName(m.name)} pulled up` }); for (const q of G.ps.values()) if (q.alive) c.send({ k: 'ev', e: { t: 'spawn', i: q.id, x: q.x, z: q.z, y: q.yaw } }); } else if (m.k === 'me') meAgain(m, c); else if (c.ready) try { G.guest(m, c.peer); } catch (e) { console.warn('bad guest message', e); } };
+    net.onMsg = (m, c) => { if (m.k === 'hi') { if (c.ready) return; const n = clamp(m.n | 0, 1, 4); if (G.over || G.humans().length + n > 8) return c.send({ k: 'full' }); const ids = []; let tm; for (let i = 0; i < n; i++) { const was = G.known(m.was, i); if (was && !i) tm = was.team; const L = (isPrivate(G.cfg) ? m.pl : 0) || m.l || {}, pk = Array.isArray(L.p) ? [...new Set(L.p.map(x => x | 0))].filter(x => STREAKS[x]).slice(0, 3) : []; const p = G.add({ name: i ? `${cleanName(m.name).slice(0, 12)} #${i + 1}` : m.name, owner: c.peer, team: tm, cl: cleanLoad(L), picks: pk.length === 3 ? pk : [0, 2, 5], fin: clamp(L.f | 0, 0, FINISH.length - 1) }); tm = p.team; G.restore(p, was); p.rk = clamp(m.lv | 0, 0, 1070); Object.assign(p, lookOf(m)); ids.push(p.id); } G.fillBots(); c.m = LB.rec(m, tm); c.send({ k: 'wel', cfg: G.cfg, ids, r: G.roster(), rk: ranks(G), sm: G.sm.state() }); c.ready = true; G.sendRoster(); net.cast({ k: 'rk', r: ranks(G) }); G.emit({ t: 'msg', m: `${cleanName(m.name)} pulled up` }); for (const q of G.ps.values()) if (q.alive) c.send({ k: 'ev', e: { t: 'spawn', i: q.id, x: q.x, z: q.z, y: q.yaw } }); } else if (m.k === 'me') meAgain(m, c); else if (c.ready) try { G.guest(m, c.peer); } catch (e) { console.warn('bad guest message', e); } };
     net.onLeave = id => { for (const p of [...G.ps.values()]) if (p.owner === id) G.remove(p.id); G.fillBots(); G.sendRoster(); };
   } else { net.onMsg = m => { if (S?.G !== G) return; if (m.k === 'again' || m.k === 'lob') return LB.guest(m, net); if (m.k === 'rk') return setRanks(G, m.r); G.fromHost(m); }; net.onDown = () => moveMatch(net, G); }
 }

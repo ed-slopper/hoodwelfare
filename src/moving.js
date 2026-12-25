@@ -19,12 +19,12 @@ export const Carry = {
   carry() { return { cfg: this.cfg, s: [...this.score], t: this.time, z: this.zone, md: this.mdSnap(), d: this.dad ? this.zSnap() : 0, me: this.locals.map(p => p.id), p: [...this.ps.values()].filter(p => !p.hm).map(p => ({ id: p.id, name: p.name, team: p.team, seed: p.seed, bot: p.bot, cl: p.cl, picks: [...p.picks], k: p.kills, d: p.deaths, s: p.score, st: p.streak, av: [...p.avail], m: p.money, lv: p.lv, g: this.gunOf(p), zp: p.zp, zu: p.zu })) }; },
   // the new host, right after its own players were made
   resume(o) {
-    this.kept = new Map(o.p.filter(q => !q.bot && !o.me.includes(q.id)).map(q => [q.id, q])); this.hold = this.kept.size ? 15 : 0; this.score = [...o.s]; this.time = o.t; this.zone = o.z || 0; o.me.forEach((id, i) => this.locals[i] && this.back(this.locals[i], o.p.find(q => q.id === id)));
-    for (const q of o.p) if (q.bot && !this.dad) this.back(this.add({ name: q.name, bot: true, team: q.team, seed: q.seed, cl: q.cl, picks: q.picks }), q); this.fillBots();
+    this.kept = new Map(o.p.filter(q => !q.bot && !o.me.includes(q.id)).map(q => [q.id, q])); this.hold = this.kept.size ? 15 : 0; this.score = [...o.s]; this.time = o.t; this.zone = o.z || 0; o.me.forEach((id, i) => this.locals[i] && this.restore(this.locals[i], o.p.find(q => q.id === id)));
+    for (const q of o.p) if (q.bot && !this.dad) this.restore(this.add({ name: q.name, bot: true, team: q.team, seed: q.seed, cl: q.cl, picks: q.picks }), q); this.fillBots();
     if (this.dom && Array.isArray(o.md)) this.md.F.forEach((f, i) => { f.o = o.md[i][2]; f.h = o.md[i][3]; }); if (this.snd && Array.isArray(o.md)) { const m = this.md, done = o.md[2] === 'end'; m.rn = done ? o.md[0] : Math.max(0, o.md[0] - 1); m.atk = !done && m.rn === 3 ? o.md[1] ^ 1 : o.md[1]; m.st = 'end'; m.t = this.kept.size ? 9 : 4; } // the round that was cut off is played again
     if (this.dad && Array.isArray(o.d)) { o.d[15] = []; this.zApply(o.d); const d = this.dm; if (d.ph) d.r = Math.max(0, d.r - 1); d.ph = 0; d.left = 0; d.t = 9; d.box.st = 0; d.box.t = 0; while (d.dogr <= d.r) d.dogr += 5; }
   },
-  back(p, q) {
+  restore(p, q) {
     if (!q) return p; p.kills = q.k; p.deaths = q.d; p.score = q.s; p.streak = q.st; p.avail = [...q.av]; if (this.gg) { p.lv = q.lv; this.arm(p); }
     if (this.dad) { p.money = q.m; p.zp = q.zp || 0; p.zu = q.zu || 0; if (q.g >= 0 && !p.guns.includes(q.g)) this.giveGun(p, q.g); } return p;
   },

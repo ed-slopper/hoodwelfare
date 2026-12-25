@@ -103,6 +103,8 @@ export class Killcam {
     const h = setInterval(() => { if (this.fin !== F) return clearInterval(h); if (!document.hidden) return; clearInterval(h); this.fin = null; for (let i = 0; i < this.n; i++) this.close(i); then(); }, 500); }
   skip(i) { const w = this.wait[i]; if (w) { this.wait[i] = null; this.G.back(w.p); } if (this.on[i]) { const p = this.on[i].p; this.close(i); if (p) this.G.back(p); } }
   close(i) { const s = this.on[i]; if (!s) return; s.close(); this.on[i] = null; this.G.hud.kc(i, null); this.S.layout(); const p = this.G.locals[i]; if (p) p.kc = false; }
+  // how long until screen i is done with it
+  left(i) { const w = this.wait[i], s = this.on[i]; return s ? s.end - s.t : w ? w.t + BEFORE[/^GRENADE$/.test(w.s.w) ? 'nade' : STREAK[w.s.w] ? 'streak' : 'gun'] + AFTER : 0; }
   busy(i) { return !!this.on[i]; }
   start(i, s, last, p) { if (!this.G.ps.has(s.a)) return false; /* the killer has left the match */ try { const w = new Show(this, i, s, last); w.p = p; this.on[i] = w; const me = this.G.locals[i]; if (me) me.kc = true; this.G.hud.kc(i, { last, name: s.an, w: s.w, team: this.G.ffa ? -1 : s.at, vic: last ? s.bn : '' }); return true; } catch (e) { console.warn('killcam skipped', e); this.close(i); return false; } }
   update(now, inp = []) {
