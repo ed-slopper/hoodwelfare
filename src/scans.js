@@ -18,10 +18,10 @@ function kinds() {
 }
 // one instanced mesh per prop part: list items are { k, x, y, z, ry, rx, s: [sx, sy, sz] }
 export async function dress(group, list) {
-  const K = await kinds(), by = {}; for (const o of list) (by[o.k] ??= []).push(o);
+  (group.userData.put ??= []).push(...list); const K = await kinds(), by = {}; for (const o of list) (by[o.k] ??= []).push(o);
   for (const k in by) for (const { g, m, e } of K[k]?.parts || []) {
     const im = new THREE.InstancedMesh(g, m, by[k].length), D = new THREE.Object3D(); D.rotation.order = 'YXZ';
-    by[k].forEach((o, i) => { D.position.set(o.x, o.y, o.z); D.rotation.set(o.rx, o.ry, 0); D.scale.set(o.s[0] * e, o.s[1] * e, o.s[2] * e); D.updateMatrix(); im.setMatrixAt(i, D.matrix); });
+    by[k].forEach((o, i) => { D.position.set(o.x, o.y, o.z); D.rotation.set(o.rx, o.ry, 0); D.scale.set(o.s[0] * e, o.s[1] * e, o.s[2] * e); D.updateMatrix(); im.setMatrixAt(i, D.matrix); (o.im ??= []).push([im, i, D.matrix.clone()]); if (o.gone) im.setMatrixAt(i, D.matrix.makeScale(0, 0, 0)); });
     im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); group.add(im);
   }
 }

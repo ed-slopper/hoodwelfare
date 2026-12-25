@@ -80,7 +80,7 @@ export function farMesh(R, r, cx, day) {
 /* ---------- litter: a few small shapes, drawn many times ---------- */
 let LIT;
 const flatNormals = g => { g = g.index ? g.toNonIndexed() : g; g.computeVertexNormals(); return g; };
-function litter() {
+export function litter() {
   if (LIT) return LIT; const R = rng(21), out = {}, tint = (g, f) => { const p = g.attributes.position, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const v = f(p.getX(i), p.getY(i), p.getZ(i)); c.set(v.length ? v : [v, v, v], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.deleteAttribute('uv'); return g; };
   const sheet = (w, d, n, amp) => { const g = new THREE.PlaneGeometry(w, d, n, n); g.rotateX(-Math.PI / 2); const p = g.attributes.position, f = R() * 6; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), e = Math.max(Math.abs(x) / w, Math.abs(z) / d) * 2; p.setXYZ(i, x * (.85 + R() * .2) + (R() - .5) * w / n * .5, .004 + amp * (R() * .55 + Math.abs(Math.sin(x * 22 + f + z * 13)) * .5) * (.35 + e * .65), z * (.85 + R() * .2) + (R() - .5) * d / n * .5); } return tint(flatNormals(g), (x, y) => .62 + Math.min(.4, y / amp * .5)); };
   const ball = (r, sq) => { const g = new THREE.IcosahedronGeometry(r, 1), p = g.attributes.position, h = {}; for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map(v => v.toFixed(3)).join(), q = h[k] ??= .68 + R() * .5; p.setXYZ(i, p.getX(i) * q * 1.2, Math.max(0, p.getY(i) * q * sq + r * sq * .8), p.getZ(i) * q); } return tint(flatNormals(g), (x, y) => .5 + Math.min(.5, y / r * .5)); };
@@ -97,7 +97,7 @@ const WHITE = ['#d8d4c8', '#cfcabd', '#e0dcd2', '#b9b1a0', '#c4bba6'], KIND = [[
 export function litterMeshes(spots, E, group) { // spots: [x, z]
   const [G, mat] = litter(), by = {}, D = new THREE.Object3D(), c = new THREE.Color();
   for (const [x, z, y = 0] of spots) { let q = E() * SUM, k = 0; while ((q -= KIND[k][1]) > 0) k++; (by[k] ??= []).push([x, z, y]); }
-  for (const k in by) { const [n, , cols] = KIND[k], L = by[k], im = new THREE.InstancedMesh(G[n], mat, L.length); L.forEach(([x, z, y], i) => { const s = .9 + E() * .75; D.position.set(x, .012 + y, z); D.rotation.set(0, E() * 6.28, 0); D.scale.set(s, s, s); D.updateMatrix(); im.setMatrixAt(i, D.matrix); im.setColorAt(i, c.set(pk(E, cols)).multiplyScalar(.75 + E() * .35)); }); im.receiveShadow = true; im.computeBoundingSphere(); group.add(im); }
+  for (const k in by) { const [n, , cols] = KIND[k], L = by[k], im = new THREE.InstancedMesh(G[n], mat, L.length); L.forEach(([x, z, y], i) => { const s = .9 + E() * .75; D.position.set(x, .012 + y, z); D.rotation.set(0, E() * 6.28, 0); D.scale.set(s, s, s); D.updateMatrix(); im.setMatrixAt(i, D.matrix); im.setColorAt(i, c.set(pk(E, cols)).multiplyScalar(.75 + E() * .35)); }); im.receiveShadow = true; im.computeBoundingSphere(); im.userData.lit = n !== 'leaf'; group.add(im); }
 }
 
 /* ---------- signs and paint on walls ---------- */

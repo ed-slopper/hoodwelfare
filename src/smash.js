@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { World, materials, rand, clamp } from './world.js';
 import { phone } from './touch.js';
 import { play } from './audio.js';
+import { Trash, findTrash } from './trash.js';
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z), r1 = v => +v.toFixed(1), r2 = v => +v.toFixed(2);
 const seeded = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 // never part of a car, even when it lies inside the car's box
@@ -56,7 +57,7 @@ function placeTanks(W) {
   BM ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .46, metalness: .15 }); W.tankM = new THREE.InstancedMesh(BG ??= bottle(), BM, W.tanks.length); W.tankM.castShadow = W.tankM.receiveShadow = true; W.tankM.frustumCulled = false; W.tanks.forEach((t, i) => W.tankM.setMatrixAt(i, new THREE.Matrix4().makeRotationY(t.a).setPosition(t.x, 0, t.z))); W.group.add(W.tankM);
 }
 // once per map, while it loads
-export function readyMap(W) { if (W.breaks) return; placeTanks(W); W.breaks = survey(W); }
+export function readyMap(W) { if (W.breaks) return; placeTanks(W); W.breaks = survey(W); findTrash(W); }
 
 /* ---------- pictures ---------- */
 let HOLE; function hole() {
@@ -90,11 +91,12 @@ export class Smash {
     const m = mats(), g = this.g = new THREE.Group(); G.scene.add(g); const t = new THREE.BufferGeometry(); t.setAttribute('position', new THREE.Float32BufferAttribute([-.5, -.4, 0, .5, -.3, 0, -.1, .6, 0], 3)); t.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
     this.bits = new THREE.InstancedMesh(t, m.bit, NB); this.b = Array.from({ length: NB }, () => ({ t: 0 })); this.bi = 0; for (let i = 0; i < NB; i++) this.bits.setMatrixAt(i, Z4);
     const e = new THREE.BufferGeometry(); this.ep = new Float32Array(NE * 9); e.setAttribute('position', new THREE.BufferAttribute(this.ep, 3)); e.setAttribute('normal', new THREE.BufferAttribute(this.en = new Float32Array(NE * 9), 3)); this.edge = new THREE.Mesh(e, m.edge); this.ei = 0; this.eu = 0; e.setDrawRange(0, 0);
-    this.holes = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), m.hole, NH); this.hi = 0; for (let i = 0; i < NH; i++) this.holes.setMatrixAt(i, Z4); for (const q of [this.bits, this.edge, this.holes]) { q.frustumCulled = false; g.add(q); }
+    this.holes = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), m.hole, NH); this.hi = 0; for (let i = 0; i < NH; i++) this.holes.setMatrixAt(i, Z4); for (const q of [this.bits, this.edge, this.holes]) { q.frustumCulled = false; g.add(q); } this.tr = new Trash(this);
   }
   // drawn once while loading, so the first car does not stall the game
   spare() { const g = new THREE.BoxGeometry(.1, .1, .1); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(72).fill(.1), 3)); const m = new THREE.Mesh(g, mats().wreck); m.castShadow = m.receiveShadow = true; return [m, this.bits, this.holes]; }
   end() {
+    this.tr.end();
     for (let i = this.undo.length; i--;) { const [a, o, v] = this.undo[i]; a.array.set(v, o); } for (const a of new Set(this.undo.map(u => u[0]))) { a.clearUpdateRanges(); a.needsUpdate = true; } for (const p of this.P) if (p.col) p.col.on = true; for (const t of this.W.tanks) t.c.on = true; if (this.W.tankM) { this.W.tanks.forEach((t, i) => this.W.tankM.setMatrixAt(i, M4.makeRotationY(t.a).setPosition(t.x, 0, t.z))); this.W.tankM.instanceMatrix.needsUpdate = true; }
     for (const r of this.R) this.douse(r); for (const w of this.wr) w.m.geometry.dispose(); this.bits.dispose(); this.holes.dispose(); this.bits.geometry.dispose(); this.edge.geometry.dispose(); this.holes.geometry.dispose(); this.g.removeFromParent();
   }
@@ -103,6 +105,8 @@ export class Smash {
     const G = m.geometry, A = G.index || G.attributes.position, k = G.index ? 3 : 9; T = [...T].sort((a, b) => a - b); for (let i = 0; i < T.length;) { let j = i + 1; while (j < T.length && T[j] === T[j - 1] + 1) j++; const o = T[i] * k, n = (T[j - 1] + 1) * k - o; this.undo.push([A, o, A.array.slice(o, o + n)]); if (k === 3) A.array.fill(A.array[o], o, o + n); else for (let q = 0; q < n; q += 3) A.array.copyWithin(o + q, o, o + 3); A.addUpdateRange(o, n); i = j; } A.needsUpdate = true;
   }
 
+  // a trash can that is part of the map's own meshes
+  fold2(j) { const r = { b: [j.x - j.r, 0, j.z - j.r, j.x + j.r, j.h + .3, j.z + j.r], any: 'own' }; this.pick(r); for (const [m, T] of r.part) this.fold(m, T); }
   /* ---- glass ---- */
   shards(b, ax, dx, dy, dz, n, p) {
     const W = this.W, G = this.G, X = (b[0] + b[3]) / 2, Y = (b[1] + b[4]) / 2, Z = (b[2] + b[5]) / 2, fl = [-1, 1].map(s => { const h = W.ray(X + (ax === 0 ? s * .4 : 0), Y, Z + (ax === 2 ? s * .4 : 0), 0, -1, 0, 30); return h ? Y - h.t : 0; });
@@ -129,7 +133,7 @@ export class Smash {
   shot(a, b, by, dmg) {
     const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, L = Math.hypot(dx, dy, dz) || 1, ux = dx / L, uy = dy / L, uz = dz / L, o = [a.x, a.y, a.z], D = [dx, dy, dz], host = this.G.host;
     for (const p of this.P) { if (this.off.has(p)) continue; let lo = 0, hi = 1; for (let k = 0; k < 3 && lo <= hi; k++) { const e = k === p.ax ? .03 : 0, q = 1 / (D[k] || 1e-9), s = (p.b[k] - e - o[k]) * q, t = (p.b[k + 3] + e - o[k]) * q; lo = Math.max(lo, Math.min(s, t)); hi = Math.min(hi, Math.max(s, t)); } if (lo <= hi && (p.ax === 0 || p.ax === 2)) { const m = (lo + hi) / 2; if (!onGlass(p, p.ax === 0 ? o[2] + dz * m : o[0] + dx * m, o[1] + dy * m)) continue; } if (lo <= hi && this.crack(p, ux, uy, uz) && host) this.G.emit({ t: 'gl', x: r2(p.x), y: r2(p.y), z: r2(p.z) }); }
-    this.dent(b, ux, uz, by, dmg);
+    this.tr.shot(o, D, b, ux, uz); this.dent(b, ux, uz, by, dmg);
   }
   dent(b, ux, uz, by, dmg) {
     const host = this.G.host; for (const r of this.R) { const q = r.b; if (b.x < q[0] || b.x > q[3] || b.y > q[4] || b.z < q[2] || b.z > q[5] || b.y < .12) continue; if (!r.dead) { let w = null, bd = .16; for (const c of r.w) { if (r.gone.has(c)) continue; const d = Math.hypot(...[b.x, b.y, b.z].map((v, k) => Math.max(c.b[k] - v, v - c.b[k + 3], 0))); if (d < bd) { bd = d; w = c; } } if (w) this.rideWin(r, w, ux, uz); if (host) this.hurtRide(r, by?.bot ? dmg * .5 : dmg, by); } return; }
@@ -141,7 +145,7 @@ export class Smash {
   gl(e) { for (const p of this.P) if (Math.abs(p.x - e.x) + Math.abs(p.y - e.y) + Math.abs(p.z - e.z) < .12) return this.crack(p); }
   // something went off here
   boom(e) {
-    const { x, y, z } = e, by = this.G.ps.get(e.i) || null; for (const p of this.P) { if (this.off.has(p)) continue; const q = [x, y, z].map((v, k) => clamp(v, p.b[k], p.b[k + 3])), dx = q[0] - x, dy = q[1] - y, dz = q[2] - z, l = Math.hypot(dx, dy, dz) || .1; if (l < 7.5) this.crack(p, dx / l * 1.6, .2, dz / l * 1.6); }
+    const { x, y, z } = e, by = this.G.ps.get(e.i) || null; this.tr.boom(x, y, z); for (const p of this.P) { if (this.off.has(p)) continue; const q = [x, y, z].map((v, k) => clamp(v, p.b[k], p.b[k + 3])), dx = q[0] - x, dy = q[1] - y, dz = q[2] - z, l = Math.hypot(dx, dy, dz) || .1; if (l < 7.5) this.crack(p, dx / l * 1.6, .2, dz / l * 1.6); }
     let n = 0; this.W.wins.forEach((o, i) => { if (n < 14 && Math.hypot(o.x - x, o.y + o.h / 2 - y, o.z - z) < 7 && (x - o.x) * o.nx + (z - o.z) * o.nz > 0) { n++; this.smashWin(i, 0, 0, 0, n > 5); this.smashWin(i, 1, 0, 0, true); } });
     for (const r of this.R) { const l = Math.hypot(clamp(x, r.b[0], r.b[3]) - x, clamp(z, r.b[2], r.b[5]) - z); if (l > 7 || r.dead) continue; for (const w of r.w) if (Math.random() < .8 && l < 5) this.rideWin(r, w, 0, 0, true); if (this.G.host) this.hurtRide(r, 460 * (1 - l / 8), by); } if (this.G.host) for (const t of this.T) { const l = Math.hypot(t.x - x, t.z - z); if (!t.dead && l < 6) this.late.push([rand(.12, .35), t, by]); }
   }
@@ -157,7 +161,7 @@ export class Smash {
   douse(r) { const f = this.G.fx.hits.fires; for (const o of r.fire) { const i = f.indexOf(o); if (i >= 0) f.splice(i, 1); } r.fire = []; }
   // which triangles of the map are this car
   pick(r) {
-    if (r.part) return; r.part = []; const [x0, y0, z0, x1, y1, z1] = r.b, B = this.W.breaks; for (const m of B.meshes) { const nm = B.names.get(m.material); if (!nm || GROUND.has(nm)) continue; const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); const q = g.boundingBox; if (q.min.x > x1 || q.max.x < x0 || q.min.z > z1 || q.max.z < z0) continue;
+    if (r.part) return; r.part = []; const [x0, y0, z0, x1, y1, z1] = r.b, B = this.W.breaks; for (const m of B.meshes) { const nm = B.names.get(m.material) || r.any; if (!nm || GROUND.has(nm)) continue; const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); const q = g.boundingBox; if (q.min.x > x1 || q.max.x < x0 || q.min.z > z1 || q.max.z < z0) continue;
       const a = g.attributes.position.array, ix = g.index?.array, n = (ix ? ix.length : a.length / 3) / 3, T = [], ok = i => { const p = vert(ix, i) * 3; return a[p] > x0 && a[p] < x1 && a[p + 2] > z0 && a[p + 2] < z1 && a[p + 1] < y1 && a[p + 1] > -.05; }; for (let i = 0; i < n; i++) if (ok(i * 3) && ok(i * 3 + 1) && ok(i * 3 + 2)) T.push(i); if (T.length) r.part.push([m, T, nm]); }
   }
   wreck(i, quiet) {
@@ -167,17 +171,17 @@ export class Smash {
     const f = this.G.fx.hits.fires; for (const [u, h] of [[-.55, .55], [.1, .75], [.5, .5]]) { const L = r.b[3] - r.b[0] > r.b[5] - r.b[2], q = { x: r.x + (L ? u * (r.b[3] - r.b[0]) / 2 : 0), y: h, z: r.z + (L ? 0 : u * (r.b[5] - r.b[2]) / 2), t: 0, s: 0, k: 2.4 }; f.push(q); r.fire.push(q); } r.out = this.G.clock + (phone ? 9 : 16); return true;
   }
   on(e) {
-    const G = this.G; if (e.t === 'gl') this.gl(e); if (e.t === 'burn') this.burn(e.i); if (e.t === 'car') { const r = this.R[e.n]; if (this.wreck(e.n)) G.on({ t: 'boom', x: r1(r.x), y: .7, z: r1(r.z), i: e.i }); } if (e.t === 'tank') { const t = this.T[e.n]; if (t && !t.out) { t.out = t.dead = true; this.W.tanks[e.n].c.on = false; this.W.tankM.setMatrixAt(e.n, Z4); this.W.tankM.instanceMatrix.needsUpdate = true; G.on({ t: 'boom', x: r1(t.x), y: .5, z: r1(t.z), i: e.i }); } }
+    const G = this.G; if (e.t === 'gl') this.gl(e); if (e.t === 'tr') this.tr.burst(e.n); if (e.t === 'burn') this.burn(e.i); if (e.t === 'car') { const r = this.R[e.n]; if (this.wreck(e.n)) G.on({ t: 'boom', x: r1(r.x), y: .7, z: r1(r.z), i: e.i }); } if (e.t === 'tank') { const t = this.T[e.n]; if (t && !t.out) { t.out = t.dead = true; this.W.tanks[e.n].c.on = false; this.W.tankM.setMatrixAt(e.n, Z4); this.W.tankM.instanceMatrix.needsUpdate = true; G.on({ t: 'boom', x: r1(t.x), y: .5, z: r1(t.z), i: e.i }); } }
   }
   tick(dt) {
-    const G = this.G; if (G.host && !G.over) { this.R.forEach((r, i) => { if (r.t > 0 && !r.dead && (r.t -= dt) <= 0) { const by = r.by; G.emit({ t: 'car', n: i, i: by?.id ?? 0 }); this.hurt(r.x, .8, r.z, 8, 210, by, 'EXPLODING CAR'); } }); for (const q of [...this.late]) if ((q[0] -= dt) <= 0) { this.late.splice(this.late.indexOf(q), 1); this.hurtTank(q[1], 999, q[2]); } }
+    const G = this.G; this.tr.tick(dt); if (G.host && !G.over) { this.R.forEach((r, i) => { if (r.t > 0 && !r.dead && (r.t -= dt) <= 0) { const by = r.by; G.emit({ t: 'car', n: i, i: by?.id ?? 0 }); this.hurt(r.x, .8, r.z, 8, 210, by, 'EXPLODING CAR'); } }); for (const q of [...this.late]) if ((q[0] -= dt) <= 0) { this.late.splice(this.late.indexOf(q), 1); this.hurtTank(q[1], 999, q[2]); } }
     for (const r of this.R) if (r.out && G.clock > r.out) { r.out = 0; this.douse(r); }
     for (const w of this.wr) if (w.t < 1.5) { w.t += dt; const T = .74, t = w.t, y = t < T ? 5.2 * t - 7.03 * t * t : t < T + .26 ? 1.5 * (t - T) - 5.77 * (t - T) ** 2 : 0, a = t < T ? Math.sin(t / T * Math.PI) * .2 * w.s : 0; w.m.position.y = Math.max(0, y); w.m.rotation.set(w.long ? a : a * .4, a * .15, w.long ? a * .4 : a); }
     let any = false; for (let i = 0; i < NB; i++) { const o = this.b[i]; if (!(o.t > 0)) continue; any = true; o.t -= dt; if (o.y > o.f) { o.vy -= 9.8 * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; o.a += o.w * dt; o.b += o.w * .7 * dt; if (o.y <= o.f) { o.y = o.f; if (o.vy < -2.4 && Math.random() < .5) { o.y += .002; o.vy *= -.18; o.vx *= .5; o.vz *= .5; } else { o.a = Math.PI / 2; } } } const s = o.t <= 0 ? 0 : o.s * Math.min(1, o.t * 1.5); Q.setFromEuler(E3.set(o.a, o.y > o.f ? o.b : 0, o.b)); this.bits.setMatrixAt(i, M4.compose(P3.set(o.x, o.y, o.z), Q, S3.set(s, s, s))); } this.bits.visible = any; if (any) this.bits.instanceMatrix.needsUpdate = true;
   }
   // for somebody who joins later
-  state() { return { g: [...this.off].slice(0, 600).map(p => [r2(p.x), r2(p.y), r2(p.z)]), w: [...this.sash].slice(-NH), r: this.R.flatMap((r, i) => r.dead ? [i] : []), t: this.T.flatMap((t, i) => t.dead ? [i] : []) }; }
-  load(s) { if (!s) return; for (const [x, y, z] of s.g || []) { const p = this.P.find(p => Math.abs(p.x - x) + Math.abs(p.y - y) + Math.abs(p.z - z) < .12); if (p) this.crack(p, 0, 0, 0, true); } for (const k of s.w || []) this.smashWin(k >> 1, k & 1, 0, 0, true); for (const i of s.r || []) this.wreck(i, true); for (const i of s.t || []) if (this.T[i]) { this.T[i].out = this.T[i].dead = true; this.W.tanks[i].c.on = false; this.W.tankM.setMatrixAt(i, Z4); this.W.tankM.instanceMatrix.needsUpdate = true; } }
+  state() { return { g: [...this.off].slice(0, 600).map(p => [r2(p.x), r2(p.y), r2(p.z)]), w: [...this.sash].slice(-NH), r: this.R.flatMap((r, i) => r.dead ? [i] : []), t: this.T.flatMap((t, i) => t.dead ? [i] : []), j: [...this.tr.off] }; }
+  load(s) { if (!s) return; for (const n of s.j || []) this.tr.burst(n, 0, 0, true); for (const [x, y, z] of s.g || []) { const p = this.P.find(p => Math.abs(p.x - x) + Math.abs(p.y - y) + Math.abs(p.z - z) < .12); if (p) this.crack(p, 0, 0, 0, true); } for (const k of s.w || []) this.smashWin(k >> 1, k & 1, 0, 0, true); for (const i of s.r || []) this.wreck(i, true); for (const i of s.t || []) if (this.T[i]) { this.T[i].out = this.T[i].dead = true; this.W.tanks[i].c.on = false; this.W.tankM.setMatrixAt(i, Z4); this.W.tankM.instanceMatrix.needsUpdate = true; } }
   // a car about to go up, or a bottle in a fight: bots get away from it
   danger(x, z) { for (const r of this.R) if (r.t > 0 && !r.dead && Math.hypot(r.x - x, r.z - z) < 8.5) return r; return null; }
 }

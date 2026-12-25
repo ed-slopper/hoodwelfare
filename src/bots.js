@@ -129,7 +129,7 @@ function flagGo(G, p, a, me, B) {
 }
 // a place that sees x, z, between r0 and r1 metres from it
 function ringAt(G, p, a, me, B, x, z, r0, r1) { const N = B.N, W = G.world; for (let k = 0; k < 9; k++) { const t = rand(6.28), d = rand(r0, r1), X = x + Math.cos(t) * d, Z = z + Math.sin(t) * d; if (N.ok(X, Z) && !inYard(B, G, p, X, Z) && W.clear(X, 1.5, Z, x, 1.1, z)) { a.arrive = 'hold'; return route(G, p, a, me, B, X, Z); } } return false; }
-// Search & Destroy: the one with the bomb goes to the place they picked, the rest go with them or look for it. The others split over both places
+// Search & Destroy: the one with the pack goes to the place they picked, the rest go with them or look for it. The others split over both places
 function bombGo(G, p, a, me, B) {
   const m = G.md; if (!m || m.st === 'end' || !m.S.length) return false; const att = p.team === m.atk, L = G.side(p.team, true).filter(q => q.bot), near = (x, z, n) => L.filter(q => hyp(q.x - x, q.z - z) < hyp(p.x - x, p.z - z)).length < n, at = (x, z, j) => { a.arrive = 'hold'; return route(G, p, a, me, B, x + rand(-j, j), z + rand(-j, j)); }; a.lane = -1; const born = a.born; a.born = 0;
   if (m.st === 'plant') return att ? ringAt(G, p, a, me, B, m.bx, m.bz, 3, 13) : near(m.bx, m.bz, 2) || G.time < 22 ? at(m.bx, m.bz, .5) : ringAt(G, p, a, me, B, m.bx, m.bz, 2, 9);
@@ -256,7 +256,7 @@ export function think(G, p, dt) {
   if (!T && !a.nd && p.nades > 0 && a.mode === 'wait' && m && !m.q.kind && !hi && !(m.y > 1) && c - m.t < 2.5 && c > (p.nt || 0) && c > (a.nn || 0)) { a.nn = c + .7; if (c - (G.ffa ? -9 : B.nade[p.team] || -9) > 5 && chance(me.nade * .4) && !(p.rl > 0)) lob(G, p, a, B, m.x + clamp(m.vx, -2.2, 2.2) * .6, m.z + clamp(m.vz, -2.2, 2.2) * .6); }
   else if (!T && !a.nd && p.nades > 0 && !hi && G.point && a.zone && a.mode === 'go' && c > (a.nn || 0) && c - (B.nade[p.team] || -9) > 6) { a.nn = c + 1.5; const k = B.news(p, 19, 3); if (k && held(G, a) === (p.team ^ 1) && hyp(k.x - a.zone.x, k.z - a.zone.z) < a.zone.r + 1 && chance(me.nade * .5)) lob(G, p, a, B, k.x, k.z); else if (held(G, a) === (p.team ^ 1) && chance(me.nade * .5)) lob(G, p, a, B, a.zone.x + rand(-2.5, 2.5), a.zone.z + rand(-2.5, 2.5)); }
 
-  // hands on the bomb: stand still, unless somebody is shooting and it is not nearly done
+  // hands on the pack: stand still, unless somebody is shooting and it is not nearly done
   p.using = false; if (G.snd) { const q = G.mayAct(p); if (q && (!T && c - (a.hit || -9) > .8 || G.acting(p) && G.md.act.t > q.T * .6)) { p.using = true; wx = wz = 0; o.sprint = o.jump = false; o.crouch = true; } }
 
   if (a.esc) { to(a.esc[0], a.esc[1]); o.crouch = false; }

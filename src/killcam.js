@@ -3,6 +3,7 @@
 // The match itself never stops while one plays. When it is over everybody gets the winning side's last kill.
 import { palm } from './game.js';
 import { SHANK } from './kit.js';
+import { dress } from './bandana.js';
 import * as THREE from 'three';
 import { Character } from './models.js';
 import { Spring } from './feel.js';
@@ -40,7 +41,7 @@ class Show {
     this.t = Math.max(this.f[0].t, s.t - (last ? BEFORE.last : BEFORE[this.kind])); this.end = s.t + AFTER; this.at = 0; this.n = 0; while (this.ev[this.n] && this.ev[this.n].t < this.t) this.n++;
     const A = G.ps.get(s.a), first = this.sample(this.t); this.g = new Map(); this.K.scene.updateMatrixWorld?.();
     const c0 = first.p.get(s.a), near = [...first.p].filter(([id, q]) => id !== s.a && G.ps.has(id) && (id === s.b || c0 && Math.hypot(q[0] - c0[0], q[2] - c0[2]) < NEAR)).sort((x, y) => (y[0] === s.b) - (x[0] === s.b)).slice(0, phone ? 5 : 9);
-    if (this.kind !== 'gun') near.push([s.a]); for (const [id] of near) { const p = G.ps.get(id), c = new Character(p.ch.o); c.root.visible = false; G.scene.add(c.root); this.g.set(id, { c, p, gk: -1 }); }
+    if (this.kind !== 'gun') near.push([s.a]); for (const [id] of near) { const p = G.ps.get(id), c = new Character(p.ch.o); c.root.visible = false; if (G.dom) dress(c, p.team === G.locals[i]?.team ? 0 : 1); G.scene.add(c.root); this.g.set(id, { c, p, gk: -1 }); }
     // a stand-in for the killer, driven by the recording, so the normal first-person view can draw them
     if (A) { const P = this.P = { perks: A.perks, ch: { o: A.ch.o }, pk: { x: new Spring(18), y: new Spring(18) }, id: A.id, name: A.name, team: A.team, guns: [0, 0], slot: 0, ammo: [[1, 1], [1, 1]], am: { ...A.am }, perks: A.perks, picks: A.picks, fin: A.fin, cl: A.cl, eff: { pills: 0, garn: 0, rev: 0, first: 0 }, shots: 0, cq: -1, hp: 100, alive: true, kick: 0, bloom: 0 }; this.pose(this.t); this.v = new K.View(P, i, K.n, G); this.wasGun = P.guns[0]; }
     this.cam = new THREE.PerspectiveCamera(66, 1, .03, 500); this.cam.layers.enable(1 + i); if (this.kind === 'nade') { const f = this.nade = new THREE.Mesh(new THREE.SphereGeometry(.05, 16, 12), new THREE.MeshStandardMaterial({ color: '#3b4030', roughness: .55, metalness: .4 })); f.visible = false; f.castShadow = true; G.scene.add(f); }
