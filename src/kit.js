@@ -27,7 +27,7 @@ export const ATT = [
   { id: 'bipod', sl: 'Under', n: 'Bipod', d: 'Hardly kicks when you lie down, less when you crouch.' },
   { id: 'small', sl: 'Magazine', n: 'Small Mag', d: 'Half the bullets. Faster reload, faster aim.' },
   { id: 'stock', sl: 'Stock', n: 'Full Stock', d: 'Kicks a lot less. Slower to aim and move.' },
-  { id: 'shank', sl: 'Under', n: 'Taped Shank', d: 'A kitchen knife under the barrel. One stab does it.' },
+  { id: 'shank', sl: 'Under', n: 'Taped Shank', d: 'A kitchen knife under the barrel. One stab does it, and faster than pulling yours out.' },
   { id: 'forty', sl: 'Under', n: 'Forty Grip', d: 'Hold it by the neck. A third less climb, a bit heavy.' },
   { id: 'pgrip', sl: 'Under', n: 'Printed Grip', d: '3D printed. Gun up faster, wanders less.' },
   { id: 'soda', sl: 'Muzzle', n: 'Pop Bottle', d: 'Quiet and light. Firing does not show you on the map. Costs a lot of range.' },
@@ -41,7 +41,7 @@ export const MOST = 4, SLOT = ['Optic', 'Muzzle', 'Barrel', 'Under', 'Magazine',
 export const PERKS = [
   { id: 'run', t: 1, n: 'Running Late', d: 'Faster on your feet, gun up sooner after a run.' }, { id: 'hands', t: 1, n: 'Quick Hands', d: 'Reload and swap 30% faster.' }, { id: 'deep', t: 1, n: 'Deep Pockets', d: 'Half again as much spare ammo and one more lethal.' },
   { id: 'ghost', t: 2, n: 'No Fixed Address', d: 'Snitches and Child Support cannot find you.' }, { id: 'hollow', t: 2, n: 'Hollow Points', d: '8% more damage.' }, { id: 'hustle', t: 2, n: 'Side Hustle', d: 'Killstreaks cost one less kill.' },
-  { id: 'steady', t: 3, n: 'Steady Hands', d: 'A quarter tighter from the hip.' }, { id: 'quiet', t: 3, n: 'House Slippers', d: 'Your footsteps barely make a sound.' }, { id: 'reach', t: 3, n: 'Pimp Slap', d: 'Your knife stays home. A longer rush and an open hand that puts anybody down in one.' },
+  { id: 'steady', t: 3, n: 'Steady Hands', d: 'A quarter tighter from the hip.' }, { id: 'quiet', t: 3, n: 'House Slippers', d: 'Your footsteps barely make a sound.' }, { id: 'reach', t: 3, n: 'Pimp Slap', d: 'Rush people from almost twice as far and put them down with one open hand. With a knife on your gun, that goes in instead.' },
   // saved classes and other players keep perks by their place in the list: new ones only ever go at the end
   { id: 'scav', t: 1, n: 'Pocket Check', d: 'Walk over anybody who got dropped and take their ammo.' }, { id: 'slick', t: 1, n: 'Fresh Kicks', d: 'Slide further and more often. Landing never slows you down.' },
   { id: 'aid', t: 2, n: 'Medicaid', d: 'You start healing in half the time, and heal faster.' }, { id: 'coat', t: 2, n: 'Bubble Coat', d: 'Explosions do about half the damage.' },
