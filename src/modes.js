@@ -122,6 +122,6 @@ function bomb(scene) {
 }
 // the iced chain (src/chain.js), turning over the place they fell. The ring on the ground is blue or red and says whose it was
 export function tagBody(o, foe) {
-  const { G, M: T, ring } = chainKit(), c = new THREE.Group(), in_ = new THREE.Group(), col = foe ? '#ff5a4c' : '#5cb2ff'; for (const n in G) { const e = new THREE.Mesh(G[n], T[n]); e.castShadow = n === 'gold'; in_.add(e); } in_.scale.setScalar(1.35); c.add(in_);
+  const { G, M, OURS, ring } = chainKit(), T = foe ? M : OURS, c = new THREE.Group(), in_ = new THREE.Group(), col = foe ? '#ff5a4c' : '#5cb2ff'; for (const n in G) { const e = new THREE.Mesh(G[n], T[n]); e.castShadow = n === 'gold'; in_.add(e); } in_.scale.setScalar(1.35); c.add(in_);
   const k = new THREE.Mesh(ring, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .75, depthWrite: false, side: 2 })); k.rotation.x = -Math.PI / 2; k.position.y = .035; c.add(k); c.root = c; let t = o.id; c.tick = (q, dt) => { t += dt; in_.position.y = .72 + Math.sin(t * 2.4) * .06; in_.rotation.y = t * 1.8; }; c.dispose = () => k.material.dispose(); return c;
 }
