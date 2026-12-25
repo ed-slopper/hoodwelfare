@@ -37,8 +37,10 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Closer aim', 'Aiming brings every gun in close and tightens the view, so the sights are easier to read.'],
+  ['Range kill counter', 'Targets in the shooting range take real damage, and a red plate counts how many would have died. The button sets it back to 0.'],
   ['Pistol sights', 'Aim a pistol and the front and rear sights line up on the target, still tipped over on its side.'],
-  ['Shooting range', 'In the multiplayer menu. Paper at 10, 100 and 1000 meters, an orange dot for every hit, a red button for fresh paper, and every gun and part to try without leaving.'],
+  ['Shooting range', 'In the multiplayer menu. Paper at 10, 100 and 1000 meters, an orange dot for every hit, a red plate that counts how many would have died, a red button for fresh paper, and every gun and part to try without leaving.'],
   ['Flipper Zero', 'This replaces Scam Method. 15 kills and you jam the other team: their HUD glitches out and drops, no sights or killstreaks for 30 seconds.'],
   ['Crawling', 'People on the ground crawl on their elbows and push with their knees now.'],
   ['Controller', 'On a computer a controller now plays the whole game for player one, not just the menu. Use it or the keyboard and mouse at any time.'],

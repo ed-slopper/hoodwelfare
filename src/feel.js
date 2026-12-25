@@ -11,6 +11,8 @@ export class Spring {
 /* up/down: seconds to raise and lower the sights. out: seconds from a sprint to ready. draw: swap time.
    cam: camera kick per shot (settles by itself). climb: the part that stays and has to be pulled down. side: sideways share. w: how fast the camera settles.
    push/tip/roll: how far the gun itself jumps. fov: screen punch in degrees. */
+// how much the view closes in when aiming, on top of the gun's own zoom. Not for a sniper scope
+export const zoomOf = g => g.zoom * (g.scope ? 1 : 1.22);
 export const FEEL = {
   switchy: { up: .15, down: .12, out: .09, draw: .2, cam: .0065, climb: .0034, side: .8, w: 21, push: .022, tip: .05, roll: .07, fov: .25 },
   babyblue: { up: .15, down: .12, out: .09, draw: .2, cam: .0135, climb: .0026, side: .35, w: 19, push: .034, tip: .13, roll: .05, fov: .45 },

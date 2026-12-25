@@ -25,7 +25,7 @@ The Courts, Payday Plaza, Suburbs, The Hood, The Corner Stoe, The Parking Lot, D
 
 ## Shooting range
 
-In the multiplayer menu. Paper targets at 10, 100 and 1000 meters show an orange dot for every hit. The red button at the firing line puts up fresh paper, and the pause menu lets you change any gun or part without leaving.
+In the multiplayer menu. Paper targets at 10, 100 and 1000 meters show an orange dot for every hit, and a red plate on each one counts how many players those hits would have killed. The red button at the firing line puts up fresh paper, and the pause menu lets you change any gun or part without leaving.
 
 ## Killstreaks (pick 3)
 
