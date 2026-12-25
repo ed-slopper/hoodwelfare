@@ -105,7 +105,7 @@ export function music(play = true, mood = 0) {
 // the songs behind the menus: '' for none, 'menu', or 'zm' for the zombies screens. Call it as often as you like, it only acts on a change
 let tune = null, want = '';
 export function title(k) {
-  if (!ctx || ctx.state !== 'running' && k) return; if (document.hidden) k = ''; if (k === want) return; want = k;
+  if (!ctx || ctx.state !== 'running' && k) return; if (document.hidden) k = ''; if (k && on) music(false); /* never the match beat under a title song */ if (k === want) return; want = k;
   if (!tune) { const v = ctx.createGain(); v.gain.value = vol.music * 1.1; v.connect(top); tune = { v, s: {} }; } const T = tune.s;
   if (k && !T[k]) { const e = new Audio(new URL('../assets/music-' + k + '.mp3', import.meta.url).href), f = ctx.createGain(); e.loop = true; e.preload = 'auto'; f.gain.value = 0; ctx.createMediaElementSource(e).connect(f); f.connect(tune.v); T[k] = { e, f }; }
   for (const n in T) { const { e, f } = T[n], on = n === k; clearTimeout(T[n].off); f.gain.cancelScheduledValues(0); f.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, on ? .5 : .28); if (on) e.play().catch(() => { want = null; }); else T[n].off = setTimeout(() => { e.pause(); if (!k) e.currentTime = 0; }, 1500); }
