@@ -119,7 +119,7 @@ function bomb(scene) {
   g.add(solid(new THREE.BoxGeometry(.13, .035, .085), M('#111315'), 0, .34)); for (const [i, c] of [[0, '#b3241c'], [1, '#d9b02a'], [2, '#2456a8']]) { const w = new THREE.CatmullRomCurve3([[-.05 + i * .04, .355, .03], [-.09 + i * .08, .41, .07], [-.14 + i * .12, .35, .1], [-.15 + i * .13, .29, .09]].map(q => new THREE.Vector3(...q))); g.add(solid(new THREE.TubeGeometry(w, 14, .005, 6), M(c))); }
   const lamp = new THREE.Mesh(new THREE.PlaneGeometry(.1, .05), new THREE.MeshBasicMaterial({ color: '#ff2416' })); lamp.rotation.x = -Math.PI / 2; lamp.position.y = .3585; g.add(lamp); scene?.add(g); return { g, lamp, free: free(g) };
 }
-// a gold rope of flat links with a big iced crown medallion, turning over the place they fell. Blue or red behind the crown says whose it was
+// a gold rope of flat links with a big iced crown medallion, turning over the place they fell. The ring on the ground is blue or red and says whose it was
 let tagG; const chainG = () => tagG ??= (() => {
   const R = .135, disc = (r, d, y = 0) => new THREE.CylinderGeometry(r, r, d, 48).rotateX(Math.PI / 2).translate(0, y, 0), ex = (P, d) => { const s = new THREE.Shape(P.map(p => new THREE.Vector2(...p))); return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: .0035, bevelThickness: .0035, bevelSegments: 2 }).translate(0, 0, -d / 2); };
   // crown: five points over a band, the same from both sides
@@ -132,7 +132,7 @@ let tagG; const chainG = () => tagG ??= (() => {
   for (const g of [...G.gold, G.face, G.link, G.ice, G.r]) g.userData.keep = 1; return G;
 })();
 export function tagBody(o, foe) {
-  const G = chainG(), c = new THREE.Group(), in_ = new THREE.Group(), col = foe ? '#ff5a4c' : '#5cb2ff', m = M('#ffbe3c', { metalness: .92, roughness: .24, emissive: '#b06a08', emissiveIntensity: .42 }), f = M(foe ? '#c0170d' : '#0d55c8', { metalness: .35, roughness: .25, emissive: col, emissiveIntensity: .5 }), ice = M('#ffffff', { metalness: .1, roughness: .05, emissive: '#dff1ff', emissiveIntensity: .85, flatShading: true }), Q = new THREE.Matrix4();
+  const G = chainG(), c = new THREE.Group(), in_ = new THREE.Group(), col = foe ? '#ff5a4c' : '#5cb2ff', m = M('#ffb52e', { metalness: 1, roughness: .2, emissive: '#a05c04', emissiveIntensity: .4 }), f = M('#e09a22', { metalness: .9, roughness: .45, emissive: '#8a5206', emissiveIntensity: .5 }), ice = M('#ffffff', { metalness: .1, roughness: .05, emissive: '#dff1ff', emissiveIntensity: .85, flatShading: true }), Q = new THREE.Matrix4();
   for (const g of G.gold) in_.add(solid(g, m, 0, 0, 0)); in_.add(solid(G.face, f, 0, 0, 0)); const B = new THREE.InstancedMesh(G.link, m, G.at.length); G.at.forEach((q, i) => B.setMatrixAt(i, q)); const D = new THREE.InstancedMesh(G.ice, ice, G.ices.length); G.ices.forEach((q, i) => D.setMatrixAt(i, Q.makeTranslation(...q))); in_.add(B, D); in_.scale.setScalar(1.5); c.add(in_);
   const k = new THREE.Mesh(G.r, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .75, depthWrite: false, side: 2 })); k.rotation.x = -Math.PI / 2; k.position.y = .035; c.add(k); c.root = c; let t = o.id; c.tick = (q, dt) => { t += dt; in_.position.y = .8 + Math.sin(t * 2.4) * .06; in_.rotation.y = t * 1.8; }; c.dispose = () => { m.dispose(); f.dispose(); ice.dispose(); k.material.dispose(); B.dispose(); D.dispose(); }; return c;
 }
