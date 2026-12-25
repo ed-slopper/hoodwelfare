@@ -93,7 +93,8 @@ const inYard = (B, G, p, x, z) => !G.ffa && (p.team ? -1 : 1) * B.N.along(x, z) 
 function next(G, p, a, me, B) {
   const N = B.N, W = G.world, c = G.clock, gun = kindOf(p), side = p.team ? -1 : 1; a.mode = 'go'; a.arrive = '';
   if (p.slip) { let b = null, bd = 1e9; for (const q of G.ps.values()) if (q.alive && G.enemy(p, q)) { const d = hyp(q.x - p.x, q.z - p.z) * rand(.7, 1.4); if (d < bd) { bd = d; b = q; } } if (b) { route(G, p, a, me, B, b.x + rand(-5, 5), b.z + rand(-5, 5)); a.gt = rand(2, 4); return; } }
-  for (const o of G.props.values()) if (o.kind === 'crate' && G.mayOpen(p, o)) { const d = hyp(o.x - p.x, o.z - p.z), own = o.by === p.id; if (d > (own ? 45 : 32) || !own && p.hp > 65 && (o.id * 7 + p.id * 3) % 5 > 2) continue; if (d < 1.4 && !aloft(p)) { views(G, p, a, B); a.mode = 'hold'; a.hc = !own; a.mt = o.y > .1 ? 1.2 : 2.7; return; } if (route(G, p, a, me, B, o.x, o.z)) return; }
+  if (G.snd && a.pj && jobGo(G, p, a, me, B)) return;
+  for (const o of G.props.values()) if (o.kind === 'crate' && G.mayOpen(p, o)) { const d = hyp(o.x - p.x, o.z - p.z), own = o.by === p.id; if (d > (own ? 45 : 32) || !own && p.hp > 65 && (o.id * 7 + p.id * 3) % 5 > 2) continue; if (d < 1.4 && !aloft(p)) { views(G, p, a, B); a.mode = 'hold'; a.hc = !own; a.mt = o.y > .1 ? 1.2 : own ? 1.5 : 4.1; return; } if (route(G, p, a, me, B, o.x, o.z)) return; }
   if (G.kc) { let b = null, bd = 24; for (const o of G.props.values()) if (o.kind === 'tag' && Math.abs(o.y - p.y) < 2) { const d = hyp(o.x - p.x, o.z - p.z); if (d < bd && ((o.id * 7 + p.id * 3) % 4 < 3 || d < 9)) { bd = d; b = o; } } if (b && route(G, p, a, me, B, b.x, b.z)) { a.born = 0; return; } }
   if (!p.hm && (G.dom ? flagGo(G, p, a, me, B) : G.snd ? bombGo(G, p, a, me, B) : G.point && turf(G, p, a, me, B))) return;
   // called in for a minute: straight to where the others are
@@ -130,6 +131,12 @@ function flagGo(G, p, a, me, B) {
 // a place that sees x, z, between r0 and r1 metres from it
 function ringAt(G, p, a, me, B, x, z, r0, r1) { const N = B.N, W = G.world; for (let k = 0; k < 9; k++) { const t = rand(6.28), d = rand(r0, r1), X = x + Math.cos(t) * d, Z = z + Math.sin(t) * d; if (N.ok(X, Z) && !inYard(B, G, p, X, Z) && W.clear(X, 1.5, Z, x, 1.1, z)) { a.arrive = 'hold'; return route(G, p, a, me, B, X, Z); } } return false; }
 // Search & Destroy: the one with the pack goes to the place they picked, the rest go with them or look for it. The others split over both places
+// what the pack asks of this bot right now: carry it, run and get it, or go and take it back. Only the closest one runs
+function packJob(G, p) {
+  const m = G.md; if (!m || p.hm || !p.alive || m.st !== 'live' && m.st !== 'plant') return ''; if (m.car) return m.car === p.id ? 'carry' : ''; const att = p.team === m.atk; if (att !== (m.st === 'live') || att && G.packWait()) return '';
+  const far = q => hyp(q.x - m.bx, q.z - m.bz) + Math.abs(q.y - m.by) * 2, d = far(p); return G.side(p.team, true).some(q => q.bot && q !== p && (far(q) < d - .01 || far(q) < d + .01 && q.id < p.id)) ? '' : `${m.st}${m.bx},${m.bz}`;
+}
+const jobGo = (G, p, a, me, B) => { const m = G.md, s = m.S[m.plan]; a.lane = -1; a.born = 0; a.arrive = 'hold'; return a.pj === 'carry' ? route(G, p, a, me, B, s[0] + rand(-.7, .7), s[1] + rand(-.7, .7)) : route(G, p, a, me, B, m.bx, m.bz, { node: nodeAt(B, m.bx, m.by, m.bz) }) || route(G, p, a, me, B, m.bx, m.bz); };
 function bombGo(G, p, a, me, B) {
   const m = G.md; if (!m || m.st === 'end' || !m.S.length) return false; const att = p.team === m.atk, L = G.side(p.team, true).filter(q => q.bot), near = (x, z, n) => L.filter(q => hyp(q.x - x, q.z - z) < hyp(p.x - x, p.z - z)).length < n, at = (x, z, j) => { a.arrive = 'hold'; return route(G, p, a, me, B, x + rand(-j, j), z + rand(-j, j)); }; a.lane = -1; const born = a.born; a.born = 0;
   if (m.st === 'plant') return att ? ringAt(G, p, a, me, B, m.bx, m.bz, 3, 13) : near(m.bx, m.bz, 2) || G.time < 22 ? at(m.bx, m.bz, .5) : ringAt(G, p, a, me, B, m.bx, m.bz, 2, 9);
@@ -187,6 +194,9 @@ export function think(G, p, dt) {
 
   // the corner is not ours: getting onto it matters more than winning the gunfight on the way
   const storm = G.point && a.cap && !!a.zone && held(G, a) !== p.team;
+
+  // the pack is loose, or in this bot's hands: whatever it was up to can wait, a gunfight cannot
+  if (G.snd && (a.jt = (a.jt || 0) - dt) <= 0) { a.jt = .25; const j = packJob(G, p); if (j !== a.pj && !T && !flight() && B.budget > 0) { a.pj = j; if (j) { a.mode = 'go'; a.path = []; a.f1 = a.f2 = null; a.pause = 0; a.top = 0; next(G, p, a, me, B); } } else if (!j) a.pj = ''; }
 
   /* legs */
   if (p.slip && T) { left = to(T.x, T.z); if (hi || T.y > .8 || !N.walk(p.x, p.z, T.x, T.z)) { if (idle()) { route(G, p, a, me, B, T.x, T.z, { node: nodeAt(B, T.x, T.y, T.z) }); a.gt = 1.4; } left = follow() + 3; } o.sprint = td > 3.4; if (td > 5) { if (a.st <= 0) { a.st = rand(.3, .7); a.str = pick([-1, 1]); } const s = a.str * .45, x = wx; wx = x - wz * s; wz = wz + x * s; } }

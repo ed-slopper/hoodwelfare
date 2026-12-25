@@ -37,6 +37,7 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Bots and the pack', 'In Search & Destroy the closest bot now goes straight for a loose pack and carries it to a drop off. You get the first 3 seconds to take it yourself.'],
   ['Round countdown', 'Search & Destroy rounds start with a 5 second countdown. You can look around and swap guns, but nobody moves or shoots until it ends.'],
   ['Watching teammates', 'Out of a Search & Destroy round? Click to watch the next teammate, right click for the one before.'],
   ['Drone packages', 'They could not be opened in Search & Destroy at all. Now they can, and stealing one from the other side takes longer.'],

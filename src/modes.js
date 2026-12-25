@@ -8,7 +8,7 @@ import { chainKit } from './chain.js';
 import { pack } from './pack.js';
 import { cloth, dress } from './bandana.js';
 
-const { sin, cos, abs, min } = Math, hyp = Math.hypot, r1 = v => +v.toFixed(1), FLAG = 3.6, SITE = 2.6, PLANT = 4, DEFUSE = 5, FUSE = 45, HEAD = 6, ROUND = 120, REST = { dead: 8.4, taken: 8.4, sold: 6.2, time: 2.5 }, SWITCH = 3, PRE = 5; // PRE: the countdown before a round, everybody stands still
+const { sin, cos, abs, min } = Math, hyp = Math.hypot, r1 = v => +v.toFixed(1), FLAG = 3.6, SITE = 2.6, PLANT = 4, DEFUSE = 5, FUSE = 45, HEAD = 3, ROUND = 120, REST = { dead: 8.4, taken: 8.4, sold: 6.2, time: 2.5 }, SWITCH = 3, PRE = 5; // PRE: the countdown before a round, everybody stands still
 // metres and seconds. HEAD: how long bots leave the pack to the people on their side
 export const ABC = ['A', 'B', 'C'];
 export const EMP = 30; // seconds the other side is without electronics
@@ -49,6 +49,8 @@ export const Modes = {
   },
   // the pack goes down here, on whatever is under it
   lay(x, y, z) { const m = this.md, f = this.world.ray(x, y + .6, z, 0, -1, 0, 40); m.bx = x; m.bz = z; m.by = f ? Math.max(0, y + .6 - f.t) : 0; if (m.by > 1.2 && !this.side(m.atk, true).some(p => !p.bot)) m.by = 0; /* bots only look for it downstairs */ },
+  // people get the first few seconds to take it themselves
+  packWait() { return this.time > ROUND - HEAD && this.side(this.md.atk, true).some(p => !p.bot); },
   side(t, live) { return [...this.ps.values()].filter(p => p.team === t && !p.hm && (!live || p.alive)); },
   // may p drop the pack off or take it back here and now
   mayAct(p) { const m = this.md; if (!this.snd || !m || !p.alive || m.st === 'end' || p.y > 1.6) return null; if (m.st === 'live') { if (m.car !== p.id) return null; const s = m.S.findIndex(q => hyp(q[0] - p.x, q[1] - p.z) < SITE); return s < 0 ? null : { k: 'plant', s, T: PLANT }; } return p.team !== m.atk && !p.hm && hyp(m.bx - p.x, m.bz - p.z) < 1.9 ? { k: 'defuse', T: DEFUSE } : null; },
@@ -58,7 +60,7 @@ export const Modes = {
     for (const p of this.ps.values()) if (!p.alive && !p.hm && p.rn !== m.rn && (m.st === 'live' || m.st === 'pre') && this.time > ROUND - 12) { p.rn = m.rn; this.spawn(p); m.has[p.team]++; }
     if (m.st === 'pre') return;
     // the pack: with somebody, on the ground, or waiting for the pickup
-    if (m.st === 'live') { const c = this.ps.get(m.car); if (m.car && !c?.alive) { m.car = 0; if (c) this.lay(c.x, c.y, c.z); else this.lay(m.bx, m.by, m.bz); this.emit({ t: 'bomb', k: 'drop' }); } else if (c) { m.bx = c.x; m.by = c.y; m.bz = c.z; } const wait = this.time > ROUND - HEAD && this.side(m.atk, true).some(p => !p.bot); if (!m.car) for (const p of this.ps.values()) if (p.alive && !p.hm && !(p.bot && wait) && p.team === m.atk && hyp(p.x - m.bx, p.z - m.bz) < 1.4 && abs(p.y - m.by) < 1.7) { m.car = p.id; this.emit({ t: 'bomb', k: 'get', i: p.id }); break; } }
+    if (m.st === 'live') { const c = this.ps.get(m.car); if (m.car && !c?.alive) { m.car = 0; if (c) this.lay(c.x, c.y, c.z); else this.lay(m.bx, m.by, m.bz); this.emit({ t: 'bomb', k: 'drop' }); } else if (c) { m.bx = c.x; m.by = c.y; m.bz = c.z; } const wait = this.packWait(); if (!m.car) for (const p of this.ps.values()) if (p.alive && !p.hm && !(p.bot && wait) && p.team === m.atk && hyp(p.x - m.bx, p.z - m.bz) < 1.4 && abs(p.y - m.by) < 1.7) { m.car = p.id; this.emit({ t: 'bomb', k: 'get', i: p.id }); break; } }
     const A = m.act, a = A && this.ps.get(A.i), can = a && a.using && this.mayAct(a); if (A && (!can || can.k !== A.k || hyp(a.x - A.x, a.z - A.z) > .9)) m.act = null; else if (A) { A.t += dt; if (A.t >= A.T) { m.act = null; a.score += 200; if (A.k === 'plant') { m.st = 'plant'; m.site = can.s; m.car = 0; this.lay(a.x - sin(a.yaw) * .5, a.y, a.z - cos(a.yaw) * .5); this.time = FUSE; this.emit({ t: 'bomb', k: 'plant', i: a.id }); } else return this.sndWin(m.atk ^ 1, 'taken', a); } }
     else for (const p of this.ps.values()) if (p.using && p.alive) { const c = this.mayAct(p); if (c) { m.act = { i: p.id, k: c.k, t: 0, T: c.T, x: p.x, z: p.z }; break; } }
     const L = [0, 1].map(t => this.side(t, true).length), D = m.atk ^ 1; if (m.st === 'plant' && this.time <= 0) return this.sndWin(m.atk, 'sold');
