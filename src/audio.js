@@ -98,20 +98,22 @@ let gi = 0; function gang(t, g = 1) { const n = 'gang' + gi++ % 2; if (!BUF[n]) 
 
 /* ---- generated beat: sliding 808s, skippy hats, minor-key bells. New pattern every match. ---- */
 let timer, step, next, pat;
-// which music may play at all. Everything is off until the places for it are picked: title = the songs behind the menus, match = the beat in a match, secret = the hidden song in zombies
-const MUSIC = { title: false, match: false, secret: false };
+// which music may play at all. Only the title songs for now: title = the songs behind the menus, match = the beat in a match, secret = the hidden song in zombies
+const MUSIC = { title: true, match: false, secret: false };
 export function music(play = true, mood = 0, kind = 'match') {
   if (play && !MUSIC[kind]) play = false;
   clearInterval(timer); on = play; if (!play || !ctx) return; const r = Math.random, root = 41 + Math.floor(r() * 5), sc = [0, 2, 3, 5, 7, 8, 11, 12], mel = Array.from({ length: 32 }, (_, i) => i % 3 === 0 || r() < .16 ? sc[Math.floor(r() * 8)] : null), prog = [[0, -4, 3, -1], [0, 3, -2, -4], [0, -5, -4, -1]][Math.floor(r() * 3)];
   pat = { root, mel, prog, bass: Array.from({ length: 16 }, (_, i) => i === 0 || i === 6 || (i > 2 && r() < .22)), slide: Array.from({ length: 16 }, () => r() < .4 ? [7, 12, -5, 3][Math.floor(r() * 4)] : 0), hat: Array.from({ length: 16 }, (_, i) => i % 3 === 0 || r() < .38), roll: Math.floor(r() * 4) * 4 + 2, mood }; step = 0; next = ctx.currentTime + .1; timer = setInterval(sched, 60);
 }
-// the songs behind the menus: '' for none, 'menu', or 'zm' for the zombies screens. Call it as often as you like, it only acts on a change
-let tune = null, want = '';
-export function title(k) { if (!MUSIC.title) return;
-  if (!ctx || ctx.state !== 'running' && k) return; if (document.hidden) k = ''; if (k && on) music(false); /* never the match beat under a title song */ if (k === want) return; want = k;
-  if (!tune) { const v = ctx.createGain(); v.gain.value = vol.music * 1.1; v.connect(top); tune = { v, s: {} }; } const T = tune.s;
-  if (k && !T[k]) { const e = new Audio(new URL('../assets/music-' + k + '.mp3', import.meta.url).href), f = ctx.createGain(); e.loop = true; e.preload = 'auto'; f.gain.value = 0; ctx.createMediaElementSource(e).connect(f); f.connect(tune.v); T[k] = { e, f }; }
-  for (const n in T) { const { e, f } = T[n], on = n === k; clearTimeout(T[n].off); f.gain.cancelScheduledValues(0); f.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, on ? .5 : .28); if (on) e.play().catch(() => { want = null; }); else T[n].off = setTimeout(() => { e.pause(); if (!k) e.currentTime = 0; }, 1500); }
+// the songs behind the menus: 'menu' for the title and multiplayer screens, 'zm' for the zombies ones, '' for none. Call it as often as you like, it only acts on a change.
+// One player at a time: the song that plays fades out and stops first, only then the next one starts. Asking for the song that already plays leaves it alone
+let tune = null, want = '', cur = null, going = 0;
+export function title(k) {
+  if (!MUSIC.title || !ctx || ctx.state !== 'running' && k) return; const away = document.hidden; if (away) k = ''; if (k && on) music(false); /* never the match beat under a title song */ want = k; if (going || (cur?.k || '') === k) return;
+  if (cur) { const c = cur, t = ctx.currentTime; c.f.gain.cancelScheduledValues(0); c.f.gain.setValueAtTime(c.f.gain.value, t); c.f.gain.linearRampToValueAtTime(0, t + .35); going = setTimeout(() => { c.e.pause(); if (!away) c.e.currentTime = 0; cur = null; going = 0; title(want); }, 420); return; }
+  if (!tune) { const v = ctx.createGain(); v.gain.value = vol.music * 1.1; v.connect(top); tune = { v, s: {} }; } let c = tune.s[k];
+  if (!c) { const e = new Audio(new URL('../assets/music-' + k + '.mp3', import.meta.url).href), f = ctx.createGain(); e.loop = true; e.preload = 'auto'; ctx.createMediaElementSource(e).connect(f); f.connect(tune.v); c = tune.s[k] = { k, e, f }; }
+  cur = c; const t = ctx.currentTime; c.f.gain.cancelScheduledValues(0); c.f.gain.setValueAtTime(0, t); c.f.gain.linearRampToValueAtTime(1, t + .6); c.e.play().catch(() => { if (cur === c && !going) cur = null; });
 }
 export const titled = () => want;
 // the hidden song in the zombies maps: the beat from the top and louder, for about two and a half minutes
