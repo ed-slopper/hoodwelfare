@@ -33,7 +33,7 @@ body,button,#menu,#huds{user-select:none;-webkit-user-select:none}img,canvas{-we
 .raid{left:0;right:0;top:13%;display:none;text-align:center;line-height:1;color:#ffcf4a}.raid span{display:block;font-size:20px;letter-spacing:.06em}.raid b{font-size:76px}.raid.foe{color:#ff5a4c}.split .raid span{font-size:14px}.split .raid b{font-size:48px}
 .hm.kl{filter:brightness(.55) sepia(1) saturate(14) hue-rotate(-38deg);width:34px;height:34px;margin:-17px}
 
-:root{--bg:#0f1a47;--panel:rgba(16,27,78,.94);--cheese:#ffb81f;--line:rgba(255,255,255,.26);--hud:Bahnschrift,"Eurostile Extended","Segoe UI",Arial,sans-serif}
+:root{--bg:#17130e;--panel:rgba(16,27,78,.94);--cheese:#ffb81f;--line:rgba(255,255,255,.26);--hud:Bahnschrift,"Eurostile Extended","Segoe UI",Arial,sans-serif}
 /* ---- in-game HUD: map corner, score block, ammo ticks, streak stack ---- */
 .hud{font-family:var(--hud);font-weight:700;text-shadow:0 1px 2px #000,0 0 5px rgba(0,0,0,.6)}
 .map{left:14px;top:10px;width:220px;height:220px;border:0;border-radius:0;background:none}

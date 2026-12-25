@@ -25,17 +25,27 @@ class Pad {
     o.fire = b(7); o.tap = h(7); o.jump = b(0); if (h(1)) { this.cr = !this.cr; this.bt = .35; } if (b(1) && this.bt > 0 && (this.bt -= dt) <= 0) { o.prone = true; this.cr = false; } /* tap crouches, hold goes prone */ if (o.jump) this.cr = false; o.crouch = this.cr; if (h(10)) this.sp = true; if (o.mz < .4) this.sp = false; o.sprint = this.sp; o.use = b(2); o.useHit = o.reload = h(2); o.swap = h(3); o.melee = h(11) || h(5); o.nade = h(4); o.cook = b(4); o.streak = h(14) ? 0 : h(12) ? 1 : h(15) ? 2 : h(13) ? 3 : -1; o.score = b(8); o.dpad = true; o.nav = o.streak === 1 ? -1 : o.streak === 3 ? 1 : 0; o.pick = o.reload; return o;
   } get label() { return 'Gamepad ' + (this.i + 1); }
 }
+// the controllers nobody else on this device plays with, and the one being used right now
+const spare = (me, all) => pads().filter(q => !all.some(c => c !== me && c.gi === q.index)), busy = L => L.find(q => q.buttons.some(b => b.value > .35) || q.axes.slice(0, 4).some(a => Math.abs(a) > .3));
+// player one on a computer: keyboard and mouse, or a controller, whichever was touched last
+class Desk extends KBM {
+  read(dt, all = []) {
+    const o = super.read(), L = spare(this, all), g = busy(L); if (this.on && (!L.length || pressed.size || mb[0] || mb[2] || Math.abs(mdx) + Math.abs(mdy) > 24)) this.on = false; if (g && (!this.on || !L.some(q => q.index === this.pd.gi))) { this.pd = new Pad(0); this.pd.gi = g.index; this.on = true; }
+    return this.on ? this.pd.read(dt) : o;
+  }
+  get label() { return this.on ? 'Gamepad 1' : super.label; }
+}
 // a phone: the screen buttons, until a paired controller is used. Touching the screen brings the buttons back
 let padOn = false;
 class PhoneCtl extends Touch {
   constructor() { super(blank, settings); this.use(padOn); }
   use(v) { padOn = v; padUI(v); }
   read(dt, all = []) { // all: everyone on this device, so a controller that belongs to another player is left alone
-    const o = super.read(dt), L = pads().filter(q => !all.some(c => c !== this && c.gi === q.index)), g = L.find(q => q.buttons.some(b => b.value > .35) || q.axes.slice(0, 4).some(a => Math.abs(a) > .3)); if (tapped() || padOn && !L.length) { if (padOn) this.use(false); return o; }
+    const o = super.read(dt), L = spare(this, all), g = busy(L); if (tapped() || padOn && !L.length) { if (padOn) this.use(false); return o; }
     if (g && (!padOn || !this.pd || !L.some(q => q.index === this.pd.gi))) { this.pd = new Pad(0); this.pd.gi = g.index; if (!padOn) this.use(true); } return padOn && this.pd ? this.pd.read(dt) : o;
   }
   get label() { return padOn ? 'Gamepad 1' : super.label; }
 }
 // first player takes KB+M; others take pads in order; player two can fall back to the numpad
-export function controllers(n) { const a = [phone ? new PhoneCtl() : new KBM()], c = pads().length; for (let i = 1; i < n; i++) a.push(i - 1 < c || i > 1 ? new Pad(i - 1) : new KB2()); return a; }
+export function controllers(n) { const a = [phone ? new PhoneCtl() : new Desk()], c = pads().length; for (let i = 1; i < n; i++) a.push(i - 1 < c || i > 1 ? new Pad(i - 1) : new KB2()); return a; }
 export { blank };

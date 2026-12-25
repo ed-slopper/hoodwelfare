@@ -2,7 +2,12 @@
 // A pose is [x, y, z, tilt, swing, turn] in view space: tilt leans the plane of the cut, swing goes along the edge in it.
 import * as THREE from 'three';
 import { along } from './view-moves.js';
+import { BEND } from './arms-view.js';
 const GR = new THREE.Vector3(0, .903, -.43), AR = new THREE.Quaternion(), roll = w => AR.setFromAxisAngle(GR, Math.max(0, -.14 - w[4]) * 2.7); // the further the point goes forward, the more the fist turns around the grip, so the forearm drives in from below
+// a stab turns the fist round the grip until the elbow is as near as it gets to where it hangs: low, a bit to the right, behind the eye
+const ELBOW = new THREE.Vector3(.52, -.62, .6).normalize(), FORE = new THREE.Vector3(0, -Math.sin(BEND), Math.cos(BEND)), GX = GR.clone().normalize(), FP = FORE.clone().addScaledVector(GX, -FORE.dot(GX)).normalize(), FS = GX.clone().cross(FP), DL = new THREE.Vector3(), QI = new THREE.Quaternion();
+const LOOK = .55, hang = q => { DL.copy(ELBOW).applyQuaternion(QI.copy(q).invert()); return Math.atan2(DL.dot(FS), DL.dot(FP)); };
+const euler = (q, w) => q.setFromEuler(E.set(w[4], w[5], w[3]));
 const FL = new THREE.Quaternion(), FX = new THREE.Vector3(1, 0, 0);
 export const STROKE = .56; // seconds the game counts a stroke for
 const GUARD = [.12, -.115, -.25, .1, -.14, .55];
@@ -42,8 +47,9 @@ export class Knife {
   // now, bob: small drift at rest. Puts the knife in place and leaves the turn of the whole arm in q
   place(only, time, run, see = null) {
     const t = this.t, w = this.pose(t, only), m = this.mesh; if (only) { const r = sm(.56, .76, t), u = 1 - sm(0, 1, this.up); w[0] += (Math.sin(time * .9) * .004 + run * .03) * r; w[1] += (Math.sin(time * 1.8) * .005 - run * .05) * r - u * .4; w[3] += (Math.sin(time * .9 + 1) * .03 + run * .25) * r; w[4] += Math.sin(time * 1.8 + .6) * .02 * r - run * .3 * r + u * 1.3; }
-    if (see !== null) { const Q = along(SHOW, see); for (let i = 0; i < 6; i++) w[i] += Q[i]; }
-    this.q.setFromEuler(E.set(w[4], w[5], w[3])).multiply(roll(w)); m.position.set(w[0], w[1], w[2]); m.quaternion.copy(this.q);
+    let a0 = hang(euler(this.q, w));
+    if (see !== null) { const Q = along(SHOW, see); for (let i = 0; i < 6; i++) w[i] += Q[i]; /* turned for a look only as far as the elbow can go along */ const h = hang(euler(this.q, w)), d = Math.atan2(Math.sin(a0 - h), Math.cos(a0 - h)); a0 = h + Math.max(-LOOK, Math.min(LOOK, d)); }
+    euler(this.q, w).multiply(this.k === 3 && !only ? roll(w) : AR.setFromAxisAngle(GX, a0)); m.position.set(w[0], w[1], w[2]); m.quaternion.copy(this.q);
     const on = t > .09 && t < .2 && this.k !== 3; this.streak.visible = on; if (on) { const a = this.g.attributes.position; this.streak.layers.mask = m.layers.mask; this.streak.material.opacity = .22 * sm(.09, .12, t) * (1 - sm(.15, .2, t)); for (let i = 0; i < N; i++) { const s = this.pose(Math.max(.09, t - i * .0055), only); this.q.setFromEuler(E.set(s[4], s[5], s[3])); this.o.set(s[0], s[1], s[2]); for (const [j, b] of [[0, MID], [1, TIP]]) { this.v.copy(b).applyQuaternion(this.q).add(this.o); a.setXYZ(i * 2 + j, this.v.x, this.v.y, this.v.z); } } a.needsUpdate = true; this.q.copy(m.quaternion); }
   }
 }
