@@ -37,6 +37,7 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Pack pickup', 'Picking up the pack in Search & Destroy makes a sound.'],
   ['Domination fix', 'Domination stopped working for a little while. It runs again. The screaming deaths are gone too.'],
   ['Killstreak setups', 'Killstreaks 1, 2 and 3 are now three separate setups. Pick all three streaks of a setup on one screen, and switch setups from the pause menu.'],
   ['Ghost Gun', 'It takes the place of Direct Deposit, which is gone. 12 kills now instead of 13, and it unlocks at level 31.'],
