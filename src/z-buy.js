@@ -57,7 +57,7 @@ Object.assign(P, {
     if (k === 'd') { const q = this.doors[n]; if (!(d.doors >> n & 1) && !q.lock && (this.zrooms.has(q.a) || this.zrooms.has(q.b)) && pay(q.price)) d.doors |= 1 << n; }
     if (k === 'w' && pay(this.zWallC(p, this.walls[n]))) this.zGun(p, this.walls[n].g);
     if (k === 'c') { const c = this.zCart()[n]; if (c && !(c.id === 'heal' && this.zFit(p)) && pay(c.c)) { if (c.id === 'heal') { p.hp = p.zp & SKIN ? 200 : 100; p.armor = 80; } if (c.id === 'drops') d.fever = Math.max(98.6, d.fever - 1.5); this.emit({ t: 'cart', i: p.id, s: n }); } }
-    if (k === 'x') { const B = d.box; if (B.st === 0 && pay(BOX)) { B.st = 1; B.t = 3.4; B.by = p.id; B.g = Math.random() < .09 ? GI.defroster : pick(GUNS.map((g, i) => i).filter(i => !GUNS[i].wonder)); snd('box', o); } else if (B.st === 2 && B.by === p.id) { this.zGun(p, B.g); this.boxDone(); } }
+    if (k === 'x') { const B = d.box; if (B.st === 0 && pay(BOX)) { B.st = 1; B.t = 3.4; B.by = p.id; B.g = Math.random() < .09 ? GI.defroster : pick(GUNS.map((g, i) => i).filter(i => !GUNS[i].wonder && !GUNS[i].strk)); snd('box', o); } else if (B.st === 2 && B.by === p.id) { this.zGun(p, B.g); this.boxDone(); } }
     if (k === 'k') { const m = this.perkM[n], q = PERKS[m.k]; if ((d.pow || q.id === 'wind') && !(p.zp >> m.k & 1) && pay(m.c || q.c)) this.zGive(p, m.k); }
     if (k === 'u') { const g = this.gunOf(p); if (d.pow && GUNS[g] && work(p, g) < 3 && pay(this.zBenchC(work(p, g)))) { const k = work(p, g) + 1; p.zu = p.zu & ~(3 << g * 2) | k << g * 2; this.emit({ t: 'zup', i: p.id, g, k }); } }
     if (k === 'e' && !d.pow && pay(Z.power.c || 0)) this.zPower();

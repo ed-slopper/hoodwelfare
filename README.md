@@ -38,6 +38,7 @@ The Courts, Payday Plaza, Suburbs, The Hood, The Corner Stoe, The Parking Lot, D
 | 11 | Pig Patrol | A police chopper circles and shoots by itself, 50s | 900 HP, get inside, or the Ghost perk |
 | 12 | Direct Deposit | 18s of free ammo, healing, double points | Run |
 | 14 | Pig Copter | You are on the gun of a police chopper, 40s | 1100 HP, or find the body the gunner left behind |
+| 13 | Ghost Gun | A full auto Glock in a 3D printed shell that hits like a sniper, 150 rounds, no reload | Kill the person holding it |
 | 15 | Scam Method | The other team loses its map, sights, screen and killstreaks, 30s. Their choppers crash | Wait it out |
 | 25 | SWAT | Ten second countdown, then every enemy dies and you win | Kill them before they get to 25 |
 
@@ -45,7 +46,7 @@ Kills made by a streak do not count toward the next one. In Team Deathmatch, a t
 
 ## Ranks
 
-15 guns and 15 perks to build classes from. 70 ranks, each with its own badge, then 10 prestiges. Ranks open guns, perks, grenades, killstreaks, emblems and banners. Kills and headshots with a gun open its attachments and skins. Challenges pay extra XP. Everything is saved in the browser on your own phone or computer, so clearing browser data resets it.
+15 guns, 30 attachments and 15 perks to build classes from. 70 ranks, each with its own badge, then 10 prestiges. Ranks open guns, perks, grenades, killstreaks, emblems and banners. Kills and headshots with a gun open its attachments and skins. Challenges pay extra XP. Everything is saved in the browser on your own phone or computer, so clearing browser data resets it.
 
 ## Multiplayer
 

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 const pistol = ([x0, y0, z0, x1, y1, z1]) => y0 > .0195 && z0 > -.1453 && z1 < .0476 && 'slide';
 // which piece a solid belongs to, from its bounds in gun space. 'lid': only there while the action is shut
 const PICK = {
-  switchy: pistol, babyblue: pistol,
+  switchy: pistol, babyblue: pistol, ghost: b => b[4] < .0484 && b[3] < .0145 && b[0] > -.0145 && pistol(b),
   deuce: ([x0, y0, z0, x1, y1, z1]) => z0 > -.0655 && z1 < -.0195 && y0 > -.007 && y1 < .0375 ? 'cyl' : x1 < .0045 && x0 > -.0045 && z0 > .0005 && z1 < .0215 && y0 > .012 && y1 < .036 && 'hammer',
   taco: ([x0, y0, z0, x1, y1, z1]) => x0 > .0125 && y0 > .0315 && y1 < .0428 && z0 > -.0795 && z1 < .0095 && (z0 > -.0195 ? 'lid' : 'bolt'),
   repo: ([x0, y0, z0, x1, y1, z1]) => z0 > .0435 && z1 < .066 && y0 > .035 && 'handle',

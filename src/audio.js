@@ -28,7 +28,7 @@ function burst(dst, t, len, f, type = 'lowpass', g = 1, q = .7, f2 = f) { const 
 function tone(dst, t, len, f, f2 = f, type = 'sine', g = 1) { const o = ctx.createOscillator(), v = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + len); v.gain.setValueAtTime(g, t); v.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(v); v.connect(dst); o.start(t); o.stop(t + len); }
 const GS = { switchy: [3800, .13, 150, .8], babyblue: [3300, .19, 125, .95], deuce: [2600, .3, 95, 1.2], taco: [2700, .2, 105, 1.05], repo: [3600, .17, 135, .9], sweeper: [1900, .36, 75, 1.4], pastdue: [2300, .6, 58, 1.6], defroster: [900, .5, 60, 1.2] };
 // guns without a recording of their own borrow one, pitched: [whose, speed, loudness]
-const AS = { mp5: ['babyblue', 1.1, .9], sks: ['taco', .88, 1.05], twin: ['sweeper', .84, 1.15], m249: ['repo', .84, 1.1], hipoint: ['babyblue', .86, 1], deagle: ['deuce', .82, 1.15], mac10: ['switchy', 1.14, .95], tec9: ['babyblue', .97, .95] };
+const AS = { mp5: ['babyblue', 1.1, .9], sks: ['taco', .88, 1.05], twin: ['sweeper', .84, 1.15], m249: ['repo', .84, 1.1], hipoint: ['babyblue', .86, 1], deagle: ['deuce', .82, 1.15], mac10: ['switchy', 1.14, .95], tec9: ['babyblue', .97, .95], ghost: ['pastdue', 1.42, .8] };
 let alt = 0;
 // wall: 0 free line to it, 1 behind solid walls: duller, a little softer, its far roll hardly touched
 export function gun(id, dist = 0, pan = 0, sup = 0, wall = 0) {

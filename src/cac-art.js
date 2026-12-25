@@ -5,6 +5,7 @@ const RIM = [HEX, SHIELD, GEAR], TINT = [['#7fa3b8', '#3d5a6c', '#1a2a35'], ['#c
 // s = drawn as a line, f = filled
 const s = (d, w = 3) => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`, f = d => `<path d="${d}" fill="currentColor" fill-rule="evenodd"/>`;
 const G = {
+  ghost: f('M3 13h31v3h9v3h-9v2h8v12l-7-3-4-7h-5l1.500 9q0 1.500-1.500 1.500h-5.500q-1.500 0-1.700-1.500L17 24h-5v6H8v-6H3Zm4 3v4h5v-4Zm8 0v4h5v-4Zm8 0v4h7v-4Z') + f('M20.500 34a5.500 5.500 0 1 0 .01 0Z') + s('M3 16H.500', 2.400),
   scav: f('M10 20q0-3 3-3h22q3 0 3 3v14q0 3-3 3H13q-3 0-3-3Zm3 3v11h22V23Z') + f('M17 14v-3q1.500-3.500 3 0v9h-3ZM22.500 14v-4q1.500-3.500 3 0v10h-3ZM28 14v-3q1.500-3.500 3 0v9h-3Z') + s('M20 29h8', 2.600),
   slick: f('M11 30V19q4 2 7-1l4-4 5 7q3 3.500 8 4 4 .5 4 5v2H11Zm0 4h28q-.5 3-4 3H14q-3 0-3-3Z') + s('M5 20h4M4 26h5M5 32h4M21.500 21l3-2.500M25 24.500l3-2.500', 2.200),
   aid: f('M19.500 11h9v8.500H37v9h-8.500V37h-9v-8.500H11v-9h8.500Z') + s('M14 14a14 14 0 0 1 3-2M34 34a14 14 0 0 1-3 2', 2.200),

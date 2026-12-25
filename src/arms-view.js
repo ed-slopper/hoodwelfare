@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { shadePatch } from './view-shade.js';
 import GR from './grips.js';
-import { GRIP } from './kit.js';
+import { HOLD as GRIP } from './kit.js';
 import CAGE from './arms-data.js';
 import { handRig, fingers } from './people.js';
 import { phone } from './touch.js';

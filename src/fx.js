@@ -10,7 +10,7 @@ const V = new THREE.Vector3(), Q = new THREE.Quaternion(), M = new THREE.Matrix4
 const TAU = 6.283, mix = (a, b, t) => a + (b - a) * t, few = n => Math.floor(n) + (Math.random() < n % 1 ? 1 : 0);
 // flash size, jet length and width, light, smoke, case [kind, thickness, length], how long after the shot it leaves
 const CLASS = { pistol: [.17, .2, .05, .7, .6, 0, .0105, .021, 0], rifle: [.25, .38, .075, 1, 1, 0, .0105, .036, 0], heavy: [.3, .5, .1, 1.3, 1.4, 0, .012, .03, -1], sniper: [.42, .5, .1, 1.9, 2.4, 0, .02, .085, .42], shot: [.36, .62, .19, 1.6, 2, 1, .021, .062, .22], sup: [.05, .07, .02, .12, 1.1, 0, .011, .03, 0], wonder: [.3, .5, .12, 1.3, .5, 0, 0, 0, -1] };
-const GUN = { switchy: 'pistol', babyblue: 'pistol', taco: 'rifle', repo: 'rifle', deuce: 'heavy', sweeper: 'shot', nasal: 'shot', pastdue: 'sniper', defroster: 'wonder', mp5: 'pistol', sks: 'rifle', twin: 'shot', m249: 'rifle', hipoint: 'pistol', deagle: 'heavy', mac10: 'pistol', tec9: 'pistol' };
+const GUN = { switchy: 'pistol', babyblue: 'pistol', taco: 'rifle', repo: 'rifle', deuce: 'heavy', sweeper: 'shot', nasal: 'shot', pastdue: 'sniper', defroster: 'wonder', ghost: 'heavy', mp5: 'pistol', sks: 'rifle', twin: 'shot', m249: 'rifle', hipoint: 'pistol', deagle: 'heavy', mac10: 'pistol', tec9: 'pistol' };
 export class FX {
   quality() { this.lo = phone || settings.quality === 'low'; this.k = this.lo ? .55 : 1; }
   constructor(scene) {

@@ -9,7 +9,7 @@ import { navOf } from './bots-nav.js';
 import { upOf } from './bots-up.js';
 const QUIET = pbit('quiet'), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), hyp = Math.hypot, bearing = (p, x, z) => Math.atan2(p.x - x, p.z - z), chance = k => Math.random() < k;
 // distance each gun likes, and where it stops being any use
-const RANGE = { switchy: [8, 26], babyblue: [13, 40], deuce: [15, 42], taco: [16, 55], repo: [23, 70], sweeper: [4.5, 17], pastdue: [34, 120], mp5: [9, 32], sks: [24, 72], twin: [3.5, 12], m249: [18, 60], hipoint: [11, 34], deagle: [14, 40], mac10: [6, 20], tec9: [10, 30] };
+const RANGE = { switchy: [8, 26], babyblue: [13, 40], deuce: [15, 42], taco: [16, 55], repo: [23, 70], sweeper: [4.5, 17], pastdue: [34, 120], mp5: [9, 32], sks: [24, 72], twin: [3.5, 12], m249: [18, 60], hipoint: [11, 34], deagle: [14, 40], mac10: [6, 20], tec9: [10, 30], ghost: [16, 60] };
 
 /* ---- what a team knows together ---- */
 class Board {
@@ -41,7 +41,7 @@ const foeProp = (G, p, o) => o.hp > 0 && (G.ffa ? o.by !== (p.hm || p.id) : o.te
 /* ---- a person: stays the same all match ---- */
 const persona = () => ({ luck: rand(-.15, .15), push: rand(.15, 1), camp: Math.random() ** 1.7, nade: rand(.2, 1) });
 // hands are dealt in pairs: the first bot of each team gets the same guns, perks and character, so does the second, and so on. Dealt freely, one team is simply better all match
-export function hand(G, team) { const H = G.hands ??= [], used = new Set(); for (const p of G.ps.values()) if (p.bot && !p.hm && p.team === team && p.hand) used.add(p.hand); let h = H.find(q => !used.has(q)); if (!h) H.push(h = { cl: { a: pick([1, 1, 2, 2, 3, 4, 8, 8, 9, 10, 11]), b: pick([0, 5, 6, 12, 13, 14, 15]), am: 1 << Math.floor(rand(8)), bm: 0, k: [1, 2, 3].reduce((m, t) => m | 1 << pick(PERKS.flatMap((q, i) => q.t === t ? [i] : [])), 0) }, picks: [pick([0, 1]), pick([2, 3, 4, 8]), pick([5, 6, 7, 10, 11])], me: persona() }); return h; }
+export function hand(G, team) { const H = G.hands ??= [], used = new Set(); for (const p of G.ps.values()) if (p.bot && !p.hm && p.team === team && p.hand) used.add(p.hand); let h = H.find(q => !used.has(q)); if (!h) H.push(h = { cl: { a: pick([1, 1, 2, 2, 3, 4, 8, 8, 9, 10, 11]), b: pick([0, 5, 6, 12, 13, 14, 15]), am: 1 << Math.floor(rand(8)), bm: 0, k: [1, 2, 3].reduce((m, t) => m | 1 << pick(PERKS.flatMap((q, i) => q.t === t ? [i] : [])), 0) }, picks: [pick([0, 1]), pick([2, 3, 4, 8]), pick([5, 6, 7, 10, 11, 13])], me: persona() }); return h; }
 // how many people short this player's side is: 0, 1, ...
 export function short(G, p) { if (G.ffa || G.dad || p.hm) return 0; let n = 0; for (const q of G.ps.values()) if (!q.hm) n += q.team === p.team ? -1 : 1; return Math.max(0, n); }
 const persOf = (G, p) => ({ ...(p.hand?.me || persona()), ...p.hm ? { push: 1, camp: 0 } : {}, seed: 1 + Math.floor(rand(900)) });

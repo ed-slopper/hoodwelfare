@@ -27,6 +27,15 @@ export const ATT = [
   { id: 'bipod', sl: 'Under', n: 'Bipod', d: 'Hardly kicks when you lie down, less when you crouch.' },
   { id: 'small', sl: 'Magazine', n: 'Small Mag', d: 'Half the bullets. Faster reload, faster aim.' },
   { id: 'stock', sl: 'Stock', n: 'Full Stock', d: 'Kicks a lot less. Slower to aim and move.' },
+  { id: 'shank', sl: 'Under', n: 'Taped Shank', d: 'A kitchen knife under the barrel. One stab does it.' },
+  { id: 'forty', sl: 'Under', n: 'Forty Grip', d: 'Hold it by the neck. A third less climb, a bit heavy.' },
+  { id: 'pgrip', sl: 'Under', n: 'Printed Grip', d: '3D printed. Gun up faster, wanders less.' },
+  { id: 'soda', sl: 'Muzzle', n: 'Pop Bottle', d: 'Quiet and light. Firing does not show you on the map. Costs a lot of range.' },
+  { id: 'pcomp', sl: 'Muzzle', n: 'Printed Comp', d: '3D printed. A bit less kick, weighs nothing.' },
+  { id: 'pstock', sl: 'Stock', n: 'Printed Stock', d: '3D printed. Kicks less and hardly slows you down.' },
+  { id: 'drum', sl: 'Magazine', n: 'Drum', d: 'Twice the bullets. Slow to reload, heavy to carry.' },
+  { id: 'phone', sl: 'Optic', n: 'Cracked Phone', d: 'Taped on, camera open. 2x zoom.' },
+  { id: 'switch', sl: 'Stock', n: 'The Switch', d: '3D printed. Makes it full auto. Good luck holding it.' },
 ];
 export const MOST = 4, SLOT = ['Optic', 'Muzzle', 'Barrel', 'Under', 'Magazine', 'Stock']; // how many go on one gun, one per slot
 export const PERKS = [
@@ -40,10 +49,10 @@ export const PERKS = [
 ];
 export const LETHAL = [{ id: 'frag', n: 'Frag', c: 2, fu: 3.4, bf: 2.1, ck: 1, r: 5.6, dm: 125, d: 'Two. Bounces. Hold it to burn the fuse down, but not for too long.' }, { id: 'gum', n: 'Gum Bomb', c: 2, fu: 1.5, r: 4.4, dm: 118, d: 'Two. Sticks where it lands.' }, { id: 'm80', n: 'M-80s', c: 4, fu: .95, r: 3.3, dm: 72, d: 'Four. Short fuse, small bang.' }];
 export const bit = id => 1 << ATT.findIndex(a => a.id === id), pbit = id => 1 << PERKS.findIndex(a => a.id === id);
-export const [DOT, SCOPE, CAN, BRAKE, GRIP, LASER, EXT, FAST, HOLO, TUBE, ACOG, HI, IRON, CHOKE, SHORT, LONG, NOSTOCK, WIRE, BIPOD, SMALL, STOCK] = ATT.map((_, i) => 1 << i);
-const GLASS = DOT | SCOPE | HOLO | TUBE | ACOG, PIS = GRIP | HOLO | TUBE | ACOG | HI | IRON | CHOKE | SHORT | LONG | NOSTOCK | BIPOD | STOCK;
-const NO = { switchy: PIS, babyblue: PIS | SMALL, deuce: PIS & ~(SHORT | LONG | TUBE) | CAN | EXT | SMALL | WIRE, taco: HI | IRON | CHOKE | SHORT | NOSTOCK, repo: HI | CHOKE | NOSTOCK, sweeper: GRIP | SCOPE | ACOG | HI | IRON | BIPOD | SMALL | NOSTOCK | SHORT, pastdue: CHOKE | WIRE | SMALL | STOCK, defroster: -1,
-  mp5: HI | IRON | CHOKE | NOSTOCK | SHORT | BIPOD, sks: HI | IRON | CHOKE | NOSTOCK | SHORT, twin: GRIP | SCOPE | ACOG | HI | IRON | BIPOD | SMALL | EXT | NOSTOCK | SHORT | CAN | BRAKE | CHOKE | LASER, m249: HI | IRON | CHOKE | NOSTOCK | EXT | FAST, hipoint: PIS | SMALL, deagle: PIS | CAN, mac10: PIS | DOT, tec9: PIS | DOT };
+export const [DOT, SCOPE, CAN, BRAKE, GRIP, LASER, EXT, FAST, HOLO, TUBE, ACOG, HI, IRON, CHOKE, SHORT, LONG, NOSTOCK, WIRE, BIPOD, SMALL, STOCK, SHANK, FORTY, PGRIP, SODA, PCOMP, PSTOCK, DRUM, PHONE, SWITCH] = ATT.map((_, i) => 1 << i);
+export const GLASS = DOT | SCOPE | HOLO | TUBE | ACOG | PHONE, HOLD = GRIP | FORTY | PGRIP, LG = SHANK | SWITCH, PIS = FORTY | PGRIP | GRIP | HOLO | TUBE | ACOG | HI | IRON | CHOKE | SHORT | LONG | NOSTOCK | BIPOD | STOCK;
+const NO = { switchy: DRUM | SWITCH | PIS, babyblue: PIS | SMALL, deuce: DRUM | SWITCH | SODA | PCOMP | PIS & ~(SHORT | LONG | TUBE) | CAN | EXT | SMALL | WIRE, taco: LG | HI | IRON | CHOKE | SHORT | NOSTOCK, repo: LG | HI | CHOKE | NOSTOCK, sweeper: LG | DRUM | FORTY | PGRIP | GRIP | SCOPE | ACOG | HI | IRON | BIPOD | SMALL | NOSTOCK | SHORT, pastdue: LG | DRUM | PSTOCK | PHONE | CHOKE | WIRE | SMALL | STOCK, defroster: -1,
+  mp5: LG | HI | IRON | CHOKE | NOSTOCK | SHORT | BIPOD, sks: LG | DRUM | HI | IRON | CHOKE | NOSTOCK | SHORT, twin: LG | DRUM | FORTY | PGRIP | SODA | PCOMP | PHONE | GRIP | SCOPE | ACOG | HI | IRON | BIPOD | SMALL | EXT | NOSTOCK | SHORT | CAN | BRAKE | CHOKE | LASER, m249: LG | DRUM | HI | IRON | CHOKE | NOSTOCK | EXT | FAST, hipoint: PIS | SMALL, deagle: DRUM | SWITCH | PIS | CAN, mac10: SWITCH | PHONE | PIS | DOT, tec9: SWITCH | PHONE | PIS | DOT };
 // the gun's own shape with these parts on or off, or nothing when it is as it left the factory (src/gunmodels.js)
 const BARE = { taco: 1, repo: 1, sweeper: 1, mp5: 1, sks: 1, twin: 1, m249: 1 }, CUT = { taco: 1, sweeper: 1 }, cutTo = (id, m) => CUT[id] ? m & LONG || id === 'sweeper' && m & EXT ? 0 : -1 : m & SHORT ? -1 : m & LONG ? 1 : 0;
 export function shapeOf(id, m) { const v = {}; if (m & NOSTOCK) v.st = 'off'; if (m & WIRE) v.st = 'wire'; if (m & SHORT) v.b = -1; if (m & LONG) v.b = 1; /* these three come without a stock, two of them with a cut barrel. The Mossberg's longer tube needs the whole barrel */ if (BARE[id] && !(m & STOCK)) v.st ??= 'off'; if (CUT[id]) { delete v.b; if (cutTo(id, m)) v.b = -1; } if (id === 'repo' || id === 'pastdue') { if (m & IRON) v.o = 'iron'; else if (m & HI) v.o = 'long'; else if (m & GLASS) v.o = 'off'; if (id === 'pastdue' && m & BIPOD) v.bi = 1; } if ((id === 'switchy' || id === 'taco') && m & SMALL) v.m = 'small'; for (const _ in v) return v; return null; }
@@ -67,6 +76,10 @@ export function statsFor(gi, m = 0, k = 0) {
   if (has(STOCK)) { for (const [q, x] of [['cam', .8], ['climb', .68], ['side', .75], ['push', .75], ['tip', .72]]) F[q] *= x; F.up *= 1.14; F.out *= 1.1; o.mob *= .97; }
   if (has(WIRE)) { if (g.slot === 2) { for (const q of ['cam', 'climb', 'push', 'tip']) F[q] *= .68; F.up *= 1.18; F.draw *= 1.25; o.mob *= .97; o.ads *= .7; } else { F.up *= .9; F.out *= .85; o.mob *= 1.025; F.cam *= 1.1; F.climb *= 1.12; F.push *= 1.12; } }
   if (has(BIPOD)) { o.bi = 1; F.up *= 1.06; } if (has(SMALL)) { o.mag = Math.ceil(g.mag * .5); o.rl *= .78; F.up *= .9; o.mob *= 1.02; }
+  if (has(FORTY)) { F.climb *= .66; F.push *= .85; F.up *= 1.05; o.mob *= .98; } if (has(PGRIP)) { F.up *= .9; F.side *= .78; F.climb *= .9; } if (has(SHANK)) F.draw *= 1.05;
+  if (has(SODA)) { o.sup = 1; o.fall = [o.fall[0] * .6, o.fall[1] * .65, o.fall[2]]; F.up *= .98; } if (has(PCOMP)) for (const q of ['cam', 'climb', 'push', 'tip']) F[q] *= .86;
+  if (has(PSTOCK)) { const w = g.slot === 2 ? .76 : .84; for (const q of ['cam', 'climb', 'push', 'tip']) F[q] *= w; F.up *= 1.05; F.draw *= 1.08; o.ads *= .85; } if (has(DRUM)) { o.mag = g.mag * 2; o.rl *= 1.3; F.up *= 1.14; o.mob *= .95; }
+  if (has(PHONE)) { o.zoom = 2; F.up *= 1.1; o.ads *= .85; o.optic = 1; } if (has(SWITCH)) { o.auto = 1; o.rpm = Math.max(g.rpm, 950); o.d *= .8; o.sp *= 1.4; for (const q of ['climb', 'side', 'roll']) F[q] *= 1.45; }
   if (p('run')) { F.out *= .6; o.mob *= 1.05; } if (p('hands')) { o.rl *= .7; F.draw *= .7; } if (p('deep')) o.res = Math.round(o.res * 1.5); if (p('hollow')) o.d *= 1.08; if (p('steady')) o.sp *= .75; memo.set(key, o); return o;
 }
 // bars for the menu, 0 to 1
@@ -75,17 +88,21 @@ export function bars(g) { const F = g.F || FEEL[g.id], c = v => Math.max(.04, Ma
 /* ---------- parts ---------- */
 // where things bolt on: optic z, bore height, z of the under-barrel part. Heights of top and bottom are read off the gun itself.
 const AT = { switchy: [.004, .03, -.112], babyblue: [.004, .03, -.112], deuce: [-.03, .03, -.16], taco: [-.01, .012, -.2], repo: [-.072, .021, -.27], sweeper: [-.035, .0255, -.385], pastdue: [-.03, .021, -.26], defroster: [0, .03, -.2],
-  mp5: [-.02, .0225, -.25], sks: [-.055, .0265, -.29], twin: [-.075, .0225, -.25], m249: [-.045, .021, -.29], hipoint: [.004, .0345, -.105], deagle: [-.13, .0325, -.14], mac10: [.02, .0345, -.09], tec9: [.02, .0335, -.16] };
+  mp5: [-.02, .0225, -.25], sks: [-.055, .0265, -.29], twin: [-.075, .0225, -.25], m249: [-.045, .021, -.29], hipoint: [.004, .0345, -.105], deagle: [-.13, .0325, -.14], mac10: [.02, .0345, -.09], tec9: [.02, .0335, -.16], ghost: [-.02, .0318, -.235] };
+// where a printed stock starts [z, y, half height], where it ends [z, bottom, top], and how thick it is
+const PS = { taco: [.105, .008, .019, [.285, -.088, .02]], repo: [.15, .02, .02, [.282, -.075, .038]], mp5: [.085, .012, .02, [.27, -.085, .028]], sks: [.135, -.028, .02, [.3, -.105, .008]], twin: [.135, -.03, .02, [.3, -.11, .006]], sweeper: [.135, -.03, .02, [.3, -.11, .006]], m249: [.105, .012, .024, [.3, -.085, .032]], mac10: [.088, .02, .013, [.235, -.062, .034], .013], tec9: [.108, .021, .012, [.25, -.062, .034], .013], ghost: [.094, .026, .024, [.295, -.075, .05], .02] }, PB = [.05, -.07, .013, [.215, -.105, -.004], .013];
 const BI = { taco: -.236, repo: -.325, pastdue: -.342, sks: -.335, m249: -.33 };
 let glow, glass, black; export const dots = on => { if (glow) glow.visible = on; }; /* the lit dot in every sight, off while a Scam Method runs */ const mat = () => { glow ??= new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, .05, .03) }); black ??= new THREE.MeshBasicMaterial({ color: '#07080a', side: THREE.DoubleSide }); glass ??= new THREE.MeshStandardMaterial({ color: '#7fb4c8', transparent: true, opacity: .055, roughness: .05, metalness: .2, depthWrite: false, side: THREE.DoubleSide }); };
 const spot = (r, n = 16) => new THREE.CircleGeometry(r, n), shared = new Map(), geo = (k, f) => { if (!shared.has(k)) shared.set(k, f()); return shared.get(k); };
 export function bolt(m, id, mask, magMesh) {
   mat(); const g = m.geometry, [oz, by, uz0] = AT[id], warp = warpOf(id, cutTo(id, mask)), uz = mask & BIPOD ? BI[id] ?? uz0 : id === 'sweeper' && mask & SHORT ? -.395 : id === 'repo' ? uz0 : warp(uz0), pis = GUNS[GI[id]].slot === 2, mz = m.userData.mz, add = (g, M, x = 0, y = 0, z = 0) => { const b = new THREE.Mesh(g, M); b.position.set(x, y, z); b.castShadow = M !== glow && M !== glass; m.add(b); return b; };
-  if (mask & GLASS) { const k = mask & DOT ? 'dot' : mask & SCOPE ? 'scope' : mask & HOLO ? 'holo' : mask & TUBE ? 'tube' : 'acog', top = geo(id + 'top', () => Math.max(...[-.018, 0, .018].map(d => P.slice(g, 2, oz + d, .008)[1]))) + (id === 'taco' ? .0058 : id === 'sweeper' ? .0068 : 0), { g: q, i, m: M } = P.optic(id, k, top, oz, pis); add(q, M);
+  if (mask & GLASS) { const k = mask & PHONE ? 'phone' : mask & DOT ? 'dot' : mask & SCOPE ? 'scope' : mask & HOLO ? 'holo' : mask & TUBE ? 'tube' : 'acog', top = geo(id + 'top', () => Math.max(...[-.018, 0, .018].map(d => P.slice(g, 2, oz + d, .008)[1]))) + (id === 'taco' ? .0058 : id === 'sweeper' ? .0068 : 0), { g: q, i, m: M } = P.optic(id, k, top, oz, pis); add(q, M);
     if (i.win) add(geo('win' + i.win, () => new THREE.PlaneGeometry(...i.win)), glass, 0, i.eye, i.wz).rotation.x = i.tilt; else { add(geo('bore' + k, () => P.bore(i.in)), black, 0, i.eye, oz); for (const z of [i.wz, oz + (i.back ?? .0245)]) add(geo('lens' + i.scope, () => spot(i.scope, 30)), glass, 0, i.eye, z); }
     add(geo('aim' + k, () => k === 'holo' ? P.ringDot() : k === 'acog' ? P.arrow() : spot(k === 'dot' ? .0011 : k === 'tube' ? .0009 : .0006)), glow, 0, i.eye, i.win ? i.wz + .003 : i.rz + .0006); m.userData.sight = i.eye; }
-  if (mask & (CAN | BRAKE | CHOKE)) { const { g: q, i, m: M } = P.muzzle(id, mask & CAN ? 'can' : mask & CHOKE ? 'choke' : 'brake', by, mz); add(q, M); m.userData.mz = mz + i; }
-  if (mask & (GRIP | LASER | BIPOD)) { const [lo, , w] = geo(id + 'low' + uz, () => P.slice(g, 2, uz)), { g: q, i, m: M } = P.under(id, mask & GRIP ? 'grip' : mask & BIPOD ? 'bipod' : 'laser', lo, uz, w); add(q, M); if (i) add(geo('beam', () => spot(.0034)), glow, 0, i[0], i[1]).rotation.y = Math.PI; }
+  if (mask & (CAN | BRAKE | CHOKE | SODA | PCOMP)) { const { g: q, i, m: M } = P.muzzle(id, mask & SODA ? 'soda' : mask & PCOMP ? 'pcomp' : mask & CAN ? 'can' : mask & CHOKE ? 'choke' : 'brake', by, mz); add(q, M); m.userData.mz = mz + i; }
+  if (mask & PSTOCK) { const s = P.stock(id, PS[id] || PB); add(s.g, s.m); } if (mask & SWITCH) { const y = by - .001, s = P.clicker(id, y, geo(id + 'back', () => P.slice(g, 1, y)[1])); add(s.g, s.m).name = 'sw'; }
+  if (mask & (HOLD | LASER | BIPOD | SHANK)) { const [lo, , w] = geo(id + 'low' + uz, () => P.slice(g, 2, uz)), { g: q, i, m: M } = P.under(id, mask & SHANK ? 'shank' : mask & FORTY ? 'forty' : mask & PGRIP ? 'pgrip' : mask & GRIP ? 'grip' : mask & BIPOD ? 'bipod' : 'laser', lo, uz, w); add(q, M); if (i) add(geo('beam', () => spot(.0034)), glow, 0, i[0], i[1]).rotation.y = Math.PI; }
+  if (magMesh && mask & DRUM) { if (id === 'taco' || id === 'repo' || id === 'mp5') magMesh.geometry = P.shortMag(id, magMesh.geometry); const s = P.drum(id, magMesh.geometry, pis ? .034 : .052, pis ? .046 : .056), t = new THREE.Mesh(s.g, s.m); t.castShadow = true; magMesh.add(t); }
   if (magMesh && mask & SMALL && id !== 'switchy' && id !== 'taco') magMesh.geometry = P.shortMag(id, magMesh.geometry); if (magMesh && mask & EXT) magMesh.geometry = P.tallMag(id, magMesh.geometry); if (magMesh && mask & FAST) { const { g: q, i, m: M } = P.tapes(id, magMesh.geometry, pis), t = new THREE.Mesh(q, M); t.castShadow = true; if (i) { const c = new THREE.Mesh(magMesh.geometry, magMesh.material); c.castShadow = true; c.position.set(...i); magMesh.add(c); } magMesh.add(t); }
   if (id === 'sweeper') { if (mask & FAST) { const s = P.shells(id, -.03, .017); add(s.g, s.m); } if (mask & EXT) { const s = P.longTube(id, -.0025, warp(-.4575), .0132, by); add(s.g, s.m); } }
   return m;

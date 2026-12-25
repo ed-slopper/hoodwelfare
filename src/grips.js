@@ -15,4 +15,5 @@ const GR = {
 };
 // newer guns keep their grip and fore-end where one of these has them, so they share its hands
 for (const [id, as] of Object.entries({ mp5: 'repo', m249: 'repo', sks: 'sweeper', twin: 'sweeper', hipoint: 'babyblue', deagle: 'babyblue', mac10: 'babyblue', tec9: 'babyblue' })) GR[id] = GR[as];
+GR.ghost = { r: { ...GR.repo.r, p: [.0325, -.034, .087] }, l: { ...GR.repo.g, p: [GR.repo.g.p[0], GR.repo.g.p[1] - 0, GR.repo.g.p[2] + .035] } }; // the Glock's own grip, and the printed one in front
 export default GR;

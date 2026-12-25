@@ -33,7 +33,7 @@ export const HAND = {
   pastdue: { b: 1.15, u: 1.2, l: .16, r: 1.1, w: 12, z: .56, cam: .018, heft: 1.4, tr: .068 },
   defroster: { b: 1.2, u: 1.2, l: .15, r: 1.2, w: 17, z: .5, cam: .01, heft: 1.2 },
 };
-HAND.nasal = HAND.sweeper;
+HAND.nasal = HAND.sweeper; HAND.ghost = { at: [-.012, -.012, .02, .02], b: 1.3, u: 1.2, l: .15, r: 1, w: 24, z: .5, cam: .006, heft: 1, cyc: .06, tr: .021 };
 /* reload, per gun. at/r: where the palm holds the magazine and how the wrist turns. top: what the magazine turns about. pop: how it breaks free, off: the way it leaves,
    rock: how far it tips. rack: where the palm lies on the slide or handle, pull: which way that goes. pose: gun while the magazine is out [x, y, z, pitch, yaw, roll], rp: while racking */
 export const PUMP = .085; // metres the fore-end slides
@@ -138,7 +138,7 @@ export function hands(o, v, p, g, dt, jolt) {
 export const atRest = () => ({ g: zero(), on: 0, p: new THREE.Vector3(), q: new THREE.Quaternion(), ron: 0, rp: new THREE.Vector3(), rq: new THREE.Quaternion(), act: {}, mag: null });
 // put the loose parts where the action says
 export function setParts(m, parts, mag, o, id) {
-  const A = o.act, tr = HAND[id]?.tr || 0, z = (n, k) => { if (parts[n]) parts[n].position.z = k; };
+  const A = o.act, tr = HAND[id]?.tr || 0; const click = m.children.find(c => c.name === 'sw'); if (click) click.position.z = A.slide * tr; const z = (n, k) => { if (parts[n]) parts[n].position.z = k; };
   z('slide', A.slide * tr); z('bolt', A.bolt * tr); z('handle', A.handle * tr); z('pump', A.pump * PUMP); if (parts.lid) parts.lid.visible = max(A.pump, A.bolt) < .12;
   if (parts.arm) { const a = A.lift * 1.02; parts.arm.rotation.z = a; parts.arm.position.set(.0245 * sin(a), .0245 * (1 - cos(a)), A.bolt * tr); }
   if (parts.cyl) { const c = parts.cyl, a = A.turn * PI / 3, b = A.open * 1.75, Y = .016, px = -.008, py = -.009, x = Y * sin(a), y = Y - Y * cos(a); c.rotation.z = a + b; const C = cos(b), S = sin(b); c.position.set(px + (x - px) * C - (y - py) * S, py + (x - px) * S + (y - py) * C, 0); }
