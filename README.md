@@ -11,7 +11,7 @@ An original game, not affiliated with any other game. The maps, guns, cars, menu
 - **Team Deathmatch**: two teams, first to 50 kills
 - **Hardpoint**: hold the marked zone, and the zone moves
 - **Domination**: three flags, A, B and C. Stand by one to take it, first to 200
-- **Kill Confirmed**: the dead drop tags. Grab theirs to score, grab your team's to deny it, first to 40
+- **Kill Confirmed**: the dead drop their chain. Grab theirs to score, grab your team's to deny it, first to 40
 - **Search & Destroy**: one life a round. Plant the bomb at A or B, or stop it. First to four rounds
 - **Free for All**: no teams, first to 25 kills
 - **Gun Game**: every kill moves you to the next of 9 weapons. Win with the knife. A knife kill knocks the victim back one
