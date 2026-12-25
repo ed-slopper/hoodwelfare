@@ -47,7 +47,8 @@ Kills made by a streak do not count toward the next one. In Team Deathmatch, a t
 
 Online play is peer to peer over WebRTC. One player's browser hosts, up to 8 humans. Find game searches for real players for up to a minute, then bots fill the empty places. Bots are always marked BOT. The free public [PeerJS](https://peerjs.com) broker introduces players to each other, and there is no game server.
 
-- People in your room can see your IP address.
+- Voice chat is always on in online rooms, after the browser asks for the microphone. In a match only your team hears you. In the lobby, in free-for-all, in zombies and after a match everybody does. Turn your microphone off in Options, or mute somebody from the lobby or the scoreboard.
+- Voice goes straight between players, so everybody in your room can see your IP address.
 - Some strict networks cannot connect directly.
 - The host is trusted, and if the host leaves the room closes.
 

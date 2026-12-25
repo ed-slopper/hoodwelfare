@@ -12,7 +12,7 @@ export class Net {
   }
   async hostRoom(code) {
     this.code = code || Array.from({ length: 5 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join(''); await this.open(PFX + this.code); this.host = true;
-    this.peer.on('connection', c => { c.on('open', () => { const o = this.conns.get(c.peer); if (o && o !== c && o.open) return c.close(); /* one line per guest */ this.conns.set(c.peer, c); }); c.on('data', m => { if (m && typeof m === 'object' && this.conns.get(c.peer) === c) this.onMsg(m, c); }); const bye = () => { if (this.conns.get(c.peer) === c) { this.conns.delete(c.peer); this.onLeave(c.peer); } }; c.on('close', bye); c.on('error', bye); c.on('iceStateChanged', s => { if (s === 'failed' || s === 'closed') bye(); }); });
+    this.peer.on('connection', c => { c.on('open', () => { const o = this.conns.get(c.peer); if (o && o !== c && o.open) return c.close(); /* one line per guest */ this.conns.set(c.peer, c); }); c.on('data', m => { if (m && typeof m === 'object' && m.k !== 'vc' && this.conns.get(c.peer) === c) this.onMsg(m, c); }); const bye = () => { if (this.conns.get(c.peer) === c) { this.conns.delete(c.peer); this.onLeave(c.peer); } }; c.on('close', bye); c.on('error', bye); c.on('iceStateChanged', s => { if (s === 'failed' || s === 'closed') bye(); }); });
     return this.code;
   }
   async joinRoom(code, hello, ok4) { // ok4(welcome) false: not the kind of room we want, leave again
@@ -20,7 +20,7 @@ export class Net {
     return new Promise((res, rej) => {
       const c = this.peer.connect(PFX + code, { reliable: true, serialization: 'json' }); let ok = false; const fail = m => { if (ok === null) return; const was = ok; ok = null; clearTimeout(t); c.close(); was ? this.onDown() : rej(new Error(m)); }; const t = setTimeout(() => fail('Room did not respond.'), 9000);
       this.peerError = e => { if (!ok) fail(e.type === 'peer-unavailable' ? 'No room with that code.' : 'Connection failed.'); };
-      c.on('open', () => c.send(hello)); c.on('data', m => { if (!m || typeof m !== 'object') return; if (!ok && m.k === 'full') return fail('Room is full.'); if (!ok && m.k === 'wel') { if (ok4 && !ok4(m)) return fail('That room plays something else.'); ok = true; clearTimeout(t); this.conns.set('host', c); this.code = code; return res(m); } if (ok) this.onMsg(m, c); });
+      c.on('open', () => c.send(hello)); c.on('data', m => { if (!m || typeof m !== 'object') return; if (!ok && m.k === 'full') return fail('Room is full.'); if (!ok && m.k === 'wel') { if (ok4 && !ok4(m)) return fail('That room plays something else.'); ok = true; clearTimeout(t); this.conns.set('host', c); this.code = code; return res(m); } if (ok && m.k === 'vc') { /* who is in the room, for voice chat: the same in the lobby and in a match */ this.vc = m; this.onVoice?.(m); } else if (ok) this.onMsg(m, c); });
       c.on('close', () => fail('Host closed the room.')); c.on('iceStateChanged', s => { if (s === 'failed') fail('Your networks could not connect directly.'); });
     });
   }

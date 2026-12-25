@@ -10,6 +10,8 @@ import { Net, cleanName } from './net.js';
 import { controllers, pads } from './input.js';
 import { phone } from './touch.js';
 import { el, mark } from './menu-lobby-board.js';
+import { mark as speaker, ofRow, toggleMute, voiceState } from './voice.js';
+import { settings } from './input.js';
 import { card, lookOf, lookFor } from './menu-info.js';
 import { usePrivate, isPrivate } from './cac.js';
 import { split, total, rankName, TOP } from './ranks.js';
@@ -103,7 +105,7 @@ export function mountLobby(A) {
   function drop(i) { L.ctrls.splice(i, 1); if (L.last) { let k = 0; L.last = L.last.filter(r => r[4] !== '' || ++k <= L.ctrls.length); } M.sfx('back'); L.guest ? tellHost() : cast(); redo(); }
   // asked before the menu uses a button itself. true: used up here
   function key(k) {
-    if (sel >= 0 && !sum && L) { const n = L.rows.length; if (k === 'u' || k === 'd') { sel = (sel + (k === 'd' ? 1 : n - 1)) % n; M.sfx('move'); show1(); return true; } if (k === 'l' || k === 'b' || k === 'a') { sel = -1; M.sfx('back'); show1(); return true; } }
+    if (sel >= 0 && !sum && L) { const n = L.rows.length; if (k === 'u' || k === 'd') { sel = (sel + (k === 'd' ? 1 : n - 1)) % n; M.sfx('move'); show1(); return true; } if (k === 'a' && L.net && ofRow(sel) !== undefined) { toggleMute(ofRow(sel)); return true; } if (k === 'l' || k === 'b' || k === 'a') { sel = -1; M.sfx('back'); show1(); return true; } }
     else if (k === 'r' && L?.rows.length && !sum) { sel = Math.max(0, L.rows.findIndex(r => r[4] === '')); M.sfx('move'); show1(); return true; }
     if (!couch() || k !== 'a' && k !== 'b') return false; const P = pads(), at = i => L.ctrls.findIndex(c => isPad(c) && c.i === i), on = P.findIndex((g, i) => g.buttons[k === 'a' ? 0 : 1]?.value > .5 && (k === 'a' ? at(i) < 0 : at(i) > 0));
     if (on < 0) return false; k === 'a' ? join(new PadC(on)) : drop(at(on)); return true;
@@ -112,6 +114,7 @@ export function mountLobby(A) {
   /* ---- clock ---- */
   function tick() {
     if (!L) return clearInterval(timer); if (!L.net && L.end && !open()) L.end += 100; /* alone, the clock waits while you change your class */
+    if (L.net && beat % 3 === 0) paint(); /* the speakers follow who is on the line */
     if (++beat % 10 === 0) { tellHost(); if (!L.guest) { const s = JSON.stringify([prof.name, A.rk(), lookOf(prof)]); if (L.who && s !== L.who) { let k = 0; const N = party(L.ctrls.length, prof.name); if (L.last) for (const r of L.last) if (r[4] === '') r[0] = N[k++] || r[0]; cast(); } L.who = s; } } if (beat % 30 === 0 && L.end && !L.guest) cast();
     const t = left(); if (t !== L.t0) { L.t0 = t; if (t !== null && t < 6 && t > 0 && open()) M.sfx('move'); paint(); if (t === 0 && !L.guest) launch(); }
   }
@@ -122,13 +125,14 @@ export function mountLobby(A) {
     if (!box || !L) return; const L_ = [...box.querySelectorAll('.lb-r[data-r]')]; if (sel >= L.rows.length) sel = -1; L_.forEach(r => r.classList.toggle('sel', +r.dataset.r === sel)); const r = L.rows[sel >= 0 ? sel : hov] || L.rows.find(q => q[4] === '') || L.rows[0]; if (!r || !cardE) return; const k = r[3] ? lookFor([...r[0]].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7)) : { em: r[5], bn: r[6] }, key = JSON.stringify([r[0], r[1], k]); if (cardE.dataset.k === key) return; cardE.dataset.k = key; cardE.replaceChildren(card({ name: r[0], ...k, lv: r[1] }, 300));
   }
   function paint(force) {
-    if (!box || !L || !open()) return; if (headE) headE.textContent = head(); const key = JSON.stringify([L.rows, L.ctrls.map(c => c.label), sum, L.cfg.mode, L.cfg.map, L.code, L.note, L.ph, pads().length, votes()]); if (!force && key === drawn) return; drawn = key; box.replaceChildren(); box.className = 'lb-side'; cardE = el('div', 'lb-card', box); show1();
+    if (!box || !L || !open()) return; if (headE) headE.textContent = head(); const key = JSON.stringify([L.rows, L.ctrls.map(c => c.label), sum, L.cfg.mode, L.cfg.map, L.code, L.note, L.ph, pads().length, votes(), L.net ? [voiceState(), settings.mic, L.rows.map((_, i) => ofRow(i))] : 0]); if (!force && key === drawn) return; drawn = key; box.replaceChildren(); box.className = 'lb-side'; cardE = el('div', 'lb-card', box); show1();
     const top = el('div', 'lb-top', box); headE = el('b', '', top, head()); if (sum && L.st) return summary(); el('span', '', top, L.ph === 'inter' ? 'SCORE' : 'LEVEL');
     const list = el('div', 'lb-list', box); let me = 0; list.classList.toggle('many', L.rows.length > 13); box.style.setProperty("--n", L.rows.length + (L.kind === 'split' && L.ph === 'wait' ? 1 : 0));
-    for (const [i, [name, lv, sc, bot, own]] of L.rows.entries()) { const c = own === '' ? L.ctrls[me++] : null, r = el('div', 'lb-r' + (own === '' ? ' me' : '') + (bot ? ' bot' : ''), list); r.dataset.r = i; r.onpointerenter = () => { hov = i; sel = -1; show1(); }; r.onpointerleave = e => { if (e.pointerType !== 'touch' && hov === i) { hov = -1; show1(); } }; el('b', '', r, name); if (bot) el('small', '', r, 'BOT'); else if (c && L.ctrls.length > 1) el('small', '', r, c.label.startsWith('Game') ? `Controller ${c.i + 1}` : c.label); mark(r, lv); el('u', '', r, num(lv)); if (L.ph === 'inter') el('em', '', r, sc ?? ''); }
+    for (const [i, [name, lv, sc, bot, own]] of L.rows.entries()) { const c = own === '' ? L.ctrls[me++] : null, r = el('div', 'lb-r' + (own === '' ? ' me' : '') + (bot ? ' bot' : ''), list); r.dataset.r = i; r.onpointerenter = () => { hov = i; sel = -1; show1(); }; r.onpointerleave = e => { if (e.pointerType !== 'touch' && hov === i) { hov = -1; show1(); } }; el('b', '', r, name); if (!bot && L.net) speaker(r, ofRow(i), name); if (bot) el('small', '', r, 'BOT'); else if (c && L.ctrls.length > 1) el('small', '', r, c.label.startsWith('Game') ? `Controller ${c.i + 1}` : c.label); mark(r, lv); el('u', '', r, num(lv)); if (L.ph === 'inter') el('em', '', r, sc ?? ''); }
     const spot = couch() && L.ctrls.length < 4 && joinHint(); if (spot) { const own = L.kind === 'split' && L.ph === 'wait', r = el('div', 'lb-r free', own ? list : box); if (own) list.insertBefore(r, list.children[L.ctrls.length]); else r.classList.add('hint'); el('b', '', r).append(...spot); if (spot.pick) { r.dataset.nav = ''; r.onclick = spot.pick; } }
-    show1(); const f = el('div', 'lb-foot', box), all = L.rows.length; el('div', 'lb-map', f, (L.ph === 'inter' && L.cfg.mode !== 'dad' ? 'Next: ' : '') + M.mapInfo(L.cfg.map).name); if (L.net || L.note) { const c = el('div', 'lb-code', f); if (L.code && !L.note) { el('span', '', c, 'Room code'); el('b', '', c, L.code); } else el('span', '', c, L.note || ''); } if (L.seek && L.cfg.mode !== 'dad') { const c = el('div', 'lb-code', f); el('span', '', c, 'Only real people are in this list. Bots join when the timer ends.'); } if (!L.busy) el('div', 'lb-n', f, `${all}/${Math.max(all, L.cfg.mode === 'dad' ? L.net ? MAX : 4 : 12)} Players`);
+    show1(); const f = el('div', 'lb-foot', box), all = L.rows.length; el('div', 'lb-map', f, (L.ph === 'inter' && L.cfg.mode !== 'dad' ? 'Next: ' : '') + M.mapInfo(L.cfg.map).name); if (L.net || L.note) { const c = el('div', 'lb-code', f); if (L.code && !L.note) { el('span', '', c, 'Room code'); el('b', '', c, L.code); } else el('span', '', c, L.note || ''); } if (L.seek && L.cfg.mode !== 'dad') { const c = el('div', 'lb-code', f); el('span', '', c, 'Only real people are in this list. Bots join when the timer ends.'); } if (L.net && !L.busy && !L.note) { const c = el('div', 'lb-code lb-vo', f); el('span', '', c, voiceLine()); } if (!L.busy) el('div', 'lb-n', f, `${all}/${Math.max(all, L.cfg.mode === 'dad' ? L.net ? MAX : 4 : 12)} Players`);
   }
+  const voiceLine = () => settings.mic === false ? 'Your microphone is off. Press your own speaker to turn it on.' : { on: 'Your microphone is on. Press a speaker to mute.', ask: 'Allow the microphone to talk. You can listen without it.', no: 'The browser blocks your microphone. You can still listen.', none: 'No microphone found. You can still listen.' }[voiceState()] || 'Voice chat is starting...';
   // how the next person on this machine gets in
   function joinHint() {
     const used = L.ctrls.filter(isPad).length, kb = L.ctrls.some(c => c instanceof KBC); if (pads().length > used) { const g = el('i', 'lb-a', null, 'A'); return ['Press ', g, ' on a controller to join']; }

@@ -76,7 +76,7 @@ export class Hud {
     arrow(p.x, p.z, p.yaw, 'rgba(90,60,0,.5)', '#ffc02e', 11);
     g.strokeStyle = 'rgba(225,240,238,.55)'; g.lineWidth = 1.5; g.strokeRect(1, top, S - 2, S - top - 1); g.fillStyle = 'rgba(18,26,28,.5)'; g.fillRect(0, 0, S, top); g.font = '700 15px Bahnschrift,"Arial Narrow",Arial,sans-serif'; g.textAlign = 'center'; for (let i = 0; i < 8; i++) { let a = i * Math.PI / 4 + p.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(a) < 1.3) { const x = H + a / 1.3 * (H - 8); g.fillStyle = 'rgba(0,0,0,.7)'; g.fillText(DIRS[i], x + 1, 17); g.fillStyle = i % 2 ? '#c9d4d2' : '#fff'; g.fillText(DIRS[i], x, 16); } } g.fillStyle = '#ffc02e'; g.fillRect(H - 1, 0, 2, 4);
   }
-  board(G, on, rects) { drawBoard($('board'), G, on, rects); }
+  board(G, on, rects, pads) { drawBoard($('board'), G, on, rects, pads); }
   end(G, r) { const me = G.locals[0]; let t, m, win = false; if (G.dad) { win = !!r.dad; t = win ? 'YOU MADE IT' : `ROUND ${G.dm.r}`; m = String(r.m || '').slice(0, 140); } else if (G.ffa) { win = G.locals.some(p => p && p.id === r.id); t = win ? 'YOU ATE' : 'YOU STARVED'; m = `${String(r.who).slice(0, 16)} runs this block now.`; if (r.sw) m = `${String(r.who).slice(0, 16)} called in SWAT.`; } else { win = r.team === me?.team; t = r.team < 0 ? 'TIE. NOBODY EATS.' : win ? 'RENT IS PAID' : 'EVICTED'; m = r.team < 0 ? 'Everybody go home.' : `${TEAMS[r.team]?.name} takes it, ${Math.floor(G.score[0])} to ${Math.floor(G.score[1])}.`; if (r.sw) m = `${TEAMS[r.team]?.name} called in SWAT.`; } this.onEnd(G, t, m, win); }
   clear() { document.body.classList.remove('fly'); this.r.replaceChildren(); $('feed').replaceChildren(); $('board').hidden = true; document.body.classList.remove('split', 'small'); }
 }

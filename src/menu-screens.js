@@ -38,6 +38,7 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Voice chat', 'Your microphone is live in online rooms, no button to hold. You hear your team in a match and everybody in the lobby and after the match. A speaker shows who talks. Press it in the lobby or on the scoreboard to mute somebody, or press your own to mute yourself.'],
   ['Look at your gun', 'Press F to turn your gun over. Press F again to get the knife out and flip it. On a phone or controller, press reload with a full mag.'],
   ['One-hand aim', 'Aiming turns pistols on their side and holds long guns out in one hand. The sight still sits where the shots go.'],
   ['Knife lunge', 'Press knife with somebody a few steps ahead and you rush in and stab them.'],
@@ -78,8 +79,8 @@ for (const n of ['gamepadconnected', 'gamepaddisconnected']) addEventListener(n,
 let restyle = false, heard = 0;
 // one slider for every kind of sound. Moving one lets you hear it
 S.sound = {
-  title: 'Sound', cls: 'set', items: () => { const v = A().vol, L = [['all', 'Everything', 'All sounds together.'], ['guns', 'Guns', 'Shots, reloads and explosions.'], ['hits', 'Hit marker', 'The tick when you hit somebody.'], ['steps', 'Footsteps', 'Steps, slides and landings.'], ['voices', 'Character voices', 'What the people in the match say.'], ['call', 'Announcer', 'The voice that calls the match.'], ['music', 'Music', 'The title songs, and the beat in matches.'], ['amb', 'Background', 'Traffic, wind and other sounds of the map.'], ['sfx', 'Other effects', 'Knife, killstreaks, zombies and getting hurt.'], ['menu', 'Menu clicks', 'Moving around in the menus.']];
-    return [...L.map(([k, t, desc], i) => ({ t, desc, sep: i === 1 || i === 4 || i === 7, bar: () => v[k], val: () => Math.round(v[k] * 100) + '%', step: d => { v[k] = +Math.max(0, Math.min(1, v[k] + d * .05)).toFixed(2); A().saved(); const n = performance.now(); if (n > heard) { heard = n + (k === 'call' || k === 'voices' ? 1500 : 160); A().hear?.(k); } } })), { t: 'Reset', sep: true, desc: 'Back to how it came.', on: () => { A().resetVol(); M.refresh(); } }]; },
+  title: 'Sound', cls: 'set', items: () => { const v = A().vol, L = [['all', 'Everything', 'All sounds together.'], ['guns', 'Guns', 'Shots, reloads and explosions.'], ['hits', 'Hit marker', 'The tick when you hit somebody.'], ['steps', 'Footsteps', 'Steps, slides and landings.'], ['voices', 'Character voices', 'What the people in the match say.'], ['voip', 'Voice chat', 'What real players say into their microphones.'], ['call', 'Announcer', 'The voice that calls the match.'], ['music', 'Music', 'The title songs, and the beat in matches.'], ['amb', 'Background', 'Traffic, wind and other sounds of the map.'], ['sfx', 'Other effects', 'Knife, killstreaks, zombies and getting hurt.'], ['menu', 'Menu clicks', 'Moving around in the menus.']];
+    return [...L.map(([k, t, desc], i) => ({ t, desc, sep: i === 1 || i === 4 || i === 8, bar: () => v[k], val: () => Math.round(v[k] * 100) + '%', step: d => { v[k] = +Math.max(0, Math.min(1, v[k] + d * .05)).toFixed(2); A().saved(); const n = performance.now(); if (n > heard) { heard = n + (k === 'call' || k === 'voices' ? 1500 : 160); A().hear?.(k); } } })), { t: 'Reset', sep: true, desc: 'Back to how it came.', on: () => { A().resetVol(); M.refresh(); } }]; },
 };
 S.settings = {
   title: 'Options', cls: 'set', items: () => {
@@ -87,6 +88,7 @@ S.settings = {
     return [{ t: 'Name', desc: 'What other players see.', input: { get: () => M.prof.name, max: 16, set: n => A().rename(n) } },
       A().phone ? sl('Look speed', 'How far the view turns when you drag.', s, 'touch', .3, 2.5, { sep: true }) : sl('Mouse sensitivity', 'How far the view turns when you move the mouse.', s, 'sens', .2, 3, { sep: true }), (!A().phone || A().pads().length > 0) && sl('Gamepad sensitivity', 'How fast the right stick turns the view.', s, 'pad', .3, 2), sw('Invert look', 'Up looks down and down looks up.', s, 'invert'),
       sl('Volume', 'Everything at once.', v, 'all', 0, 1, { sep: true }), { t: 'Sound', desc: 'Guns, voices, music and more, each on its own.', on: () => M.go('sound') },
+      { t: 'Microphone', desc: 'Voice chat in online rooms. Always on, no button to hold. Your team hears you in a match, everybody hears you in the lobby.', val: () => onoff(s.mic !== false), step: () => { s.mic = s.mic === false; A().saved(); } },
       { t: 'Graphics', sep: true, desc: 'Low is for phones and old laptops.', val: () => ({ low: 'Low', med: 'Medium', high: 'High' })[s.quality] || 'Medium', step: d => { s.quality = turn(['low', 'med', 'high'], s.quality, d); A().saved('q'); } },
       { t: 'Style', desc: () => restyle ? 'Reload the page to see the new style.' : 'How real the picture looks.', val: () => ['Cartoon', 'Halfway', 'Realistic', 'Overcast, grimy'][s.look], step: d => { s.look = (s.look + d + 4) % 4; restyle = true; A().saved(); setTimeout(M.refresh); } }, { t: 'Moving background', desc: 'The picture behind the menus moves.', val: () => onoff(s.splash !== false), step: () => { s.splash = s.splash === false; A().saved(); M.moving(); } }, sw('Killcams', 'Shows how you got killed.', s, 'kc'), sw('Full screen in matches', 'Goes full screen when a match starts.', s, 'full')];
   },

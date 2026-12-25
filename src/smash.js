@@ -65,9 +65,23 @@ let HOLE; function hole() {
   g.beginPath(); P.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); g.fillStyle = '#08090b'; g.fill(); g.lineWidth = 2.6; g.strokeStyle = 'rgba(205,225,228,.85)'; g.stroke(); g.lineWidth = 1; g.strokeStyle = 'rgba(20,28,30,.9)'; g.stroke(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return HOLE = t;
 }
 let MT; const mats = () => MT ??= {
+  edge: new THREE.MeshStandardMaterial({ color: '#9fb8b8', transparent: true, opacity: .42, roughness: .15, metalness: 0, side: 2, depthWrite: false, envMapIntensity: .8 }),
   bit: new THREE.MeshStandardMaterial({ color: '#d8ebec', transparent: true, opacity: .62, roughness: .08, metalness: 0, side: 2, depthWrite: false, envMapIntensity: 1.5 }), hole: new THREE.MeshStandardMaterial({ map: hole(), transparent: true, depthWrite: false, roughness: .35, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }),
   wreck: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .93, metalness: .25, side: 2, envMapIntensity: .5 }) };
 const NB = phone ? 90 : 240, NE = phone ? 700 : 2400, NH = 120, Z4 = new THREE.Matrix4().makeScale(0, 0, 0), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E3 = new THREE.Euler(), S3 = v3(1, 1, 1), P3 = v3(0, 0, 0);
+
+// the outline of an upright pane, as [h, y, h, y, outwards h, outwards y]: edges that only one triangle of its face has
+function rim(p) {
+  const a = p.m.geometry.attributes.position.array, ix = p.m.geometry.index?.array, X = p.ax === 0, u = X ? 2 : 0, E = new Map(), seen = new Set(), K = q => Math.round(q[0] * 500) + ',' + Math.round(q[1] * 500), mid = (p.b[p.ax] + p.b[p.ax + 3]) / 2, thick = p.d[p.ax] > .003;
+  for (const t of p.T) {
+    const v = [0, 1, 2].map(j => (ix ? ix[t * 3 + j] : t * 3 + j) * 3), q = v.map(o => [a[o + u], a[o + 1]]); if (thick && v.some(o => a[o + p.ax] < mid)) continue; if (Math.abs((q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) - (q[2][0] - q[0][0]) * (q[1][1] - q[0][1])) < 1e-4) continue;
+    const k = q.map(K).sort().join(' '); if (seen.has(k)) continue; seen.add(k); /* both sides of a flat sheet count once */ for (let j = 0; j < 3; j++) { const A = q[j], B = q[(j + 1) % 3], C = q[(j + 2) % 3], e = [K(A), K(B)].sort().join(' '); E.has(e) ? E.set(e, null) : E.set(e, [A, B, C]); }
+  }
+  return [...E.values()].filter(Boolean).map(([A, B, C]) => { const l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1; let nh = (B[1] - A[1]) / l, ny = -(B[0] - A[0]) / l; if ((C[0] - A[0]) * nh + (C[1] - A[1]) * ny > 0) { nh = -nh; ny = -ny; } return [...A, ...B, nh, ny]; });
+}
+
+// is this point on the glass itself? The box around a slanted or odd pane is mostly air
+function onGlass(p, h, y) { const R = p.rim ??= rim(p); if (R.length < 3) return true; let k = false; for (const [a, b, c, d] of R) if (b > y !== d > y && h < (c - a) * (y - b) / (d - b) + a) k = !k; return k; }
 
 /* ---------- one match ---------- */
 export class Smash {
@@ -75,7 +89,7 @@ export class Smash {
     this.G = G; const W = this.W = G.world; readyMap(W); const B = W.breaks; this.P = B.panes; this.R = B.rides.map(r => ({ ...r, hp: HP[r.k], max: HP[r.k], fire: [], gone: new Set() })); this.T = W.tanks.map(t => ({ ...t, hp: 70 })); this.off = new Set(); this.sash = new Set(); this.undo = []; this.wr = []; this.late = [];
     const m = mats(), g = this.g = new THREE.Group(); G.scene.add(g); const t = new THREE.BufferGeometry(); t.setAttribute('position', new THREE.Float32BufferAttribute([-.5, -.4, 0, .5, -.3, 0, -.1, .6, 0], 3)); t.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
     this.bits = new THREE.InstancedMesh(t, m.bit, NB); this.b = Array.from({ length: NB }, () => ({ t: 0 })); this.bi = 0; for (let i = 0; i < NB; i++) this.bits.setMatrixAt(i, Z4);
-    const e = new THREE.BufferGeometry(); this.ep = new Float32Array(NE * 9); e.setAttribute('position', new THREE.BufferAttribute(this.ep, 3)); e.setAttribute('normal', new THREE.BufferAttribute(this.en = new Float32Array(NE * 9), 3)); this.edge = new THREE.Mesh(e, m.bit); this.ei = 0; this.eu = 0; e.setDrawRange(0, 0);
+    const e = new THREE.BufferGeometry(); this.ep = new Float32Array(NE * 9); e.setAttribute('position', new THREE.BufferAttribute(this.ep, 3)); e.setAttribute('normal', new THREE.BufferAttribute(this.en = new Float32Array(NE * 9), 3)); this.edge = new THREE.Mesh(e, m.edge); this.ei = 0; this.eu = 0; e.setDrawRange(0, 0);
     this.holes = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), m.hole, NH); this.hi = 0; for (let i = 0; i < NH; i++) this.holes.setMatrixAt(i, Z4); for (const q of [this.bits, this.edge, this.holes]) { q.frustumCulled = false; g.add(q); }
   }
   // drawn once while loading, so the first car does not stall the game
@@ -90,18 +104,23 @@ export class Smash {
   }
 
   /* ---- glass ---- */
-  shards(b, ax, dx, dy, dz, n) {
+  shards(b, ax, dx, dy, dz, n, p) {
     const W = this.W, G = this.G, X = (b[0] + b[3]) / 2, Y = (b[1] + b[4]) / 2, Z = (b[2] + b[5]) / 2, fl = [-1, 1].map(s => { const h = W.ray(X + (ax === 0 ? s * .4 : 0), Y, Z + (ax === 2 ? s * .4 : 0), 0, -1, 0, 30); return h ? Y - h.t : 0; });
-    for (let i = 0; i < n; i++) { const o = this.b[this.bi = (this.bi + 1) % NB]; o.x = rand(b[0], b[3]); o.y = rand(b[1], b[4]); o.z = rand(b[2], b[5]); const q = rand(.4, 3.4), s = Math.random() < .78 ? 1 : -.5; o.vx = dx * q * s + rand(-.7, .7); o.vy = rand(-.6, 1.4) + dy * q; o.vz = dz * q * s + rand(-.7, .7); o.a = rand(6); o.b = rand(6); o.w = rand(-11, 11); o.s = rand(.05, .19) * (Math.random() < .2 ? 1.6 : 1); o.f = fl[(ax === 0 ? o.vx : o.vz) > 0 ? 1 : 0] + .012; o.t = rand(5, 9); }
+    for (let i = 0; i < n; i++) { const o = this.b[this.bi = (this.bi + 1) % NB]; o.x = rand(b[0], b[3]); o.y = rand(b[1], b[4]); o.z = rand(b[2], b[5]); if (p?.rim) for (let k = 0; k < 6 && !onGlass(p, ax === 0 ? o.z : o.x, o.y); k++) { o.x = rand(b[0], b[3]); o.y = rand(b[1], b[4]); o.z = rand(b[2], b[5]); } const q = rand(.4, 3.4), s = Math.random() < .78 ? 1 : -.5; o.vx = dx * q * s + rand(-.7, .7); o.vy = rand(-.6, 1.4) + dy * q; o.vz = dz * q * s + rand(-.7, .7); o.a = rand(6); o.b = rand(6); o.w = rand(-11, 11); o.s = rand(.05, .19) * (Math.random() < .2 ? 1.6 : 1); o.f = fl[(ax === 0 ? o.vx : o.vz) > 0 ? 1 : 0] + .012; o.t = rand(5, 9); }
     const [d, a] = G.hear({ x: X, z: Z }); if (d < 60 && !(this.gt > G.clock)) { this.gt = G.clock + .05; play('glass', Math.min(1.1, .6 + n * .015) / (1 + d * .07), a); }
   }
-  teeth(p) { // what stays in the frame
-    if (p.ax !== 0 && p.ax !== 2) return; const u = p.ax === 0 ? 2 : 0, [a0, a1, y0, y1] = [p.b[u], p.b[u + 3], p.b[1], p.b[4]], c = p.ax === 0 ? p.x : p.z, put = (...q) => { const o = this.ei++ % NE * 9; for (let i = 0; i < 3; i++) { const h = q[i * 2], y = q[i * 2 + 1]; this.ep.set(u === 0 ? [h, y, c] : [c, y, h], o + i * 3); this.en.set(u === 0 ? [0, 0, 1] : [1, 0, 0], o + i * 3); } };
-    for (const [lo, hi, F] of [[a0, a1, (s, h) => [s, y0 + h]], [a0, a1, (s, h) => [s, y1 - h]], [y0, y1, (s, h) => [a0 + h, s]], [y0, y1, (s, h) => [a1 - h, s]]]) for (let s = lo; s < hi - .02;) { const w = Math.min(hi - s, rand(.06, .3)); if (Math.random() < .68) put(...F(s, 0), ...F(s + w, 0), ...F(s + w * rand(.1, .9), rand(.03, Math.random() < .25 ? .32 : .14))); s += w; }
+  // what stays in the frame: small teeth along the real edge of the glass, and only where something solid holds it. A railing or a slanted escalator side has air around it
+  teeth(p) {
+    if (p.ax !== 0 && p.ax !== 2) return; const W = this.W, X = p.ax === 0, c = X ? p.x : p.z, put = (...q) => { const o = this.ei++ % NE * 9; for (let i = 0; i < 3; i++) { const h = q[i * 2], y = q[i * 2 + 1]; this.ep.set(X ? [c, y, h] : [h, y, c], o + i * 3); this.en.set(X ? [1, 0, 0] : [0, 0, 1], o + i * 3); } };
+    const at = (h, y, dh, dy) => W.ray(X ? c : h, y, X ? h : c, X ? 0 : dh, dy, X ? dh : 0, .13);
+    for (const [h0, y0, h1, y1, nh, ny] of p.rim ??= rim(p)) {
+      const L = Math.hypot(h1 - h0, y1 - y0), th = (h1 - h0) / L, ty = (y1 - y0) / L; if (L < .1) continue;
+      for (let s = 0; s < L - .03;) { const w = Math.min(L - s, rand(.05, .2)), m = s + w / 2, h = h0 + th * m, y = y0 + ty * m; if (Math.random() < .5 && at(h - nh * .05, y - ny * .05, nh, ny)) { const k = s + w * rand(.15, .85), e = rand(.02, Math.random() < .15 ? .13 : .07); put(h0 + th * s, y0 + ty * s, h0 + th * (s + w), y0 + ty * (s + w), h0 + th * k - nh * e, y0 + ty * k - ny * e); } s += w; }
+    }
     const g = this.edge.geometry; g.setDrawRange(0, Math.min(this.ei, NE) * 3); for (const k of ['position', 'normal']) g.attributes[k].needsUpdate = true;
   }
   crack(p, dx = 0, dy = 0, dz = 0, quiet) {
-    if (this.off.has(p)) return false; this.off.add(p); this.fold(p.m, p.T); if (p.col) p.col.on = false; if (quiet) { this.teeth(p); return true; } if (!dx && !dz && !dy) { p.ax === 0 ? dx = 1 : dz = 1; } this.teeth(p); const A = [...p.d].sort((a, b) => b - a), k = phone ? .5 : 1; this.shards(p.b, p.ax, dx, dy, dz, Math.round(Math.min(64, 14 + A[0] * A[1] * 13) * k)); return true;
+    if (this.off.has(p)) return false; this.off.add(p); if (p.ax === 0 || p.ax === 2) p.rim ??= rim(p); this.fold(p.m, p.T); if (p.col) p.col.on = false; if (quiet) { this.teeth(p); return true; } if (!dx && !dz && !dy) { p.ax === 0 ? dx = 1 : dz = 1; } this.teeth(p); const A = [...p.d].sort((a, b) => b - a), k = phone ? .5 : 1; this.shards(p.b, p.ax, dx, dy, dz, Math.round(Math.min(64, 14 + A[0] * A[1] * 13) * k), p); return true;
   }
   // a window that is only painted on a wall gets a black hole with cracks
   smashWin(i, up, dx, dz, quiet) { const o = this.W.wins[i], k = i * 2 + up; if (!o || this.sash.has(k)) return; this.sash.add(k); const w = o.w * .74, h = o.h * .4, y = o.y + o.h * (up ? .72 : .28), f = Math.random() < .5 ? -1 : 1; Q.setFromEuler(E3.set(0, Math.atan2(o.nx, o.nz), 0)); this.holes.setMatrixAt(this.hi++ % NH, M4.compose(P3.set(o.x + o.nx * .02, y, o.z + o.nz * .02), Q, S3.set(w, h * (i & 1 ? 1 : .96), 1))); this.holes.instanceMatrix.needsUpdate = true; if (quiet) return; const e = Math.abs(o.nx) > .5; this.shards([o.x - (e ? 0 : w * .4) + o.nx * .06, y - h * .4, o.z - (e ? w * .4 : 0) + o.nz * .06, o.x + (e ? 0 : w * .4) + o.nx * .06, y + h * .4, o.z + (e ? w * .4 : 0) + o.nz * .06], e ? 0 : 2, o.nx * .6 * f * f, 0, o.nz * .6, phone ? 8 : 16); }
@@ -109,7 +128,7 @@ export class Smash {
   /* ---- a round flew from a to b. Every machine works out the glass, the host also counts what cars and bottles take ---- */
   shot(a, b, by, dmg) {
     const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, L = Math.hypot(dx, dy, dz) || 1, ux = dx / L, uy = dy / L, uz = dz / L, o = [a.x, a.y, a.z], D = [dx, dy, dz], host = this.G.host;
-    for (const p of this.P) { if (this.off.has(p)) continue; let lo = 0, hi = 1; for (let k = 0; k < 3 && lo <= hi; k++) { const e = k === p.ax ? .03 : 0, q = 1 / (D[k] || 1e-9), s = (p.b[k] - e - o[k]) * q, t = (p.b[k + 3] + e - o[k]) * q; lo = Math.max(lo, Math.min(s, t)); hi = Math.min(hi, Math.max(s, t)); } if (lo <= hi && this.crack(p, ux, uy, uz) && host) this.G.emit({ t: 'gl', x: r2(p.x), y: r2(p.y), z: r2(p.z) }); }
+    for (const p of this.P) { if (this.off.has(p)) continue; let lo = 0, hi = 1; for (let k = 0; k < 3 && lo <= hi; k++) { const e = k === p.ax ? .03 : 0, q = 1 / (D[k] || 1e-9), s = (p.b[k] - e - o[k]) * q, t = (p.b[k + 3] + e - o[k]) * q; lo = Math.max(lo, Math.min(s, t)); hi = Math.min(hi, Math.max(s, t)); } if (lo <= hi && (p.ax === 0 || p.ax === 2)) { const m = (lo + hi) / 2; if (!onGlass(p, p.ax === 0 ? o[2] + dz * m : o[0] + dx * m, o[1] + dy * m)) continue; } if (lo <= hi && this.crack(p, ux, uy, uz) && host) this.G.emit({ t: 'gl', x: r2(p.x), y: r2(p.y), z: r2(p.z) }); }
     this.dent(b, ux, uz, by, dmg);
   }
   dent(b, ux, uz, by, dmg) {
