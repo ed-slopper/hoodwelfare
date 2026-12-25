@@ -1,5 +1,5 @@
 // Guns are layered from public-domain field recordings (assets/snd), voices are pre-generated clips, the beat and small sounds are synthesised.
-let ctx, master, sfx, mus, noise, on = false, guns, duck, vox; const BUF = {}, SHOTS = { switchy: 3, taco: 3, babyblue: 2, deuce: 2, repo: 2, sweeper: 2, pastdue: 2 };
+let ctx, master, sfx, mus, noise, on = false, guns, duck, vox, shots; const BUF = {}, SHOTS = { switchy: 3, taco: 3, babyblue: 2, deuce: 2, repo: 2, sweeper: 2, pastdue: 2 };
 export const VO = ['go', 'win', 'lose', 'lead', 'behind', 'close', 'ready', 'hot', 'spree', 'last', 'enemy', 's_auntie', 's_crate', 's_pills', 's_mama', 's_buick', 's_pigeon', 's_support', 's_first', 'round', 'dogs', 'big', 'clear'];
 async function fill() { const list = [...Object.entries(SHOTS).flatMap(([g, n]) => [...Array(n).keys()].map(i => g + i).concat(g + '_far')), 'boom', 'magout', 'magin', 'rack', 'shell', 'pump'].map(n => [n, `assets/snd/${n}.flac`]).concat(VO.map(n => ['vo_' + n, `assets/vo/${n}.mp3`]), [0, 1].map(n => ['gang' + n, `assets/vo/gang${n}.flac`])); await Promise.all(list.map(async ([n, u]) => { try { const q = await fetch(u); if (q.ok) BUF[n] = await ctx.decodeAudioData(await q.arrayBuffer()); } catch (e) { console.warn('sound not loaded', n, e); } })); }
 // play a clip. lp: lowpass, at: delay
@@ -9,27 +9,30 @@ export const vol = { sfx: .8, music: .45, voice: true };
 export function initAudio() {
   if (ctx) { if (ctx.state !== 'running') ctx.resume(); return; } try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { } // iPhone: the silent switch does not mute the game
   ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createDynamicsCompressor(); master.threshold.value = -14; master.ratio.value = 5; master.connect(ctx.destination);
-  sfx = ctx.createGain(); mus = ctx.createGain(); sfx.connect(master); duck = ctx.createGain(); mus.connect(duck); duck.connect(master); guns = ctx.createGain(); { const l = ctx.createDynamicsCompressor(); l.threshold.value = -5; l.ratio.value = 9; l.attack.value = .003; l.release.value = .09; l.knee.value = 4; guns.connect(l); const w = ctx.createWaveShaper(), c = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i / 1024 - 1) * 2; c[i] = Math.sign(x) * (Math.abs(x) < .6 ? Math.abs(x) : .6 + .38 * Math.tanh((Math.abs(x) - .6) / .38)); } w.curve = c; w.oversample = '2x'; const h = ctx.createGain(); h.gain.value = .5; l.connect(h); h.connect(w); w.connect(ctx.destination); // rounds the peaks off instead of clipping them
+  sfx = ctx.createGain(); mus = ctx.createGain(); sfx.connect(master); duck = ctx.createGain(); mus.connect(duck); duck.connect(master); guns = ctx.createGain(); { const l = ctx.createDynamicsCompressor(); l.threshold.value = -5; l.ratio.value = 9; l.attack.value = .003; l.release.value = .09; l.knee.value = 4; guns.connect(l); const w = ctx.createWaveShaper(), c = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i / 1024 - 1) * 2; c[i] = Math.sign(x) * (Math.abs(x) < .6 ? Math.abs(x) : .6 + .38 * Math.tanh((Math.abs(x) - .6) / .38)); } w.curve = c; w.oversample = '2x'; const h = ctx.createGain(); h.gain.value = .5; l.connect(h); h.connect(w); w.connect(ctx.destination); shots = ctx.createGain(); shots.connect(guns); // rounds the peaks off instead of clipping them
     vox = ctx.createGain(); vox.connect(l); } setVol(); fill();
   noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 }
 export function setVol() { if (!ctx) return; sfx.gain.value = vol.sfx; guns.gain.value = vol.sfx * 1.25; vox.gain.value = vol.sfx * 1.15; mus.gain.value = vol.music * .6; }
+// what the sound of a place hangs on: ctx, the effects bus, and all shots before the volume setting (for echo). Null until sound may start
+export const kit = () => ctx ? { ctx, sfx, shots } : null;
 const ok = () => ctx && ctx.state === 'running';
 function out(g, pan = 0) { const v = ctx.createGain(); v.gain.value = g; const p = ctx.createStereoPanner(); p.pan.value = pan; v.connect(p); p.connect(sfx); setTimeout(() => p.disconnect(), 3000); return v; }
 function burst(dst, t, len, f, type = 'lowpass', g = 1, q = .7, f2 = f) { const s = ctx.createBufferSource(), b = ctx.createBiquadFilter(), v = ctx.createGain(); s.buffer = noise; b.type = type; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t + len); b.Q.value = q; v.gain.setValueAtTime(g, t); v.gain.exponentialRampToValueAtTime(.001, t + len); s.connect(b); b.connect(v); v.connect(dst); s.start(t, Math.random()); s.stop(t + len); }
 function tone(dst, t, len, f, f2 = f, type = 'sine', g = 1) { const o = ctx.createOscillator(), v = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + len); v.gain.setValueAtTime(g, t); v.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(v); v.connect(dst); o.start(t); o.stop(t + len); }
 const GS = { switchy: [3800, .13, 150, .8], babyblue: [3300, .19, 125, .95], deuce: [2600, .3, 95, 1.2], taco: [2700, .2, 105, 1.05], repo: [3600, .17, 135, .9], sweeper: [1900, .36, 75, 1.4], pastdue: [2300, .6, 58, 1.6], defroster: [900, .5, 60, 1.2] };
 let alt = 0;
-export function gun(id, dist = 0, pan = 0, sup = 0) {
+// wall: 0 free line to it, 1 behind solid walls: duller, a little softer, its far roll hardly touched
+export function gun(id, dist = 0, pan = 0, sup = 0, wall = 0) {
   if (!ok()) return;
   if (BUF[id + 0]) { // close crack plus body up close, only the low roll far away
-    const own = dist < 1, n = id + alt++ % SHOTS[id], rate = .965 + Math.random() * .07, near = own ? 1 : .62 / (1 + dist * dist * .006), far = own ? .3 : Math.min(1, dist / 18) * .75 / (1 + dist * .03); if (sup) { clip(n, guns, near * .5, { rate: rate * 1.12, lp: 1300, pan }); clip('rack', guns, near * .12, { rate: 1.6, pan }); return; }
-    if (near > .02) clip(n, guns, near, { rate, pan, lp: own ? 0 : Math.max(1200, 15000 - dist * 420) }); if (far > .03) clip(id + '_far', guns, far, { rate, pan, at: own ? .012 : Math.min(.12, dist / 340) }); if (own) dip(.5, .16); return;
+    const own = dist < 1, n = id + alt++ % SHOTS[id], rate = .965 + Math.random() * .07, near = own ? 1 : .62 / (1 + dist * dist * .006), far = own ? .3 : Math.min(1, dist / 18) * .75 / (1 + dist * .03); if (sup) { clip(n, shots, near * .5, { rate: rate * 1.12, lp: 1300 - 600 * wall, pan }); if (wall < .6) clip('rack', shots, near * .12, { rate: 1.6, pan }); return; }
+    if (near > .02) clip(n, shots, near * (1 - .25 * wall), { rate, pan, lp: own ? 0 : Math.max(1200, 15000 - dist * 420) ** (1 - wall) * 850 ** wall }); if (far > .03) clip(id + '_far', shots, far, { rate, pan, lp: wall > .3 ? 5200 - 3200 * wall : 0, at: own ? .012 : Math.min(.12, dist / 340) }); if (own) dip(.5, .16); return;
   } const t = ctx.currentTime, [f, l, th, g] = GS[id], a = g / (1 + dist * dist * .004), far = Math.max(.12, 1 - dist / 70); if (a < .02) return; const o = out(a * .55, pan);
   burst(o, t, l, f * far, 'lowpass', 1.3, .8, 260); burst(o, t, .03, 7000 * far + 200, 'highpass', .5); tone(o, t, l * .8, th * 1.9, th * .45, 'sine', 1.2); if (dist < 1) { burst(o, t, .009, 3000, 'bandpass', 1.1, 1.2); tone(o, t, .05, th * 3.2, th * .8, 'triangle', .7); burst(o, t + .045, .02, 3600, 'bandpass', .22, 4); } burst(o, t + .05, l * 2.4, 700 * far, 'lowpass', .22, .5, 180);
 }
 export function play(n, g = 1, pan = 0) {
-  if (!ok() || g < .02) return; if (BUF[n] && ['boom', 'magout', 'magin', 'rack', 'shell', 'pump'].includes(n)) { clip(n, n === 'boom' ? guns : sfx, g * (n === 'boom' ? 1.1 : .75), { pan, rate: .97 + Math.random() * .06 }); if (n === 'boom' && g > .5) dip(.25, .5); return; } const t = ctx.currentTime, o = out(g, pan);
+  if (!ok() || g < .02) return; if (BUF[n] && ['boom', 'magout', 'magin', 'rack', 'shell', 'pump'].includes(n)) { clip(n, n === 'boom' ? shots : sfx, g * (n === 'boom' ? 1.1 : .75), { pan, rate: .97 + Math.random() * .06 }); if (n === 'boom' && g > .5) dip(.25, .5); return; } const t = ctx.currentTime, o = out(g, pan);
   switch (n) {
     // hit marker: a crisp tick with a little body, a bright crack for heads, and a heavy thunk when it kills
     case 'hit': case 'head': case 'kill': case 'headkill': { const k = .96 + Math.random() * .08, hd = n.startsWith('head'), kl = n.endsWith('kill');
@@ -72,6 +75,8 @@ export function music(play = true, mood = 0) {
   clearInterval(timer); on = play; if (!play || !ctx) return; const r = Math.random, root = 41 + Math.floor(r() * 5), sc = [0, 2, 3, 5, 7, 8, 11, 12], mel = Array.from({ length: 32 }, (_, i) => i % 3 === 0 || r() < .16 ? sc[Math.floor(r() * 8)] : null), prog = [[0, -4, 3, -1], [0, 3, -2, -4], [0, -5, -4, -1]][Math.floor(r() * 3)];
   pat = { root, mel, prog, bass: Array.from({ length: 16 }, (_, i) => i === 0 || i === 6 || (i > 2 && r() < .22)), slide: Array.from({ length: 16 }, () => r() < .4 ? [7, 12, -5, 3][Math.floor(r() * 4)] : 0), hat: Array.from({ length: 16 }, (_, i) => i % 3 === 0 || r() < .38), roll: Math.floor(r() * 4) * 4 + 2, mood }; step = 0; next = ctx.currentTime + .1; timer = setInterval(sched, 60);
 }
+// the hidden song in the zombies maps: the beat from the top and louder, for about two and a half minutes
+export function song(mood = 0) { if (!ctx) return; music(true, mood); mus.gain.setTargetAtTime(vol.music * 1.15, ctx.currentTime, .4); mus.gain.setTargetAtTime(vol.music * .6, ctx.currentTime + 150, 2); }
 function sched() {
   if (!ok()) return; const s16 = 60 / (pat.mood ? 138 : 142) / 4 * (pat.mood ? 1 : 1); if (next < ctx.currentTime - .5) next = ctx.currentTime + .05; const hz = n => 440 * 2 ** ((n - 69) / 12);
   while (next < ctx.currentTime + .2) {
@@ -81,8 +86,8 @@ function sched() {
     if (pat.hat[i]) burst(mus, t, .04, 8500, 'highpass', .22); if (i === pat.roll && bar % 2) for (let k = 0; k < 3; k++) burst(mus, t + k * s16 / 3, .03, 9500, 'highpass', .18);
     const m = pat.mel[(step + bar % 2 * 16) % 32]; if (m !== null) { const f = hz(n + 24 + m); tone(mus, t, .7, f, f, 'triangle', .13); tone(mus, t, .35, f * 2.01, f * 2.01, 'sine', .06); }
     if (i === 0 && bar % 2 === 0) for (const k of [0, 3, 7]) { const o = ctx.createOscillator(), v = ctx.createGain(), b = ctx.createBiquadFilter(), l = s16 * 32; o.type = 'sawtooth'; o.frequency.value = hz(n + 12 + k); b.frequency.value = 480; v.gain.setValueAtTime(.001, t); v.gain.linearRampToValueAtTime(.055, t + .5); v.gain.linearRampToValueAtTime(.001, t + l); o.connect(b); b.connect(v); v.connect(mus); o.start(t); o.stop(t + l); }
-    // the only lyric
-    if (bar % 4 === 3 && i === 0) gang(t, 1); else if (full && bar % 8 === 5 && i === 4) gang(t, .6);
+    // the only lyric, once, as the match opens (a bar after the announcer's first line)
+    if (!pat.said && i === 0 && bar > 0 && bar < 6 && BUF.gang0 && t > talk - .4) { pat.said = 1; gang(t, 1); }
     if (full && bar % 4 === 3 && i > 11) burst(mus, t, .035, 9000, 'highpass', .24);
     step++; next += s16;
   }

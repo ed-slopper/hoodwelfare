@@ -1,10 +1,10 @@
-# HOODWELFARE
+# MODERN WELFARE 2
 
 A free first-person shooter that runs in the browser. Two broke crews, the EBT Mob and the WIC Side, fight over nothing in particular.
 
 **Play: https://ed-slopper.github.io/hoodwelfare/**
 
-An original game with its own maps, characters, guns, art and sound. Not affiliated with any other game. Everything you see and hear is generated in code, so there are no asset downloads.
+An original game, not affiliated with any other game. The maps, guns, cars, menus and most effects are built in code. Photo-scanned textures and props, the people, the gunshots, the voices and the menu pictures are files in `assets/`; where they come from is listed under [Credits](#credits).
 
 ## Modes
 
@@ -12,11 +12,11 @@ An original game with its own maps, characters, guns, art and sound. Not affilia
 - **Turf Tax**: hold the corner, and the corner moves
 - **Everybody Hates Everybody**: free for all, first to 25
 - **Gun Game**: every kill moves you to the next of 9 weapons. Win with the knife. A knife kill knocks the victim back one
-- **Kensington Nights**: co-op zombie survival with your sick kid strapped to your chest. Endless rounds, boarded windows and doors, roadblocks to buy, wall guns, a mystery car trunk, a rare wonder weapon, runners, leashed pitbulls, crawlers and grenades. Buy your way up the avenue to the hospital to escape
+- **Zombies**: co-op zombie survival with your sick kid strapped to your chest. Endless rounds, boarded windows and doors, roadblocks to buy, wall guns, a mystery car trunk, a rare wonder weapon, runners, leashed pitbulls, crawlers and grenades. Three maps, each with its own quest to finish and secrets to find
 
 ## Maps
 
-The Courts, Payday Plaza, The Suburbs, The Hood, The Corner Stoe, The Parking Lot, and Kensington Ave for zombies.
+The Courts, Payday Plaza, Suburbs, The Hood, The Corner Stoe, The Parking Lot, Downtown, O-Block, The Trenches and Chicago Mall. Zombies has Kensington Ave, County General and The Car Barn.
 
 ## Killstreaks (pick 3)
 
@@ -53,14 +53,20 @@ There is no build step. Uses [three.js](https://threejs.org) and PeerJS, both MI
 
 ## Look
 
-Realistic street look by default: low sun, contact shading, weathered walls and haze on the versus maps, neon night on the zombies avenue. The older cartoon look and two steps in between are in Settings under Style. Guns, cars and buildings are generated in code.
+Realistic street look by default: low sun, contact shading, weathered walls and haze on the versus maps, night on the zombies maps. The older cartoon look and two steps in between are in OPTIONS under Style. Guns, cars and buildings are generated in code.
 
 Walk over a gun dropped by a fallen player and press E (X on a pad) to swap it for yours, or to grab ammo if you already carry one.
 
-## Scanned textures and props
+## Credits
 
-Brick, asphalt, concrete, metal and wood textures and the street props in `assets/` are from [Poly Haven](https://polyhaven.com), released under CC0 (public domain). They were resized and simplified for the web. The rest of the art is generated in code.
+Textures and props:
+
+Brick, asphalt, concrete, metal and wood textures and the street props in `assets/` are from [Poly Haven](https://polyhaven.com), released under CC0 (public domain). They were resized and simplified for the web, and some were baked into new textures. Grime, blood, bullet marks, smoke, gun detail and some wall textures are computed by the scripts in `raw/`.
 
 The people are [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) avatars, Copyright (c) 2020 Microsoft, MIT License (see `assets/people/LICENSE`). They were re-fitted to the game's skeleton, recoloured, and given zips, pockets, hair and dirt in code.
 
 Gunshots are layered from [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library) and reload sounds from OpenGameArt recordings, all CC0. The announcer and the chant are synthetic voices made with [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) (Apache 2.0) from written descriptions, not copies of any real person.
+
+The zombies menu picture is rendered from the game's own models. The menu fonts were drawn for this game.
+
+[three.js](https://threejs.org) and [PeerJS](https://peerjs.com) are MIT licensed.

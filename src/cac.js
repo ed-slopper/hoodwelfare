@@ -1,31 +1,59 @@
-// Create a Class screen: five saved classes, gun pictures, attachments, perks, lethals and killstreaks.
+// Create a Class: the saved classes, what can go in each slot, and the class card. The screens are in menu-class.js.
 import { GUNS, FINISH } from './models.js';
 import { STREAKS } from './game.js';
 import { ATT, PERKS, LETHAL, fits, cleanMask, cleanLoad, statsFor, bars } from './kit.js';
+import { badge, mark } from './cac-art.js';
+import { gunOn } from './cac-pic.js';
 const el = (t, c, p, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; p?.append(e); return e; };
 const START = [['Corner Boy', 1, 0, 1, 0, 73, 0, [0, 2, 4]], ['Repo Man', 2, 6, 24, 2, 146, 1, [0, 3, 5]], ['Hallway', 3, 0, 40, 32, 265, 2, [1, 2, 3]], ['Rooftop', 4, 5, 72, 0, 148, 0, [0, 4, 7]], ['Quiet Type', 2, 6, 4, 4, 138, 1, [0, 5, 6]]];
 export const newClasses = old => START.map(([n, a, b, am, bm, k, l, p], i) => ({ n, p, ...cleanLoad({ a: i ? a : old?.pri ?? a, b: i ? b : old?.sec ?? b, am, bm, k, l, f: i ? 0 : old?.fin }) }));
 export const loadOf = c => { const { n, p, ...l } = c; return l; };
-export function mountCac(root, { prof, save, level, pic }) {
-  let slot = 'a', hover = null; const C = () => prof.cls[prof.ci], names = m => ATT.filter((_, i) => m & 1 << i).map(a => a.n);
-  const draw = () => {
-    root.replaceChildren(); const c = C(), left = el('div', 'cl', root), mid = el('div', 'cm', root), right = el('div', 'cr', root);
-    // class list
-    el('h2', '', left, 'Classes'); prof.cls.forEach((q, i) => { const b = el('button', 'cs' + (i === prof.ci ? ' on' : ''), left); el('i', '', b, i + 1); const t = el('span', '', b); el('b', '', t, q.n); el('small', '', t, `${GUNS[q.a].name} / ${GUNS[q.b].name}`); b.setAttribute('aria-pressed', i === prof.ci); b.onclick = () => { prof.ci = i; done(); }; });
-    const nm = el('label', 'cn', left, 'Class name'), inp = el('input', '', nm); inp.maxLength = 16; inp.value = c.n; inp.spellcheck = false; inp.onchange = () => { c.n = inp.value.replace(/[^\w .,'!&-]/g, '').trim().slice(0, 16) || c.n; done(); }; el('p', 'cv', left, `Level ${level()}, ${prof.rep} rep`);
-    // the loadout itself
-    const card = (k, cls, title, name, img, chips) => { const b = el('button', `cc ${cls}${slot === k ? ' on' : ''}`, mid); el('small', '', b, title); if (img) { const m = el('img', '', b); m.src = img; m.alt = ''; m.draggable = false; } el('b', '', b, name); if (chips) { const w = el('span', 'ch', b); for (const x of chips) el('em', x ? '' : 'no', w, x || 'Empty'); } b.onclick = () => { slot = k; hover = null; draw(); }; return b; };
-    const two = m => { const n = names(m); return [n[0] || '', n[1] || '']; };
-    card('a', 'big', 'Primary', GUNS[c.a].name, pic(c.a, c.f, c.am)); card('am', 'at', 'Primary attachments', '', null, two(c.am)); card('b', 'sd', 'Sidearm', GUNS[c.b].name, pic(c.b, c.f, c.bm)); card('bm', 'at', 'Sidearm attachments', '', null, two(c.bm));
-    card('l', 'half', 'Lethal', LETHAL[c.l].n + ' x' + LETHAL[c.l].c); card('f', 'half', 'Finish', FINISH[c.f].n); for (const t of [1, 2, 3]) card('k' + t, 'sm', 'Perk ' + t, PERKS.find((p, i) => p.t === t && c.k & 1 << i)?.n || 'None'); const st = card('s', 'wide', 'Killstreaks', ''); st.lastChild.remove(); const row = el('span', 'sk', st); for (const i of c.p) { const d = el('em', '', row); el('i', '', d, STREAKS[i].ic); d.append(`${STREAKS[i].name} (${STREAKS[i].n - (c.k & 1 << 5 ? 1 : 0)})`); }
-    // choices for the picked slot
-    const opt = (name, sub, on, pick, { img, dis, tag } = {}) => { const b = el('button', 'co' + (on ? ' on' : ''), right); if (img) { const m = el('img', '', b); m.src = img; m.alt = ''; m.draggable = false; } else if (tag) el('i', '', b, tag); const t = el('span', '', b); el('b', '', t, name); el('small', '', t, sub); b.disabled = !!dis; b.setAttribute('aria-pressed', !!on); b.onclick = pick; return b; };
-    const stats = (g, o) => { const w = el('div', 'bars', right), A = bars(g), B = o && bars(o); for (const k in A) { const r = el('div', '', w); el('span', '', r, k); const u = el('u', '', r), i = el('i', '', u); i.style.width = A[k] * 100 + '%'; if (B && Math.abs(B[k] - A[k]) > .004) { const d = el('s', B[k] > A[k] ? 'up' : 'dn', u); d.style.left = Math.min(A[k], B[k]) * 100 + '%'; d.style.width = Math.abs(A[k] - B[k]) * 100 + '%'; } } const n = o || g; el('p', '', w, `${n.mag} in the gun, ${n.res} spare, ${n.rl.toFixed(1)}s reload`); };
-    if (slot === 'a' || slot === 'b') { const s = slot === 'a' ? 1 : 2; el('h2', '', right, s === 1 ? 'Choose a primary' : 'Choose a sidearm'); const now = statsFor(c[slot], c[slot + 'm'], c.k); stats(now, hover !== null && hover !== c[slot] ? statsFor(hover, cleanMask(hover, c[slot + 'm']), c.k) : null); GUNS.forEach((g, i) => { if (g.slot !== s) return; const b = opt(g.name, g.desc, c[slot] === i, () => { c[slot] = i; c[slot + 'm'] = cleanMask(i, c[slot + 'm']); hover = null; done(); }, { img: pic(i, c.f, 0) }); b.onmouseenter = () => { if (hover !== i) { hover = i; const w = right.querySelector('.bars'), n = w.nextSibling; w.remove(); stats(now, i !== c[slot] ? statsFor(i, cleanMask(i, c[slot + 'm']), c.k) : null); right.insertBefore(right.lastChild, n); } }; }); }
-    if (slot === 'am' || slot === 'bm') { const w = slot[0], m = c[slot]; el('h2', '', right, `${GUNS[c[w]].name}: pick two`); const im = el('img', 'pv', right); im.src = pic(c[w], c.f, m); im.alt = ''; im.draggable = false; stats(statsFor(c[w], 0, c.k), m ? statsFor(c[w], m, c.k) : null); ATT.forEach((a, i) => { const on = m & 1 << i, ok = fits(c[w], i); opt(a.n, ok ? a.d : 'Does not fit this gun', on, () => { let n = on ? m & ~(1 << i) : m; if (!on) { ATT.forEach((q, j) => { if (q.sl === a.sl) n &= ~(1 << j); }); const have = ATT.map((_, j) => j).filter(j => n & 1 << j); if (have.length > 1) n &= ~(1 << have[0]); n |= 1 << i; } c[slot] = cleanMask(c[w], n); done(); }, { dis: !ok, tag: a.sl }); }); }
-    if (slot[0] === 'k') { const t = +slot[1]; el('h2', '', right, 'Perk ' + t); PERKS.forEach((p, i) => p.t === t && opt(p.n, p.d, c.k & 1 << i, () => { PERKS.forEach((q, j) => { if (q.t === t) c.k &= ~(1 << j); }); c.k |= 1 << i; done(); })); }
-    if (slot === 'l') { el('h2', '', right, 'Lethal'); LETHAL.forEach((l, i) => opt(l.n, l.d, c.l === i, () => { c.l = i; done(); }, { tag: 'x' + l.c })); }
-    if (slot === 'f') { el('h2', '', right, 'Finish'); FINISH.forEach((f, i) => opt(f.n, level() >= f.lv ? 'Unlocked' : `Unlocks at level ${f.lv}`, c.f === i, () => { c.f = i; done(); }, { dis: level() < f.lv, img: pic(c.a, i, c.am) })); }
-    if (slot === 's') { el('h2', '', right, 'Killstreaks: pick three'); STREAKS.forEach((s, i) => opt(`${s.name} (${s.n})`, s.d, c.p.includes(i), () => { if (c.p.includes(i)) return; c.p = [...c.p.slice(1), i].sort((a, b) => a - b); done(); }, { tag: s.ic })); }
-  }, done = () => { save(); draw(); }; draw(); return draw;
+export const cleanClassName = (v, old) => v.replace(/[^\w .,'!&-]/g, '').trim().slice(0, 16) || old;
+
+/* ---------- slots ---------- */
+const EFFECT = { run: 'Faster movement, gun up sooner after a run', hands: '30% faster reload and swap', deep: 'More spare ammo, one extra lethal', ghost: 'Hidden from Auntie and Child Support', hollow: '8% more damage', hustle: 'Killstreaks cost one less kill', steady: '25% tighter from the hip', quiet: 'Near-silent footsteps', reach: 'Longer knife reach' };
+export const SLOTS = [['a', 'Primary'], ['am', 'Primary attachments'], ['b', 'Secondary'], ['bm', 'Secondary attachments'], ['f', 'Finish'], ['l', 'Grenade'], ['k1', 'Perk 1'], ['k2', 'Perk 2'], ['k3', 'Perk 3'], ['s', 'Killstreaks'], ['n', 'Rename']];
+export const perkIn = (c, t) => PERKS.findIndex((p, i) => p.t === t && c.k & 1 << i), attNames = m => ATT.filter((_, i) => m & 1 << i).map(a => a.n);
+export const nades = c => LETHAL[c.l].c + (perkIn(c, 1) === 2 ? 1 : 0), kills = (c, i) => STREAKS[i].n - (c.k & 1 << 5 ? 1 : 0);
+export function valueOf(c, s) { return s === 'a' || s === 'b' ? GUNS[c[s]].name : s === 'am' || s === 'bm' ? attNames(c[s]).join(', ') || 'None fitted' : s === 'f' ? FINISH[c.f].n : s === 'l' ? LETHAL[c.l].n : s[0] === 'k' ? PERKS[perkIn(c, +s[1])]?.n || 'None' : s === 's' ? c.p.map(i => STREAKS[i].name).join(', ') : c.n; }
+// the class as it would be with choice i put in slot s
+export function withPick(c, s, i) {
+  const n = { ...c, p: [...c.p] };
+  if (s === 'a' || s === 'b') { n[s] = i; n[s + 'm'] = cleanMask(i, c[s + 'm']); }
+  else if (s === 'am' || s === 'bm') { let m = c[s]; if (m & 1 << i) m &= ~(1 << i); else { ATT.forEach((q, j) => { if (q.sl === ATT[i].sl) m &= ~(1 << j); }); const have = ATT.map((_, j) => j).filter(j => m & 1 << j); if (have.length > 1) m &= ~(1 << have[0]); m |= 1 << i; } n[s] = cleanMask(c[s[0]], m); }
+  else if (s[0] === 'k') { PERKS.forEach((q, j) => { if (q.t === +s[1]) n.k &= ~(1 << j); }); n.k |= 1 << i; }
+  else if (s === 's') { if (!c.p.includes(i)) n.p = [...c.p.slice(1), i].sort((a, b) => a - b); }
+  else n[s] = i; return n;
+}
+// what can be picked: { i, t name, d text, on, lock?: level needed, no?: cannot be used, gun?: [gun, finish, mask, look at], icon?, tag? }
+const LOOK = { Optic: [.56, .2, 2.5], Muzzle: [.1, .3, 2.7], Under: [.36, .42, 2.5], Magazine: [.55, .7, 2.1] };
+export function choices(c, s, level) {
+  if (s === 'a' || s === 'b') return GUNS.map((g, i) => ({ i, t: g.name, d: g.desc, on: c[s] === i, gun: [i, c.f, cleanMask(i, c[s + 'm'])] })).filter(q => GUNS[q.i].slot === (s === 'a' ? 1 : 2));
+  if (s === 'am' || s === 'bm') return ATT.map((a, i) => { const ok = fits(c[s[0]], i); return { i, t: a.n, d: ok ? a.d : 'Does not fit this gun.', on: !!(c[s] & 1 << i), no: !ok, tag: a.sl, gun: ok && [c[s[0]], c.f, 1 << i, LOOK[a.sl]] }; });
+  if (s === 'f') return FINISH.map((f, i) => ({ i, t: f.n, d: level < f.lv ? `Unlocks at level ${f.lv}. You are level ${level}.` : 'Goes on both guns.', on: c.f === i, lock: level < f.lv ? f.lv : 0, gun: [c.a, i, c.am] }));
+  if (s === 'l') return LETHAL.map((l, i) => ({ i, t: l.n, d: l.d, on: c.l === i, icon: mark(l.id), tag: 'x' + l.c }));
+  if (s[0] === 'k') return PERKS.map((p, i) => ({ i, t: p.n, d: p.d, on: !!(c.k & 1 << i), icon: badge(p.id, p.t) })).filter(q => PERKS[q.i].t === +s[1]);
+  if (s === 's') return STREAKS.map((k, i) => ({ i, t: k.name, d: k.d, on: c.p.includes(i), icon: mark(k.id), tag: kills(c, i) + ' kills' })); return [];
+}
+// which gun's numbers a slot changes
+export const statGun = (c, s) => s === 'b' || s === 'bm' ? statsFor(c.b, c.bm, c.k) : statsFor(c.a, c.am, c.k), hasStats = s => /^(a|am|b|bm|k\d)$/.test(s);
+export function drawBars(box, now, then) {
+  const A = bars(now), B = bars(then); box.replaceChildren(); for (const k in A) { const r = el('div', '', box); el('span', '', r, k); const u = el('u', '', r); el('i', '', u).style.width = Math.min(A[k], B[k]) * 100 + '%'; if (Math.abs(B[k] - A[k]) > .004) { const d = el('s', B[k] > A[k] ? 'up' : 'dn', u); d.style.left = Math.min(A[k], B[k]) * 100 + '%'; d.style.width = Math.abs(A[k] - B[k]) * 100 + '%'; } }
+  el('p', '', box, `${then.mag} in the gun, ${then.res} spare, ${then.rl.toFixed(1)}s reload`);
+}
+
+/* ---------- the card ---------- */
+// Returns put(class, slot being changed): only what differs is touched, so moving through choices is instant.
+export function classCard(par, onSlot) {
+  const box = el('div', 'k-card', par), sec = (s, cls, p = box) => { const e = el('div', cls, p); e.dataset.s = s; if (onSlot) e.onclick = q => { q.stopPropagation(); onSlot(e.dataset.s); }; return e; };
+  const name = sec('n', 'k-name'), t = el('span', '', name), gun = s => { const e = sec(s, 'k-gun ' + s), h = el('span', '', el('b', '', e)), cv = el('canvas', '', e), a = sec(s + 'm', 'k-att', e); cv.dataset.ax = s === 'a' ? '.66' : '.86'; return { h, cv, a }; }, A = gun('a'), B = gun('b'), eq = el('div', 'k-eq', box), nade = sec('l', '', eq), kn = el('div', '', eq);
+  kn.innerHTML = mark('knife'); el('span', '', kn, 'The Shank'); const pk = [1, 2, 3].map(n => { const e = sec('k' + n, 'k-perk'), i = el('i', '', e), w = el('span', '', e); return { i, b: el('b', '', w), s: el('small', '', w) }; }), st = sec('s', 'k-st'); let was = {};
+  const put = (k, v, fn) => { if (was[k] !== v) { was[k] = v; fn(v); } };
+  return (c, slot) => {
+    t.textContent = c.n; for (const [s, g] of [['a', A], ['b', B]]) put(s, [c[s], c.f, c[s + 'm']].join('.'), () => { g.h.textContent = GUNS[c[s]].name; g.a.replaceChildren(...attNames(c[s + 'm']).map(n => el('span', '', null, n))); gunOn(g.cv, c[s], c.f, c[s + 'm'], { first: s === 'a' ? 3 : 2 }); });
+    put('l', c.l + '.' + nades(c), () => { nade.innerHTML = mark(LETHAL[c.l].id); el('span', '', nade, `${LETHAL[c.l].n} x${nades(c)}`); });
+    pk.forEach((e, n) => put('k' + n, perkIn(c, n + 1), i => { const p = PERKS[i]; e.i.innerHTML = p ? badge(p.id, p.t) : ''; e.b.textContent = p?.n || 'No perk'; e.s.textContent = p ? '+' + EFFECT[p.id] : ''; }));
+    put('s', c.p.map(i => i + '.' + kills(c, i)).join(), () => st.replaceChildren(...c.p.map(i => { const e = el('div'); e.innerHTML = mark(STREAKS[i].id); const w = el('span', '', e); el('b', '', w, STREAKS[i].name); el('small', '', w, kills(c, i) + ' kills'); return e; })));
+    for (const e of box.querySelectorAll('[data-s]')) e.classList.toggle('ed', e.dataset.s === slot);
+  };
 }

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { FEEL } from './feel.js';
 import { GUNS, GI, FINISH } from './models.js';
+import * as P from './gun-parts.js';
 export const ATT = [
   { id: 'dot', sl: 'Optic', n: 'Bodega Dot', d: 'Clean red dot. Aims a touch faster.' },
   { id: 'scope', sl: 'Optic', n: 'Nosy Neighbor', d: '2.4x glass. Raises slower.' },
@@ -39,15 +40,18 @@ export function statsFor(gi, m = 0, k = 0) {
 export function bars(g) { const F = g.F || FEEL[g.id], c = v => Math.max(.04, Math.min(1, v)); return { Damage: c(g.d * (g.pellets || 1) / 100), Range: c(g.fall[1] / 110), 'Fire rate': c(g.rpm / 1000), Accuracy: c(1 - g.sp * 9 - g.ads * 5), Control: c(1 - (F.cam + F.climb * 3) * 11), Mobility: c((g.mob - .8) * 3 + (.35 - F.up) * 1.2) }; }
 
 /* ---------- parts ---------- */
-// optic: [y, z]; muzzle: [y, z]; under: [y, z]
-const AT = { switchy: [[.048, .004], [.03, -.16], [-.007, -.112]], babyblue: [[.048, .004], [.03, -.16], [-.007, -.112]], deuce: [[.0465, -.03], [.03, -.23], [.004, -.16]], taco: [[.054, -.01], [.012, -.469], [-.011, -.2]], repo: [[.06, 0], [.021, -.512], [-.002, -.27]], sweeper: [[.042, -.03], [.0255, -.536], [-.02, -.43]], pastdue: [[.1, 0], [.021, -.687], [-.012, -.26]], defroster: [[.1, 0], [.03, -.35], [0, -.2]] };
-let blk, stl, glow, glass; const mat = () => { blk ??= new THREE.MeshStandardMaterial({ color: '#1d1f23', roughness: .52, metalness: .55, envMapIntensity: 1.6 }); stl ??= new THREE.MeshStandardMaterial({ color: '#4a4e55', roughness: .38, metalness: .85, envMapIntensity: 1.6 }); glow ??= new THREE.MeshBasicMaterial({ color: new THREE.Color(5, .25, .18), depthTest: true }); glass ??= new THREE.MeshStandardMaterial({ color: '#8fb8c4', transparent: true, opacity: .1, roughness: .05, metalness: .2, depthWrite: false }); };
+// where things bolt on: optic z, bore height, z of the under-barrel part. Heights of top and bottom are read off the gun itself.
+const AT = { switchy: [.004, .03, -.112], babyblue: [.004, .03, -.112], deuce: [-.03, .03, -.16], taco: [-.01, .012, -.2], repo: [0, .021, -.27], sweeper: [-.035, .0255, -.385], pastdue: [0, .021, -.26], defroster: [0, .03, -.2] };
+let glow, glass, black; const mat = () => { glow ??= new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, .05, .03) }); black ??= new THREE.MeshBasicMaterial({ color: '#07080a', side: THREE.DoubleSide }); glass ??= new THREE.MeshStandardMaterial({ color: '#7fb4c8', transparent: true, opacity: .055, roughness: .05, metalness: .2, depthWrite: false, side: THREE.DoubleSide }); };
+const spot = (r, n = 16) => new THREE.CircleGeometry(r, n), shared = new Map(), geo = (k, f) => { if (!shared.has(k)) shared.set(k, f()); return shared.get(k); };
 export function bolt(m, id, mask, magMesh) {
-  mat(); const [op, mz, un] = AT[id], box = (w, h, d, x, y, z, M = blk) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M); b.position.set(x, y, z); m.add(b); return b; }, tube = (r, ri, l, y, z, M = blk) => { const g = new THREE.LatheGeometry([[ri, -l / 2], [r, -l / 2], [r, l / 2], [ri, l / 2], [ri, -l / 2]].map(p => new THREE.Vector2(...p)), 28); g.rotateX(-Math.PI / 2); const b = new THREE.Mesh(g, M); b.position.set(0, y, z); m.add(b); return b; };
-  if (mask & DOT) { const y = op[0], z = op[1], s = y + .029; box(.024, .009, .042, 0, y + .0045, z); for (const e of [-1, 1]) box(.0026, .036, .011, e * .0165, y + .027, z - .012); box(.0355, .0026, .011, 0, y + .0455, z - .012); box(.0355, .0026, .011, 0, y + .0105, z - .012); const g = new THREE.Mesh(new THREE.PlaneGeometry(.031, .033), glass); g.position.set(0, y + .028, z - .012); m.add(g); const d = new THREE.Mesh(new THREE.CircleGeometry(.00085, 16), glow); d.position.set(0, s, z - .0115); m.add(d); m.userData.sight = s; }
-  if (mask & SCOPE) { const y = op[0], z = op[1], s = y + .033; box(.02, .012, .03, 0, y + .006, z); tube(.0215, .0186, .05, s, z - .012); tube(.0236, .0186, .012, s, z - .038); box(.0005, .037, .0005, 0, s, z - .02); box(.037, .0005, .0005, 0, s, z - .02); const d = new THREE.Mesh(new THREE.CircleGeometry(.0006, 12), glow); d.position.set(0, s, z - .0195); m.add(d); m.userData.sight = s; }
-  if (mask & CAN) { tube(.0168, .004, .135, mz[0], mz[1] - .066); tube(.0174, .004, .012, mz[0], mz[1] - .006, stl); m.userData.mz -= .132; } if (mask & BRAKE) { tube(.0148, .0055, .05, mz[0], mz[1] - .022, stl); for (let i = 0; i < 3; i++) box(.0302, .0065, .006, 0, mz[0], mz[1] - .01 - i * .0125); m.userData.mz -= .046; }
-  if (mask & GRIP) { const b = box(.022, .078, .026, 0, un[0] - .036, un[1]); b.rotation.x = -.12; box(.025, .009, .044, 0, un[0] - .001, un[1]); } if (mask & LASER) { box(.018, .015, .046, 0, un[0] - .005, un[1] - .02); const d = new THREE.Mesh(new THREE.CircleGeometry(.0036, 14), glow); d.position.set(0, un[0] - .005, un[1] - .0435); d.rotation.y = Math.PI; m.add(d); }
-  if (magMesh && mask & EXT) { magMesh.scale.y = 1.32; magMesh.position.y = .012; } if (magMesh && mask & FAST) { const c = new THREE.Mesh(magMesh.geometry, magMesh.material); c.position.set(.027, -.012, 0); magMesh.add(c); }
-  m.traverse(o => { o.castShadow = true; }); return m;
+  mat(); const g = m.geometry, [oz, by, uz] = AT[id], pis = GUNS[GI[id]].slot === 2, mz = m.userData.mz, add = (g, M, x = 0, y = 0, z = 0) => { const b = new THREE.Mesh(g, M); b.position.set(x, y, z); b.castShadow = M !== glow && M !== glass; m.add(b); return b; };
+  if (mask & (DOT | SCOPE)) { const k = mask & DOT ? 'dot' : 'scope', top = geo(id + 'top', () => Math.max(...[-.018, 0, .018].map(d => P.slice(g, 2, oz + d, .008)[1]))) + (id === 'taco' ? .0058 : id === 'sweeper' ? .0068 : 0), { g: q, i, m: M } = P.optic(id, k, top, oz); add(q, M);
+    if (i.win) add(geo('win' + i.win, () => new THREE.PlaneGeometry(...i.win)), glass, 0, i.eye, i.wz).rotation.x = i.tilt; else { add(geo('bore', P.bore), black, 0, i.eye, oz); for (const z of [i.wz, oz + .0245]) add(geo('lens', () => spot(i.scope, 30)), glass, 0, i.eye, z); }
+    add(geo('dot' + k, () => spot(k === 'dot' ? .0011 : .0006)), glow, 0, i.eye, i.win ? i.wz + .003 : i.rz + .0006); m.userData.sight = i.eye; }
+  if (mask & (CAN | BRAKE)) { const { g: q, i, m: M } = P.muzzle(id, mask & CAN ? 'can' : 'brake', by, mz); add(q, M); m.userData.mz = mz + i; }
+  if (mask & (GRIP | LASER)) { const [lo, , w] = geo(id + 'low', () => P.slice(g, 2, uz)), { g: q, i, m: M } = P.under(id, mask & GRIP ? 'grip' : 'laser', lo, uz, w); add(q, M); if (i) add(geo('beam', () => spot(.0034)), glow, 0, i[0], i[1]).rotation.y = Math.PI; }
+  if (magMesh && mask & EXT) magMesh.geometry = P.tallMag(id, magMesh.geometry); if (magMesh && mask & FAST) { const { g: q, i, m: M } = P.tapes(id, magMesh.geometry, pis), t = new THREE.Mesh(q, M); t.castShadow = true; if (i) { const c = new THREE.Mesh(magMesh.geometry, magMesh.material); c.castShadow = true; c.position.set(...i); magMesh.add(c); } magMesh.add(t); }
+  if (id === 'sweeper') { if (mask & FAST) { const s = P.shells(id, -.03, .017); add(s.g, s.m); } if (mask & EXT) { const s = P.longTube(id, -.0025, -.4575, .0132, by); add(s.g, s.m); } }
+  return m;
 }

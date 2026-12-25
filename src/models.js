@@ -6,12 +6,17 @@ import { textTexture } from './world.js';
 import { BONES, HIPS, SPINE, CHEST, HEAD, LSH, LEL, RSH, REL, LHP, LKN, RHP, RKN, LWR, RWR, LAN, RAN, SKINS, Builder, bodyGeo, armGeo, babyGeo } from './body.js';
 import { surfaceMaterial, SURF, LOOK } from './surface.js';
 import * as PPL from './people.js';
+import { armMesh } from './arms-view.js';
 import { gunGeo, knifeGeo } from './gunmodels.js';
+import { gunMaterial, farParts } from './gunskin.js';
 import { Ragdoll } from './ragdoll.js';
+import { stride, STILL } from './crew-move.js';
 import { bolt } from './kit.js';
+import { baby } from './mobs-baby.js';
+import { warmDog } from './mobs-dog.js';
 
 export { SKINS };
-export function babyMesh() { return new THREE.Mesh(babyGeo(), clothMat()); }
+export function babyMesh() { if (LOOK > 1) return baby(); return new THREE.Mesh(babyGeo(), clothMat()); }
 export const detail = { q: 1 };
 let CM; const clothMat = () => CM ??= surfaceMaterial({ envMapIntensity: .9 });
 const geoCache = new Map();
@@ -33,7 +38,6 @@ const prints = {}; function print(text, col, V) { // chest and back graphics tha
 }
 const Y = new THREE.Vector3(0, 1, 0), E = new THREE.Euler(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), qP = new THREE.Quaternion(), qG = new THREE.Quaternion(), qH = new THREE.Quaternion(), qU = new THREE.Quaternion(), qF = new THREE.Quaternion(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), vS = new THREE.Vector3(), vW = new THREE.Vector3(), vD = new THREE.Vector3(), vU = new THREE.Vector3(), vF = new THREE.Vector3(), vN = new THREE.Vector3(), vZ = new THREE.Vector3(), vA = new THREE.Vector3(), vG = new THREE.Vector3(), mB = new THREE.Matrix4(), OFF = { grip: new THREE.Vector3(0, .055, .014), hx: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2) };
 const PISTOL = new Set(['switchy', 'babyblue', 'deuce']), FORE = { taco: -.185, repo: -.23, sweeper: -.27, pastdue: -.23, defroster: -.2 };
-const tags = {}; function tagMesh(t) { tags[t] ??= new THREE.MeshStandardMaterial({ map: textTexture(t.split('|')[0], { w: 256, h: 128, fg: t.split('|')[1], size: .8 }), transparent: true, alphaTest: .25, roughness: .9, polygonOffset: true, polygonOffsetFactor: -4 }); const m = new THREE.Mesh(new THREE.PlaneGeometry(.062, .031), tags[t]); m.rotation.y = Math.PI + .3; return m; }
 export class Character {
   constructor(o) {
     if (LOOK > 1 && o.ppl) return this.person(o);
@@ -46,9 +50,9 @@ export class Character {
   }
   wear(o) {
     const L = PPL.parts(o.ppl), sk = this.mesh?.skeleton || new THREE.Skeleton(this.b), ms = this.fall.children.length ? this.root.layers.mask : 1; this.b[0].updateMatrixWorld(true); if (!this.mesh) sk.calculateInverses();
-    if (!o.ppl.z) L.push([PPL.crewExtra(o.ppl, Builder, SURF), clothMat()]); this.skin = new THREE.Group(); this.skin.add(this.b[0]);
-    for (const [g, m] of L) { const a = new THREE.SkinnedMesh(g, m); a.bind(sk, new THREE.Matrix4()); a.castShadow = a.receiveShadow = true; a.frustumCulled = false; this.skin.add(a); this.mesh = a; } this.fall.add(this.skin); this.hi = this.lo = this.mesh.geometry; this.grip();
-    if (o.ppl.tag) { const t = tagMesh(o.ppl.tag); t.position.set(-.078, .02, PPL.chestZ(-.078, 1.32) - .004); this.b[CHEST].add(t); } if (o.baby) { const c = babyMesh(); c.position.set(0, -.1, -.205); c.castShadow = true; this.b[CHEST].add(c); }
+    if (!o.ppl.z) { L.push([PPL.crewExtra(o.ppl, Builder, SURF), clothMat()]); for (const l of [1, 2]) PPL.crewExtra(o.ppl, Builder, SURF, l); /* ready before the match, not in it */ } this.lv = 0; this.skin = new THREE.Group(); this.skin.add(this.b[0]);
+    for (const [g, m] of L) { const a = new THREE.SkinnedMesh(g, m); a.bind(sk, new THREE.Matrix4()); a.castShadow = a.receiveShadow = true; a.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.5); Object.defineProperty(a, 'frustumCulled', { get: () => !this.rag, set() { } }); /* a falling body leaves its root behind */ this.skin.add(a); this.mesh = a; } this.fall.add(this.skin); this.hi = this.lo = this.mesh.geometry; this.grip();
+    if (o.baby) { const c = babyMesh(); c.position.set(0, -.1, -.205); c.castShadow = true; this.b[CHEST].add(c); }
     this.root.traverse(m => m.layers.mask = ms);
   }
   classic(o) {
@@ -59,7 +63,7 @@ export class Character {
   }
   rig(o) {
     this.o = o; this.root = new THREE.Group(); this.fall = new THREE.Group(); this.root.add(this.fall);
-    this.b = BONES.map(([p, x, y, z]) => { const b = new THREE.Bone(); const q = p < 0 ? [0, 0, 0] : BONES[p].slice(1); b.position.set(x - q[0], y - q[1], z - q[2]); return b; }); BONES.forEach(([p], i) => p >= 0 && this.b[p].add(this.b[i]));
+    this.b = BONES.map(([p, x, y, z]) => { const b = new THREE.Bone(); const q = p < 0 ? [0, 0, 0] : BONES[p].slice(1); b.position.set(x - q[0], y - q[1], z - q[2]); return b; }); BONES.forEach(([p], i) => p >= 0 && this.b[p].add(this.b[i])); if (o.ppl?.big) PPL.widen(this.b);
   }
   ready() {
     this.hand = new THREE.Group(); this.hand.position.set(0, -.055, -.014); this.hand.rotation.x = -Math.PI / 2; this.b[RWR].add(this.hand); this.dv = Math.random() * 2 - 1; this.ik = 0; this.t = Math.random() * 9; this.sp = 0; this.dead = 0; this.kick = 0; this.hitK = 0; this.grip();
@@ -67,16 +71,18 @@ export class Character {
   hold(mesh) { this.hand.clear(); this.gid = mesh?.userData.id; if (mesh) this.hand.add(mesh); this.grip(); }
   // fingers fitted to the gun, and the gun fitted to the hand
   grip() {
-    if (!this.hand) return; const crew = this.skin && this.o.ppl && !this.o.ppl.z, S = this.seat = crew ? PPL.seat(this.gid) : null, m = this.hand.children[0]; if (crew) this.skin.children[1].geometry = PPL.crewHands(this.gid);
+    if (!this.hand) return; const crew = this.skin && this.o.ppl && !this.o.ppl.z, npc = this.skin && this.o.ppl?.npc, S = this.seat = crew || npc ? PPL.seat(this.gid) : null, m = this.hand.children[0]; if (crew) this.skin.children[1].geometry = PPL.crewHands(this.gid, this.o.ppl, this.lv); if (npc) this.skin.children[1].geometry = PPL.npcHands(this.o.ppl, this.gid);
     if (S) { this.hand.quaternion.copy(S.r.q).invert(); this.hand.position.copy(S.r.p).negate().applyQuaternion(this.hand.quaternion); m?.position.set(0, 0, 0); } else { this.hand.position.set(0, -.055, -.014); this.hand.rotation.set(-Math.PI / 2, 0, 0); m?.position.set(0, .045, -.01); }
   }
-  lod(d) { if (this.skin) return; const far = this.mesh.geometry === this.lo; if (far ? d < 11 : d > 13) this.mesh.geometry = far ? this.hi : this.lo; }
+  lod(d) { if (this.skin) { const p = this.o.ppl, l = p.z ? 0 : PPL.level(this.lv ? d + 1 : d); if (l !== (this.lv || 0)) { this.lv = l; const c = this.skin.children; c[1].geometry = PPL.crewHands(this.gid, p, l); c[2].geometry = PPL.crewHead(p, l); c[3].geometry = PPL.crewExtra(p, Builder, SURF, l); } return; } const far = this.mesh.geometry === this.lo; if (far ? d < 11 : d > 13) this.mesh.geometry = far ? this.hi : this.lo; }
+  // the shapes this person can change to in a match (distance, gun in hand), as things to draw once while it loads
+  spare(ids) { const p = this.o.ppl, c = this.skin?.children, out = []; if (!c || !p || p.z || p.npc) return out; const add = (o, g) => out.push(Object.create(o, { geometry: { value: g } })); for (const l of [0, 1, 2]) { for (const id of ids) add(c[1], PPL.crewHands(id, p, l)); add(c[2], PPL.crewHead(p, l)); add(c[3], PPL.crewExtra(p, Builder, SURF, l)); } return out; }
   // physics takes over the body; revive hands it back to the animations
   die(world, o = {}) { if (this.rag) return; const a = Math.random() * 6.28; this.rag = new Ragdoll(this, world, { dx: Math.sin(a), dz: Math.cos(a), power: 1.2, ...o }); }
   revive() { if (!this.rag) return; this.rag = null; this.dead = 0; for (const b of this.b) b.rotation.set(0, 0, 0); this.b[0].position.set(0, .95, 0); }
   flinch(dx, dz, k = 1) { const y = this.root.rotation.y, s = Math.sin(y), c = Math.cos(y); this.hf = -(dx * -s + dz * -c); this.hs = dx * c - dz * s; this.hitK = k; }
   layer(n) { this.root.traverse(m => m.layers.set(n)); }
-  dispose() { this.gone = true; this.root.removeFromParent(); this.mesh.skeleton.dispose(); if (this.skin) for (const m of this.skin.children) if (m.isSkinnedMesh && m.material !== clothMat()) m.material.dispose(); }
+  dispose() { this.gone = true; this.root.removeFromParent(); this.mesh.skeleton.dispose(); if (this.skin) for (const m of this.skin.children) if (m.isSkinnedMesh && m.material !== clothMat() && !m.material.userData.keep) m.material.dispose(); }
   // two-bone reach: puts wrist of arm (sh, el, wr) on target vW with hand rotation qH, elbow drawn toward pole vA
   reach(sh, el, wr, k) {
     const b = this.b, L1 = .27, L2 = .275; vS.copy(b[sh].position).applyQuaternion(qP).add(this.cp); vD.subVectors(vW, vS); let d = vD.length(); vD.multiplyScalar(1 / d); d = Math.min(.538, Math.max(.12, d));
@@ -92,7 +98,7 @@ export class Character {
     v2.set(0, .15, 0).applyQuaternion(qP).add(this.cp); E.set(p + this.kick * .25 - sp * .55 - rl * .2, sp * .85, (s.oneHand ? .35 : 0) - rl * .35 + sp * .1); qG.setFromEuler(E);
     if (pis) vD.set(s.oneHand ? .12 : .045, -.025, -.47 + rl * .14); else vD.set(.1, -.055, -.3); v1.copy(vD).applyQuaternion(q2.setFromAxisAngle(vN.set(1, 0, 0), p)); v1.lerp(vN.set(.13, -.27 + Math.abs(c) * .025, -.25 + w * .03), sp); v2.add(v1); v2.z += this.kick * .12; v2.y += c * .006 * v;
     const px = v2.x, py = v2.y, pz = v2.z; vD.set(0, -.045, .024).applyQuaternion(qG); const gx = px + vD.x, gy = py + vD.y, gz = pz + vD.z;
-    const S = this.seat; if (S) { vD.set(0, 0, .014).applyQuaternion(qG); vG.set(px, py, pz).add(vD); qH.copy(qG).multiply(S.r.q); vW.copy(S.r.p).applyQuaternion(qG).add(vG); vA.set(.62, -1, .15); this.reach(RSH, REL, RWR, k); if (s.oneHand && !rl || s.call > 0 || s.toss > 0) return false; const mg = Math.sin(this.t * 2) * .02; qH.copy(qG).multiply(S.l.q); vW.copy(S.l.p); vW.y -= rl * (pis ? .1 : .13 + mg); if (!pis) vW.z -= (FORE[this.gid] ?? -.2) * rl * .6; vW.applyQuaternion(qG).add(vG); vA.set(-.5, -1, .1); this.reach(LSH, LEL, LWR, k); return true; }
+    const S = this.seat; if (S) { vD.set(0, 0, .014).applyQuaternion(qG); vG.set(px, py, pz).add(vD); qH.copy(qG).multiply(S.r.q); vW.copy(S.r.p).applyQuaternion(qG).add(vG); vA.set(.62, -1, .15); this.reach(RSH, REL, RWR, k); if (s.oneHand && !rl || s.call > 0 || s.toss > 0) return false; const mg = Math.sin(this.t * 2) * .02; qH.copy(qG).multiply(S.l.q); vW.copy(S.l.p); vW.y -= rl * (pis ? .1 : .13 + mg); if (!pis) vW.z -= (FORE[this.gid] ?? -.2) * rl * .6; vW.applyQuaternion(qG).add(vG); const bl = this.mv?.belt || 0; if (bl > .001) vW.lerp(vN.set(b[0].position.x - .17, b[0].position.y + .1, b[0].position.z - .13), bl); /* down to the pocket for a full one */ vA.set(-.5, -1, .1); this.reach(LSH, LEL, LWR, k); return true; }
     qH.copy(qG).multiply(OFF.hx); vW.copy(OFF.grip).applyQuaternion(qH); vW.x += gx; vW.y += gy; vW.z += gz; vA.set(.62, -1, .15); this.reach(RSH, REL, RWR, k);
     if (s.oneHand && !rl || s.call > 0 || s.toss > 0) return false;
     if (pis) { qH.copy(qG).multiply(OFF.hx).multiply(q2.setFromAxisAngle(vN.set(0, 1, 0), -.35)); vD.set(-.026, -.058 - rl * .1, .008).applyQuaternion(qG); }
@@ -113,7 +119,11 @@ export class Character {
     let hy = .95, held = false; if (s.pose !== undefined || s.slide || s.melee || !s.alive) for (const i of [LWR, RWR, LAN, RAN]) R(i, 0);
     if (!s.alive && !s.pose) { const d = this.dv, m = Math.abs(d); hy = .93; R(HIPS, .05, d * .5, d * .15); R(SPINE, .12, d * .3); R(CHEST, .1, d * .25, d * .2); R(HEAD, .3, d * .9, d * .2); R(LSH, .5 - d * .4, 0, -1.1 - m * .5); R(LEL, .7 + d * .4); R(RSH, .3 + d * .6, 0, 1.25 - m * .4); R(REL, 1 - d * .5); R(LHP, .75 + d * .5, 0, -.3); R(LKN, -1.25 - d * .5); R(RHP, .15 - d * .1, 0, .28); R(RKN, -.35 + d * .25); R(LAN, -.4); R(RAN, -.5); }
     else if (s.pose === 'crawl') { hy = .2; b[LHP].scale.setScalar(.001); b[RHP].scale.setScalar(.001); const q = Math.sin(this.t * 1.5); R(HIPS, -1.42, q * .12, 0); R(SPINE, .22, 0, q * .12); R(CHEST, .25, 0, q * .1); R(HEAD, .75, q * .2, .15); R(LSH, 2.5 + q * .55, 0, .25); R(RSH, 2.5 - q * .55, 0, -.25); R(LEL, .5 - q * .4); R(REL, .5 + q * .4); if (!s.alive) { hy = .13; R(HIPS, -1.55, 0, this.dv * .2); R(SPINE, .02); R(CHEST, 0); R(HEAD, .1, this.dv * .9); R(LSH, 2.7, 0, .5); R(RSH, 1.2, 0, -.9); R(LEL, .7); R(REL, .9); } }
-    else if (s.pose === 'zombie') { const k2 = this.lm ??= Math.random(), run = s.run ? 1 : 0, sw = Math.sin(this.t * .5 + k2 * 9), at = s.attack ? Math.sin(performance.now() * .012 + k2 * 6) * .5 : 0, st = (.42 + run * .5) * v; hy = 0; R(HIPS, -.08 - run * .2, sw * .08, sw * .07); R(SPINE, -.16 - run * .12, w * .12 * v, sw * .08); R(CHEST, -.1, sw * .1, .08 * (k2 - .5)); R(HEAD, -.05 + run * .3, sw * .2, .5 * (k2 - .5)); R(LSH, .95 + k2 * .5 + at + run * w * .4, 0, .18); R(RSH, s.leash ? 1.25 : 1.35 - k2 * .5 - at - run * w * .4, 0, -.12); R(LEL, .35 + k2 * .5); R(REL, .3 + (1 - k2) * .5); R(LHP, w * st); R(RHP, -w * st * (run ? 1 : .55) - .05); R(LKN, -.16 - Math.max(0, c) * (.5 + run * .8) * v); R(RKN, -.14 - Math.max(0, -c) * (.2 + run) * v); }
+    else if (s.pose === 'zombie') { // hunched and lopsided: some reach out, some let their arms hang, all of them grab when they are close
+      const Z = this.zs ??= DEADPOSE[(this.o.ppl?.big ? 0 : 1 + Math.floor(Math.random() * 5))], k2 = this.lm ??= Math.random(), m2 = this.mir ??= this.o.ppl?.big || k2 > .5 ? 1 : -1, run = s.run ? 1 : 0, big = this.o.ppl?.big ? 1 : 0, sw = Math.sin(this.t * .5 + k2 * 9), sl = Math.sin(this.t * .23 + k2 * 5), gr = this.gr = (this.gr || 0) + ((s.attack ? 1 : 0) - (this.gr || 0)) * k * .6, q = Math.sin(performance.now() * .012 + k2 * 6) * .45 * gr, st = (.4 + run * .5) * v, [hp, sp, ch, hd, tl, u1, o1, e1, u2, o2, e2] = Z, mx = (a, b) => a + (b - a) * gr, A = m2 > 0 ? [LSH, LEL, LWR, RSH, REL, RWR] : [RSH, REL, RWR, LSH, LEL, LWR]; hy = 0;
+      R(HIPS, hp - run * .06, sw * .09, sw * .07 + tl * .25); R(SPINE, sp - run * .08, w * .12 * v - tl * .2, sw * .06 - tl * .4); R(CHEST, ch, sw * .08, tl * .5); R(HEAD, hd + run * .3 + gr * .22, sl * .3, tl * 1.7 + sl * .08);
+      const sg = m2, a1 = u1 + run * w * .3 * m2 + sl * .07, a2 = s.leash ? 1.1 : u2 - run * w * .3 * m2 - sl * .06; R(A[0], mx(a1, 1.45 - big * .2 + q), 0, -sg * mx(o1, big * .12 - .1)); R(A[1], mx(e1, .4 - q * .5)); R(A[2], .22 + sl * .1, 0, sg * .12); R(A[3], mx(a2, 1.35 - big * .2 - q), 0, sg * mx(s.leash ? .05 : o2, big * .12 - .08)); R(A[4], mx(s.leash ? .4 : e2, .5 + q * .5)); R(A[5], -.18 + gr * .3);
+      const lz = big * .07 + .03; R(LHP, w * st, .1, -lz); R(RHP, -w * st * (run ? 1 : .55) - .05, -.16, lz); R(LKN, -.2 - Math.max(0, c) * (.5 + run * .8) * v); R(RKN, -.16 - Math.max(0, -c) * (.2 + run) * v); }
     else if (s.slide) { const p = s.pitch || 0; hy = .34; R(HIPS, .62, 0, .1); R(SPINE, -.12 + p * .2); R(CHEST, -.1 + p * .3); R(HEAD, -.35 + p * .35); R(RSH, .85 + p * .5 + this.kick, 0, -.12); R(REL, .4); R(LSH, s.oneHand ? -.6 : .9 + p * .5, 0, s.oneHand ? -.4 : .42); R(LEL, .4); R(LHP, .95); R(RHP, 1.25); R(LKN, -.12); R(RKN, -1.5); }
     else if (s.pose === 'lean') { // the fold
       const sway = Math.sin(this.t * .35) * .09, a = s.attack ? 1 : 0; hy = .84 - Math.abs(c) * .02 * v; R(HIPS, -.3, 0, sway); R(SPINE, -.72 + a * .5, sway); R(CHEST, -.62 + a * .45, 0, sway); R(HEAD, a ? .9 : -.35, sway * 2); R(LSH, 1.55 + a * .9 + w * .12, 0, .1); R(RSH, 1.62 + a * .9 - w * .12, 0, -.1); R(LEL, .15 + a * .3); R(REL, .2 + a * .3); R(LHP, .75 + w * .5 * v); R(RHP, .75 - w * .5 * v); R(LKN, -.75 - Math.max(0, -c) * .5 * v); R(RKN, -.75 - Math.max(0, c) * .5 * v);
@@ -121,11 +131,11 @@ export class Character {
       const q = this.t * 1.6 + (s.off || 0), B = Math.sin(q); hy = .92 - Math.abs(B) * .05; const up = s.armed; R(HIPS, 0, Math.sin(q * .5) * .12, B * .05); R(SPINE, -.12 + B * .07); R(CHEST, -.06, 0, -B * .06); R(HEAD, .05 + Math.abs(B) * .14, Math.sin(q * .5) * .2); R(RSH, up ? 2.35 + B * .2 : .95 + B * .3, 0, up ? .32 : -.25); R(REL, up ? .75 + B * .22 : 1.25); R(LSH, s.left ? 2.3 - B * .3 : .55 + B * .25, 0, s.left ? -.3 : .32); R(LEL, s.left ? .7 : 1.5); R(LHP, .16, 0, -.1); R(RHP, .16, 0, .1); R(LKN, -.3 - B * .1); R(RKN, -.3 + B * .1);
     } else if (s.pose === 'ok') { R(HIPS, 0); R(SPINE, 0); R(CHEST, .05); R(HEAD, .1, w * .1); R(RSH, 2.6, 0, .2 + w * .2); R(REL, .3); R(LSH, .1); R(LEL, .2); R(LHP, w * .5 * v); R(RHP, -w * .5 * v); R(LKN, -.1); R(RKN, -.1); }
     else {
-      const p = s.pitch || 0, run = s.sprint ? 1 : 0, st = 1 - v, B = Math.sin(this.t * .9) * .012, tw = s.oneHand ? .5 : PISTOL.has(this.gid) ? .35 : 1; hy = 0;
-      R(HIPS, -.06 - v * .14 - run * .08 - cr * .12, -.34 * tw * (1 - run * .7) + w * .1 * v, c * .03 * v); R(SPINE, -.08 - cr * .2 + p * .3 + B, -.16 * tw * (1 - run)); R(CHEST, -.04 + p * .4 + B, (-.12 * tw - w * .1 * v) * (1 - run * .3)); R(HEAD, .1 + v * .1 + run * .06 + cr * .26 + p * .28, .6 * tw * (1 - run * .75), s.oneHand ? .04 : -.13 * tw * (1 - run));
+      const M = this.skin && !this.o.ppl.z ? stride(this, dt, s) : STILL, sd = M.sd * v * dir, sw = sd * w * .42, p = s.pitch || 0, run = s.sprint ? 1 : 0, st = 1 - v, B = Math.sin(this.t * .9) * .012, tw = s.oneHand ? .5 : PISTOL.has(this.gid) ? .35 : 1; hy = 0;
+      R(HIPS, -.06 - v * .14 * (1 - Math.abs(sd) * .7) - run * .08 - cr * .12 - M.af * .13, -.34 * tw * (1 - run * .7) + w * .1 * v - sd * .5, c * .03 * v - M.as * .1); R(SPINE, -.08 - cr * .2 + p * .3 + B + M.hx * .3, -.16 * tw * (1 - run) + sd * .3, M.as * .05); R(CHEST, -.04 + p * .4 + B + M.hx * .4, (-.12 * tw - w * .1 * v) * (1 - run * .3) + sd * .2 + M.hy * .6); R(HEAD, .1 + v * .1 + run * .06 + cr * .26 + p * .28 + M.af * .08 + M.hx * .7, .6 * tw * (1 - run * .75), s.oneHand ? .04 : -.13 * tw * (1 - run));
       if (s.melee) { const q = s.melee === true ? performance.now() * .0024 % 1 : 1 - s.melee / .42, u = q < .3 ? q / .3 : 1 - Math.min(1, (q - .3) / .3), e = u * u * (3 - 2 * u); R(RSH, 1.15 + e * 1.15 + p, 0, -.55 + e * .75); R(REL, .35 + e * 1.15); R(RWR, 0); R(CHEST, -.1 + p * .4, .35 - e * .75); R(LSH, .5 - w * .7 * v); R(LEL, 1); }
       else if (this.gid === 'knife') { R(RSH, .62 + w * .3 * v, 0, .12); R(REL, 1.35); R(RWR, 0); R(LSH, .45 - w * .5 * v, 0, -.12); R(LEL, 1.1); R(LWR, 0); }
-      const A = .72 * v + .1 * run; R(LHP, st * .42 + v * .16 + w * A + cr * .95 + (s.air ? .5 : 0), .1 * st, -.1 * st - cr * .12); R(RHP, -st * .16 + v * .16 - w * A + cr * .55 + (s.air ? .2 : 0), -.3 * st, .16 * st + cr * .16);
+      const A = (.72 * v + .1 * run) * (1 - Math.abs(sd) * .45); R(LHP, st * .42 + v * .16 + w * A + cr * .95 + (s.air ? .5 : 0), .1 * st, -.1 * st - cr * .12 + sw); R(RHP, -st * .16 + v * .16 - w * A + cr * .55 + (s.air ? .2 : 0), -.3 * st, .16 * st + cr * .16 - sw);
       R(LKN, -st * .42 - v * .22 - Math.max(0, c) * 1.25 * v - cr * 1.05 - (s.air ? .7 : 0)); R(RKN, -st * .3 - v * .22 - Math.max(0, -c) * 1.25 * v - cr * 1.45 - (s.air ? .5 : 0));
       if (!s.melee && this.gid && this.gid !== 'knife') { held = this.aim(s, k, v, run); if (!held && !(s.call > 0) && !(s.toss > 0)) { R(LSH, .12 - w * .55 * v, 0, -.16); R(LEL, .35 + v * .7); R(LWR, 0); } }
       if (s.call > 0) { R(LSH, 1.05, 0, .3); R(LEL, 2.25); R(LWR, 0); R(HEAD, .02, .45, .12); } // phone to the ear
@@ -136,6 +146,8 @@ export class Character {
   }
 }
 
+// lean of hips, spine, chest and head, tilt; then lift, spread and bend of one arm and of the other
+const DEADPOSE = [[-.12, -.18, -.2, -.02, .04, .9, .02, .55, 1.2, .02, .35], [-.12, -.26, -.22, .12, -.1, 1.15, .1, .5, .75, .16, .75], [-.06, -.16, -.2, -.12, .12, .05, .2, .28, .16, .24, .5], [-.1, -.3, -.3, .1, .16, .55, .1, 1.45, .3, .16, .9], [-.14, -.24, -.18, -.05, -.17, .02, .16, .18, .95, .12, .7], [-.05, -.34, -.28, -.02, .08, .3, .14, .3, .08, .26, .35]];
 /* ---------- outfits ---------- */
 export const TEAMS = [{ name: 'EBT MOB', short: 'EBT', color: '#3dff86', dark: '#17803f' }, { name: 'WIC SIDE', short: 'WIC', color: '#ff8a2b', dark: '#b3520d' }];
 const PRINTS = ['PAST|DUE', 'NO|REFUNDS', 'BIG|BROKE', 'RENT|MONEY', 'FREE|LUNCH', 'BLOCK|PARTY', 'STAY|PAID'], TINT = [{ main: '#23683f', dark: '#173f2a', lite: '#3f8f5d' }, { main: '#c2571c', dark: '#6e2f14', lite: '#d98338' }], SOLO = ['#8e2b2c', '#2b4a7d', '#54356f', '#b08a2c', '#3b3f46', '#24665f'];
@@ -152,7 +164,7 @@ export function outfit(team, seed, ffa) {
   if (h(7) > .55) { o.chain = ffa ? '$$$' : TEAMS[team].short; o.chainColor = h(8) > .4 ? 'gold' : 'ice'; } if (h(9) > .78) o.gloves = '#22252b';
   const mark = ffa ? pk(['#e8e6e0', '#d9b24a', '#c8413c', '#5f93d8', '#a77bd1'], 21) : team ? '#e8772a' : '#35b567'; o.ppl = guy(seed, mark, ffa ? null : TEAMS[team]?.short); return o;
 }
-// young, black hoodie up, twists or curls out, black jeans; only the strings, lining and chest letters say which crew
+// young, black hoodie up, twists or curls out, black jeans; only the strings and the lining say which crew
 export function guy(seed, mark, tag) { const h = n => { const x = Math.sin(seed * 7.13 + n * 41.7) * 24634.63; return x - Math.floor(x); }, pk = (a, n) => a[Math.floor(h(n) * a.length)]; return { face: pk(PPL.CREW, 1), hair: h(2) > .4 ? 'twists' : 'curls', tone: .92 + h(3) * .22, top: pk(['#1a1b1f', '#1f2025', '#24262b'], 4), pants: pk(['#17181c', '#1f2126', '#26282e'], 5), shoe: pk(['#d4d2cc', '#17181b', '#c9c7c1'], 6), string: mark, line: mark, rip: h(8) > .45 ? 1 : 0, seed: Math.floor(h(9) * 6), tag: tag && tag + '|' + mark }; }
 export const DADS = [
   { top: '#3a4250', pants: '#33476a', denim: true, skin: '#61402d', boots: '#8a5f30', hair: '#120e0c', beard: '#120e0c', watch: '#c9ccd2', baby: true, pack: true, sd: 1 },
@@ -160,11 +172,19 @@ export const DADS = [
   { top: '#4a3a30', hood: false, pants: '#26324a', denim: true, skin: '#432a1e', shoe: '#c9c7c0', hair: '#120e0c', durag: '#22242a', baby: true, pack: true, sd: 3 },
   { top: '#39443a', shortSleeve: true, vest: '#2b2d30', pants: '#3b3a36', skin: '#9a6b4c', boots: '#6e4a28', hair: '#8b8781', bald: true, beard: '#a19c95', baby: true, pack: true, sd: 4 }];
 DADS.forEach((d, i) => d.ppl = guy(i * 3 + 2, ['#d8d6d0', '#c8413c', '#5f93d8', '#d9b24a'][i], null));
-const SICK = ['z1', 'z6', 'z4', 'z2', 'z7', 'z5', 'z3']; export const preload = zombies => Promise.all([PPL.need({}), ...(zombies ? SICK.map(z => PPL.load(z)) : [])]);
-export const leanerOutfit = n => { const i = n % 9; return { ppl: { z: SICK[n % 7], seed: n % 5, pants: null, shoe: '#1d1a17' }, sick: 1, top: ['#45443a', '#363f48', '#4d3630', '#2f382c', '#55504b'][i % 5], pants: ['#3a3d44', '#4b4336', '#2c3038'][i % 3], skin: ['#7d7c68', '#5f6555', '#85786a', '#4b4a3e'][i % 4], hood: i % 3 === 0, hair: '#2b2620', beanie: i % 3 === 1 ? '#54433a' : null, beard: i % 2 ? '#3a3128' : null, shoe: '#4a4038' }; };
+const SICK = ['z1', 'z7', 'z5', 'z2', 'z4', 'z6', 'z3']; export const preload = zombies => { const L = [PPL.need({})]; if (zombies) L.push(...SICK.map(z => PPL.load(z)), new Promise(r => setTimeout(() => { warmDog(); r(); }, 0))); else L[0].then(() => setTimeout(() => ['z7', 'z6'].forEach(z => PPL.load(z).catch(() => {})), 4000)); /* the neighbours come later, without holding up the match */ return Promise.all(L); };
+// clothes nobody has changed in weeks; number 2 is the big one
+const WORN = { top: ['#4b4630', '#553524', '#5a2c21', '#3f484e', '#544a37', '#373d2b'], pants: ['#303844', '#46392a', '#403f2d', '#2f3136'], skin: ['#7f715c', '#736a58', '#866f5c', '#5c5144', '#776a50'] };
+const FIX = { z1: { top: 0, pants: 0 }, z7: { top: 5, pants: 0 }, z5: { top: 3, pants: 1 }, z3: { top: 1, pants: 2 } };
+const deadLook = n => { if (n === 2) return { z: 'z4', big: 'z5', seed: 2, top: null, pants: '#3d4654', shoe: '#4a2a1e', under: '#7d7460', skin: '#8a705a', hair: '#48331f', hairK: .85 }; const z = SICK[n % 7], k = Math.floor(n / 7), f = k % 3 === 2 && FIX[z] || {}; return { z, seed: k % 6, top: WORN.top[f.top ?? (n * 5 + k) % 6], pants: WORN.pants[f.pants ?? (n * 3 + k) % 4], skin: WORN.skin[(n + k) % 5], shoe: ['#2a2520', '#3a2c22', '#6a665c'][(n + k) % 3], hair: z === 'z5' ? '#5a554c' : z === 'z6' ? '#6e6146' : ['#33281f', '#40301f'][k % 2], hairK: z === 'z6' ? 1.7 : .5 }; };
+// work clothes for the zombies of one map: hospital staff, patients and guards, or a rail yard crew; the rest came as they were
+const CREWS = { hospital: [['gown', 'z1'], ['scrubs', 'z7'], 0, ['scrubs', 'z1'], ['guard', 'z5'], ['gown', 'z7'], 0, ['scrubs', 'z1'], ['guard', 'z2']], yard: [['vest', 'z3'], 0, ['vest', 'z1'], ['guard', 'z5'], ['vest', 'z6'], ['vest', 'z2'], 0, ['vest', 'z7']] }, KIT = { gown: [['#7f93a0', '#8a9a90'], ['#6f7f8a', '#8a8f92'], '#77736a'], scrubs: [['#2f5f63', '#3b5476', '#4a6a4f'], 0, '#5a5a58'], guard: [['#2c3546', '#3a3f45'], ['#1c1d21', '#20242c'], '#17161a'], vest: [['#3c4450', '#4a4437', '#39403a'], ['#2f3742', '#3f3a30'], '#3a2c20'] };
+export const deadTheme = map => /hosp|clinic|ward/i.test(map || '') ? 'hospital' : /yard|rail|train|transit|depot/i.test(map || '') ? 'yard' : null;
+const kitted = (n, map) => { const L = CREWS[deadTheme(map)], e = n !== 2 && L && L[n % L.length]; if (!e) return deadLook(n); const [kit, z] = e, K = KIT[kit], k = Math.floor(n / L.length) % 3, top = K[0][k % K[0].length]; return { ...deadLook(n), z, kit, seed: k, top, pants: K[1] ? K[1][k % K[1].length] : top, shoe: K[2], hair: z === 'z5' ? '#5a554c' : z === 'z6' ? '#6e6146' : ['#33281f', '#40301f'][k % 2], hairK: z === 'z6' ? 1.7 : .5 }; };
+export const leanerOutfit = (n, map) => { const i = n % 9; return { ppl: kitted(n, map), sick: 1, top: ['#45443a', '#363f48', '#4d3630', '#2f382c', '#55504b'][i % 5], pants: ['#3a3d44', '#4b4336', '#2c3038'][i % 3], skin: ['#7d7c68', '#5f6555', '#85786a', '#4b4a3e'][i % 4], hood: i % 3 === 0, hair: '#2b2620', beanie: i % 3 === 1 ? '#54433a' : null, beard: i % 2 ? '#3a3128' : null, shoe: '#4a4038' }; };
 export const NPCS = {
-  mama: { top: '#c93f8e', pants: '#5a2f58', skin: '#7a4e30', bonnet: '#8e4be0', robe: true, shoe: '#ffb3d5', hair: '#120c0a' },
-  granny: { top: '#9b86c9', pants: '#554a70', skin: '#7a4e30', bonnet: '#e8e2f5', glasses: true, hair: '#ddd' },
+  mama: { ppl: { z: 'z7', npc: 'mama', top: '#552a3f', pants: '#45424a', shoe: '#5f4450', skin: '#7a4d36', hair: '#17100c', scarf: '#3d2a63', age: .25 }, top: '#c93f8e', pants: '#5a2f58', skin: '#7a4e30', bonnet: '#8e4be0', robe: true, shoe: '#ffb3d5', hair: '#120c0a' },
+  granny: { ppl: { z: 'z6', npc: 'granny', top: '#5b5468', pants: '#3d3a40', shoe: '#2a2624', skin: '#74492f', hair: '#8f8b86', fair: 1, age: 1, wool: 1 }, top: '#9b86c9', pants: '#554a70', skin: '#7a4e30', bonnet: '#e8e2f5', glasses: true, hair: '#ddd' },
 };
 
 /* ---------- guns ---------- */
@@ -180,13 +200,22 @@ export const GUNS = [
 ];
 export const GI = Object.fromEntries(GUNS.map((g, i) => [g.id, i]));
 export const FINISH = [{ n: 'Factory', lv: 1, c: '#ffffff' }, { n: 'Bodega Teal', lv: 2, c: '#4fd8d0', p: 1 }, { n: 'Hot Pink Slip', lv: 3, c: '#ff5aa8', p: 1 }, { n: 'Government Cheese', lv: 5, c: '#ffc22e', p: 1 }, { n: 'Iced Out', lv: 8, c: '#e6f2ff', ice: 1 }, { n: 'Solid Gold', lv: 12, c: '#ffc247', ice: 1 }];
-const gm = new Map();
+const gm = new Map(), gunMat = (g, id, fin) => { const k = id + fin; if (!gm.has(k)) gm.set(k, gunMaterial(FINISH[fin], g.shade)); return gm.get(k); }; // one per gun: each has its own baked shade
 export function gunMesh(i, fin = 0, mask = 0) {
-  if (!gm.has(fin)) { const f = FINISH[fin] || FINISH[0]; gm.set(fin, f.ice ? new THREE.MeshStandardMaterial({ color: f.c, metalness: 1, roughness: .2, envMapIntensity: 2.6, side: 2 }) : surfaceMaterial(f.p ? { color: new THREE.Color(f.c).multiplyScalar(2.4), envMapIntensity: 1.6, emissive: f.c, emissiveIntensity: .02 } : { envMapIntensity: 2.4 })); }
-  const m = new THREE.Mesh(gunGeo(GUNS[i].id), gm.get(fin)); m.castShadow = true; Object.assign(m.userData, gunGeo(GUNS[i].id).userData, { id: GUNS[i].id }); const mg = gunGeo(GUNS[i].id).magG; let q = null; if (mg) { q = new THREE.Mesh(mg, gm.get(fin)); q.name = 'mag'; q.castShadow = true; m.add(q); } return mask ? bolt(m, GUNS[i].id, mask, q) : m;
+  const id = GUNS[i].id, g = gunGeo(id), mt = gunMat(g, id, fin), m = new THREE.Mesh(g, mt); m.castShadow = true; farParts(m); Object.assign(m.userData, g.userData, { id });
+  let q = null; if (g.magG) { q = new THREE.Mesh(g.magG, gunMat(g.magG, id + 'mag', fin)); q.name = 'mag'; q.castShadow = true; farParts(q); m.add(q); } return mask ? bolt(m, id, mask, q) : m;
 }
-export function knifeMesh() { gm.has(0) || gunMesh(0); const m = new THREE.Mesh(knifeGeo(), gm.get(0)); m.castShadow = true; m.userData.id = 'knife'; return m; }
-export function slipperMesh() { const a = new THREE.Mesh(new RoundedBoxGeometry(.09, .03, .27, 3, .012), new THREE.MeshStandardMaterial({ color: '#ff5aa8', roughness: .7 })), s = new THREE.Mesh(new THREE.TorusGeometry(.045, .014, 8, 14, Math.PI), new THREE.MeshStandardMaterial({ color: '#fff' })); s.position.set(0, .01, -.05); a.add(s); a.castShadow = true; return a; }
+export function knifeMesh() { const g = knifeGeo(), m = new THREE.Mesh(g, gunMat(g, 'knife', 0)); m.castShadow = true; m.userData.id = 'knife'; return m; }
+// a worn rubber house slide: shaped footbed with a rim, thick sole, wide ribbed strap; held by the heel
+let slideG; const slideM = {}; export function slipperMesh() {
+  slideG ??= (() => { const half = z => { const t = (z + .135) / .27; return (.036 + .013 * Math.sin(Math.min(1, t * 1.05) * Math.PI) ** .7 + .01 * Math.exp(-(((t - .28) / .2) ** 2))) * Math.sqrt(Math.max(0, 1 - Math.abs(2 * t - 1) ** 5)); }, sole = [], strap = [], g = (P, nu, closed) => { const q = [], ix = [], nv = P.length; P.forEach(r => r.forEach(v => q.push(...v))); for (let a = 0; a < nv - 1; a++) for (let b = 0; b < nu; b++) { const c = (b + 1) % nu; if (!closed && c === 0) continue; const e = a * nu + b, f = a * nu + c; ix.push(e, f, e + nu, f, f + nu, e + nu); } const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); o.setIndex(ix); o.computeVertexNormals(); return o; };
+    // cross-section: flat bottom, bulging side, raised rim, dished top
+    const S = [[0, -.016], [.8, -.016], [.97, -.013], [1, -.004], [.99, .008], [.93, .0135], [.85, .011], [.6, .006], [0, .004]], ring = [...S, ...S.slice(1, -1).reverse().map(([x, y]) => [-x, y])]; for (let j = 0; j <= 28; j++) { const z = -.135 + .27 * (.5 - .5 * Math.cos(j / 28 * Math.PI)), w = half(z), lift = .012 * Math.max(0, -z / .135) ** 2; sole.push(ring.map(([x, y]) => [x * w, y + lift, z])); }
+    for (let j = 0; j <= 20; j++) { const a = j / 20 * Math.PI, c = Math.cos(a), h = Math.sin(a) ** .75, r = []; for (let k = 0; k < 14; k++) { const u = k / 14 * Math.PI * 2, d = Math.cos(u) * .036, o = Math.sin(u) * .0035 + .0012 * Math.cos(d * 700) * (Math.sin(u) > 0 ? 1 : 0); r.push([c * (.052 + o), -.004 + h * (.052 + o), -.05 + d - .012 * h]); } strap.push(r); }
+    return [g(sole, ring.length, true), g(strap, 14, true)].map(o => o.translate(0, 0, -.085)); })();
+  slideM.a ??= new THREE.MeshStandardMaterial({ color: '#8c4a5c', roughness: .72, side: 2 }); slideM.b ??= new THREE.MeshStandardMaterial({ color: '#743a4b', roughness: .6, side: 2 }); const a = new THREE.Mesh(slideG[0], slideM.a), b = new THREE.Mesh(slideG[1], slideM.b); a.add(b); a.castShadow = b.castShadow = true; return a;
+}
 
-/* first-person arms share the body's sleeve and hand geometry */
-export function viewArm(o, s) { if (LOOK > 1 && o.ppl && !o.ppl.z && PPL.isReady(o.ppl)) { const m = new THREE.Mesh(PPL.armPart(s), PPL.parts(o.ppl)[0][1]); m.userData.fit = id => { const g = m.geometry = PPL.armPart(s, id); return g.userData.q && g.userData; }; return m; } return new THREE.Mesh(armGeo(o, s), clothMat()); }
+/* first-person arms: src/arms-view.js; the older looks share the body's sleeve and hand geometry */
+export function viewArm(o, s) { if (LOOK > 1 && o.ppl && !o.ppl.z && PPL.isReady(o.ppl)) return armMesh(o, s); return new THREE.Mesh(armGeo(o, s), clothMat()); }
+export const crewRest = PPL.crewRest;

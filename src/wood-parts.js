@@ -1,0 +1,18 @@
+// Small shapes shared by the two wood-stocked long guns.
+import * as THREE from 'three';
+import { SURF as S } from './surface.js';
+import { DK } from './gunkit.js';
+export const OAK = '#884f24', WAL = '#824b27', RED = '#5a3320', COVER = '#757c7b', PARK = '#454948', WORN = '#565a5a', BLUED = '#3b3e3f';
+// stock or guard sections written as [z, top, bottom, halfWidth, squareness] instead of centre and half height
+export const tb = L => L.map(([z, t, b, w, q = .3]) => [z, (t + b) / 2, w, (t - b) / 2, q]);
+// bent flat strip (trigger guard, lever, sling loop): P = [[z, y], ...] smoothed, th thick, w wide
+export function strap(G, P, th, w, c, s = S.steel, x = 0, n = 26, bev = .0005) { const C = new THREE.CatmullRomCurve3(P.map(p => new THREE.Vector3(p[0], p[1], 0)), false, 'centripetal'), a = [], b = []; for (let i = 0; i <= n; i++) { const p = C.getPoint(i / n), t = C.getTangent(i / n); a.push([p.x - t.y * th / 2, p.y + t.x * th / 2]); b.push([p.x + t.y * th / 2, p.y - t.x * th / 2]); } G.ex([...a, ...b.reverse()], w, c, s, bev, x); }
+// open tube end with a real hole. slant: how far the bottom lip runs past the top one
+export function muzzle(G, r, ri, z0, z1, y, c, s = S.steel, slant = 0) { const q = .0007, g = new THREE.LatheGeometry([[r - q, z1], [r, z1 - q], [r, z0 + q], [r - q, z0], [ri + q, z0], [ri, z0 + q], [ri, z0 + .016]].map(p => new THREE.Vector2(p[0], p[1])), 32), p = (g.rotateX(Math.PI / 2), g.attributes.position); if (slant) for (let i = 0; i < p.count; i++) if (p.getZ(i) < z0 + .003) p.setZ(i, p.getZ(i) + (p.getY(i) / r + 1) * slant / 2); g.translate(0, y, 0); G.put(g, c, s); G.cyl(ri, .0006, 0, y, z0 + Math.max(.004, slant + .003), DK, S.plain); }
+// years of oil and hands on the last part drawn: dark towards both ends and underneath, broad streaks, a worn lighter ridge. ax: 2 runs along z, 1 runs down
+export function aged(G, ax = 2, k = 1) { const g = G.L[G.L.length - 1].attributes, P = g.position.array, N = g.normal.array, C = g.color.array, sin = Math.sin, bx = 3 - ax; let lo = 9, hi = -9; for (let i = ax; i < P.length; i += 3) { const v = P[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
+  for (let i = 0; i < P.length; i += 3) { const x = P[i], u = P[i + ax], v = P[i + bx]; let e = Math.min(1, Math.min(u - lo, hi - u) / .02); e *= e * (3 - 2 * e); const n = sin(u * 41 + v * 95 + x * 60) * .5 + sin(u * 23 - v * 150 + 1.7) * .32 + sin(u * 97 + v * 61 - x * 90) * .18, m = (.62 + .38 * e) * (1 + .3 * n * k) * (ax === 2 ? 1 + .2 * N[i + 1] : 1) * 1.12; C[i] *= m; C[i + 1] *= m * (.88 + .12 * m); C[i + 2] *= m * (.75 + .25 * m); } }
+// round-headed rivets on both flanks, all in one go
+export const rivets = (G, L, x, c, r = .0021) => { const T = [], Q = [[r, -.0004], [r, r * .16], [r * .72, r * .42], [0, r * .5]], n = 10; for (const [z, y] of L) for (const m of [-1, 1]) { const p = (i, j) => { const a = (m * j / n) * Math.PI * 2; return [m * (x + Q[i][1]), y + Math.sin(a) * Q[i][0], z + Math.cos(a) * Q[i][0]]; }; for (let i = 0; i < 3; i++) for (let j = 0; j < n; j++) { const a = p(i, j), b = p(i, j + 1), d = p(i + 1, j), e = p(i + 1, j + 1); T.push(...a, ...d, ...b); if (i < 2) T.push(...b, ...d, ...e); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(T, 3)); G.put(g, c, S.steel); };
+// rounded slot outline for ports and dimples
+export const slot = (z0, z1, y0, y1, r, n = 5) => { const P = []; for (const [cz, cy, a] of [[z1 - r, y1 - r, 0], [z0 + r, y1 - r, 1], [z0 + r, y0 + r, 2], [z1 - r, y0 + r, 3]]) for (let i = 0; i <= n; i++) { const t = (a + i / n) * Math.PI / 2; P.push([cz + Math.cos(t) * r, cy + Math.sin(t) * r]); } return P; };

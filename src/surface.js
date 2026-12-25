@@ -47,22 +47,33 @@ export function surfaceMaterial(o = {}) {
   };
   m.customProgramCacheKey = () => 'surf4'; return m;
 }
-// breaks up tiling on walls and streets: grime, stains and fine grit in world space
-export function weather(m) {
+// breaks up tiling on walls and streets in world space. WEAR is one small map: red cracks, green tar and stains, blue soft cloud
+const g1 = new THREE.DataTexture(new Uint8Array([0, 0, 128, 255]), 1, 1); g1.needsUpdate = true;
+export const WEAR = { value: g1 }, WET = { value: 0 };   // WET: 0 dry street, 1 after rain
+const VW = s => { s.uniforms.tG = WEAR; s.uniforms.wet = WET; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;varying float vNy;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvNy=normal.y;vW=(modelMatrix*vec4(position,1.)).xyz;'); };
+export function weather(m, kind = '') {
+  const street = kind === 'asphalt', walk = kind === 'walk', wallish = kind === 'brick' || kind === 'siding';
   m.onBeforeCompile = s => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;varying float vNy;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvNy=normal.y;vW=(modelMatrix*vec4(position,1.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;varying float vNy;' + NOISE).replace('#include <map_fragment>', `#include <map_fragment>
-      {float a=vn(vW*.33),b=vn(vW*1.3+4.),c=vn(vW*vec3(3.1,.5,3.1)),f=1.-smoothstep(.2,.7,140.*length(fwidth(vW)));float l=dot(diffuseColor.rgb,vec3(.3,.59,.11));float g=smoothstep(.3,.42,a)*.5+smoothstep(.52,.64,a)*.5,k=smoothstep(.56,.62,b*.6+c*.5);${REAL ? `
-        // water runs down walls, dirt climbs up from the street, and no two metres are the same colour
-        float run=vn(vec3(vW.x*2.6,vW.y*.16,vW.z*2.6)),run2=vn(vec3(vW.x*9.,vW.y*.35,vW.z*9.)),wall=1.-smoothstep(.2,.6,abs(vNy)),foot=exp(-max(0.,vW.y)*1.5)*wall,soot=smoothstep(.45,.8,run*.65+run2*.4)*wall,patchy=vn(vW*.55+9.);
-        diffuseColor.rgb=mix(vec3(l),diffuseColor.rgb,.74)*(.7+.3*g-.16*k+.16*(patchy-.5))*(1.+f*(vn(vW*90.)-.5)*.2);diffuseColor.rgb*=1.-.42*soot;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.075,.066,.055),foot*(.4+.4*run2));diffuseColor.rgb*=1.-(1.-wall)*.24*smoothstep(.4,.7,vn(vW*.9+2.));diffuseColor.rgb*=mix(vec3(.62,.6,.57),vec3(1.3,1.17,1.02),wall);}` : 'diffuseColor.rgb=mix(vec3(l),diffuseColor.rgb,1.12)*(.8+.24*g-.13*k)*(1.+f*(vn(vW*90.)-.5)*.14);}'}`);
-  }; m.customProgramCacheKey = () => 'weather4'; return m;
+    VW(s);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;varying float vNy;uniform sampler2D tG;uniform float wet;float wetK=0.;').replace('#include <map_fragment>', `#include <map_fragment>
+      {vec3 C=diffuseColor.rgb;if(abs(vNy)<.5){
+        // rain runs down walls, dirt climbs up from the street, and no two metres are the same colour
+        float H=vW.x+vW.z,y=vW.y,run=texture2D(tG,vec2(H*.105,y*.011)).b,fine=texture2D(tG,vec2(H*.43+.3,y*.034+.6)).b,cl=texture2D(tG,vec2(H*.043+.1,y*.051)).b,foot=exp(-max(0.,y)*2.2);
+        float l=dot(C,vec3(.3,.59,.11));C=mix(C,vec3(l)*vec3(1.08,1.,.9),.1+.3*smoothstep(.4,.75,cl));C*=.86+.32*cl;
+        C*=1.-(${wallish ? '.38+.2*wet' : '.22'})*smoothstep(.47,.86,run*.66+fine*.4);C*=1.+.16*smoothstep(.52,.3,fine);
+        C=mix(C,vec3(.085,.074,.06),foot*${wallish ? '(.22+.6*fine)' : '(.05+.3*fine)'});
+      }else{
+        vec2 P=vW.xz;vec3 w=texture2D(tG,P*.061).rgb,v=texture2D(tG,P.yx*.0233+.37).rgb;float c2=texture2D(tG,P*.31+.2).b;
+        C*=(.78+.42*v.b)*(.88+.24*w.b);${street ? `C=mix(C,C*vec3(.5,.49,.49),w.g*(.55+.6*c2));C=mix(C,C*vec3(.62,.6,.58),v.g*.55);C*=mix(vec3(1.),vec3(1.12,1.06,.97),smoothstep(.45,.7,v.b));C*=1.-.86*w.r;C*=1.-.6*texture2D(tG,P.yx*.083+vec2(.61,.13)).r;wetK=w.g*.5+v.g*.35+wet*(.55+smoothstep(.62,.36,v.b*.6+w.b*.4)*1.1);C*=1.-.3*wet;` : walk ? 'C*=1.-.42*smoothstep(.2,.8,v.g)*(.4+c2);C*=1.-.7*texture2D(tG,P*.047+.23).r;C*=1.-.3*smoothstep(.5,.75,c2);' : 'C*=1.-.3*v.g;C*=1.-.35*w.r;'}
+      }diffuseColor.rgb=${REAL ? 'C' : 'mix(vec3(dot(C,vec3(.3,.59,.11))),C,1.3)'};}`);
+    if (street) s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor-wetK*.3,.24,1.);');
+  }; m.customProgramCacheKey = () => 'weather5' + (street ? 's' : walk ? 'w' : wallish ? 'b' : ''); return m;
 }
-// street paint that has been walked on for years
+// street paint that has been walked on for years: soft chipped edges, thin where tyres roll
 export function worn(m) {
   m.onBeforeCompile = s => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;' + NOISE).replace('#include <color_fragment>', `#include <color_fragment>
-      {float a=vn(vW*vec3(9.,1.,9.)),b=vn(vW*vec3(31.,1.,31.)),c=vn(vW*.7);float k=a*.45+b*.4+c*.3;diffuseColor.a*=smoothstep(.3,.42,k)*.92;diffuseColor.rgb*=.84+.2*b;}`);
-  }; m.customProgramCacheKey = () => 'worn1'; return m;
+    VW(s);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform sampler2D tG;').replace('#include <color_fragment>', `#include <color_fragment>
+      {vec2 P=vW.xz;float a=texture2D(tG,P*.9).b,b=texture2D(tG,P.yx*.37+.4).b,c=texture2D(tG,P*.061).r,d=texture2D(tG,P*2.7).b;float k=a*.5+b*.4+d*.25;diffuseColor.a*=smoothstep(.4,.6,k)*.8+.1;diffuseColor.a*=1.-.85*c;diffuseColor.rgb*=.5+.42*b;}`);
+  }; m.customProgramCacheKey = () => 'worn2'; return m;
 }
