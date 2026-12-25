@@ -19,10 +19,13 @@ import { Pigs } from './pigs.js';
 import { Drops } from './drops.js';
 import { Choppers, isBird } from './choppers.js';
 import { Smash } from './smash.js';
+import { Range } from './range.js';
 import { Voices } from './voices.js';
 import { Modes, tagBody, EMP, placeOf } from './modes.js';
 
 export const MODES = { beef: { name: 'Team Deathmatch', desc: 'Two teams. First team to 50 kills wins.', goal: 50 }, turf: { name: 'Hardpoint', desc: 'Stand in the marked zone to score. The zone moves every 45 seconds.', goal: 120 }, dom: { name: 'Domination', desc: 'Three flags. Stand by one to take it. The more you hold, the faster you score.', goal: 200 }, kc: { name: 'Kill Confirmed', desc: 'The dead drop their chain. Grab theirs to score, grab your own to deny it.', goal: 40 }, snd: { name: 'Search & Destroy', desc: 'One life a round. Get the pack to the drop-off or stop it. First to four rounds.', goal: 4 }, solo: { name: 'Free for All', desc: 'No teams. First to 25 kills wins.', goal: 25 }, gg: { name: 'Gun Game', desc: 'Every kill is a new gun. Finish with the knife. Knife kills knock people back a gun.', goal: 0 }, dad: { name: 'Zombies', desc: 'Zombie survival. Rounds, roadblocks, wall guns, one sick kid.', goal: 0 } };
+// not a mode anybody can vote for: the multiplayer menu opens it on its own map
+Object.defineProperty(MODES, 'range', { enumerable: false, value: { name: 'Target practice', desc: 'Every hit leaves an orange dot. Pause to change guns.', goal: 0 } });
 export const STREAKS = [
   { id: 'snitch', n: 3, name: 'Snitch', d: 'Shows every enemy on the map for 20s. Crouching hides you from it.' },
   { id: 'crate', n: 4, name: 'Prison Drone Drop', d: 'A drone drops a package: random killstreak, full health, armor and ammo. Enemies can steal it.' },
@@ -57,7 +60,7 @@ export class Game {
     Object.assign(this, { scene, world, fx, cfg, host, net, hud }); this.dad = cfg.mode === 'dad'; this.ps = new Map(); this.mobs = new Map(); this.props = new Map(); this.score = [0, 0]; this.time = this.dad ? 0 : 600; this.over = null; this.nid = 1; this.snT = 0; this.locals = []; this.zone = 0; this.zt = 45; this.clock = 0; this.gg = cfg.mode === 'gg'; this.ffa = this.gg || cfg.mode === 'solo';
     this.dm = { b: 0, left: 0, fever: 100.4, ph: 0, t: 8, spawn: 0, alive: 0 }; for (const g of world.gates) { g.c.on = true; g.mesh.position.y = 0; g.open = false; }
     this.sm = new Smash(this); if (this.dad) this.zInit(); else this.reel = new Reel(this);
-    this.mdInit(); if (cfg.mode === 'turf') { this.ring = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, .3, 64, 1, true), new THREE.MeshBasicMaterial({ transparent: true, opacity: .13, side: 2, depthWrite: false, blending: THREE.AdditiveBlending })); scene.add(this.ring); }
+    this.rng = world.papers && cfg.mode === 'range' ? new Range(this) : null; this.mdInit(); if (cfg.mode === 'turf') { this.ring = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, .3, 64, 1, true), new THREE.MeshBasicMaterial({ transparent: true, opacity: .13, side: 2, depthWrite: false, blending: THREE.AdditiveBlending })); scene.add(this.ring); }
   }
   /* ---- roster ---- */
   add(o) {
@@ -70,6 +73,8 @@ export class Game {
   kitUp(p) { const c = p.cl, plain = this.gg || this.dad; p.load = [c.a, c.b]; p.am = plain ? {} : { [c.a]: c.am, [c.b]: c.bm }; p.perks = plain ? 0 : c.k; p.lethal = LETHAL[plain ? 0 : c.l]; }
   // a new class waits for the next spawn
   setClass(p, L, picks) { p.nx = cleanLoad(L); if (picks) p.npk = [...picks]; /* streaks change with the class, at the next spawn */ if (this.net && !this.host) this.net.send({ k: 'cl', i: p.id, l: p.nx, p: p.npk || p.picks }); }
+  // the same class again changes nothing, so a full mag stays as it was
+  swapKit(p, L, picks) { const n = cleanLoad(L); if (JSON.stringify(n) === JSON.stringify(cleanLoad(p.cl)) && p.fin === n.f) return; const s = p.slot; p.nx = n; p.picks = picks; this.arm(p); if (p.guns[s] >= 0) p.slot = s; Object.assign(p, { rl: 0, cool: .2, adsF: 0, rz: 0, bloom: 0, gr: null, nades: p.lethal.c + (p.perks & DEEP ? 1 : 0) }); }
   // the old body stays where it fell when its owner comes back
   leave(p) { const L = this.corpses ??= [], old = p.ch; if (p.tag) p.tag.removeFromParent(); old.layer(0); L.push({ ch: old, t: 22 }); while (L.length > 7) L.shift().ch.dispose(); p.ch = new Character(old.o); p.ch.root.visible = false; /* until show() has put it where it belongs */ this.scene.add(p.ch.root); if (p.tag) p.ch.root.add(p.tag); p.shown = -1; }
   arm(p) { p.lg = p.gh = null; if (p.nx) { p.cl = p.nx; p.nx = null; p.fin = p.cl.f; } this.kitUp(p); if (this.gg) p.slip = p.lv >= LADDER.length - 1; p.guns = this.gg ? [-1, p.slip ? GI.switchy : GI[LADDER[p.lv]]] : this.dad ? (p.guns ?? [-1, GI.babyblue]) : [...p.load]; p.slot = p.guns[0] < 0 ? 1 : 0; p.ammo = p.guns.map(g => g < 0 ? [0, 0] : [this.def(p, g).mag, this.def(p, g).res]); p.shown = -1; }
@@ -144,9 +149,9 @@ export class Game {
   shoot(p, low = 0) {
     const gi = this.gunOf(p), g = this.def(p, gi); p.cool = 60 / g.rpm; const sp = spreadOf(p, g), ay = p.yaw + (p.pk ? p.pk.y.x : 0), ap = p.pitch + (p.pk ? p.pk.x.x : 0), o = v3(p.x + Math.cos(p.yaw) * (p.lx || 0), p.y + p.eye - Math.abs(p.lx || 0) * .1, p.z - Math.sin(p.yaw) * (p.lx || 0)), hits = new Map(); p.bloom = Math.min(1, p.bloom + (g.d > 40 ? .5 : .17)); const ends = [];
     for (let n = 0; n < (g.pellets || 1); n++) {
-      const d = this.dir(ay, ap, sp + (p.err || 0)), w = this.world.ray(o.x, o.y, o.z, d.x, d.y, d.z, 160); let t = w ? w.t : 160, tg = null, hd = false, lg = 0;
-      for (const e of this.targets(p)) { const h = this.hitTest(o, d, e, t); if (h) { t = h[0]; hd = h[1]; tg = e; lg = h[2] ? 1 : 0; } } const end = o.clone().addScaledVector(d, t); if (n % 2 === 0) ends.push(end);
-      if (tg) { const h = hits.get(tg) || [0, 0, t, 0]; h[0]++; h[3] += lg; if (hd) h[1]++; hits.set(tg, h); const bd = tg.ch || this.mch?.get(tg.id); if (bd?.flinch) bd.flinch(d.x, d.z, hd ? 1.5 : 1); tg.kind ? this.fx.impact(end, [0, 1, 0]) : this.fx.blood(end); } else if (w && w.t < 160) this.fx.impact(end, w.n);
+      const d = this.dir(ay, ap, sp + (p.err || 0)), far = this.world.far || 160, w = this.world.ray(o.x, o.y, o.z, d.x, d.y, d.z, far); let t = w ? w.t : far, tg = null, hd = false, lg = 0;
+      for (const e of this.targets(p)) { const h = this.hitTest(o, d, e, t); if (h) { t = h[0]; hd = h[1]; tg = e; lg = h[2] ? 1 : 0; } } const paper = this.rng ? this.rng.shot(p, o, d, t) : t, thru = paper < t; t = paper; const end = o.clone().addScaledVector(d, t); if (n % 2 === 0) ends.push(end);
+      if (tg) { const h = hits.get(tg) || [0, 0, t, 0]; h[0]++; h[3] += lg; if (hd) h[1]++; hits.set(tg, h); const bd = tg.ch || this.mch?.get(tg.id); if (bd?.flinch) bd.flinch(d.x, d.z, hd ? 1.5 : 1); tg.kind ? this.fx.impact(end, [0, 1, 0]) : this.fx.blood(end); } else if (w && w.t < far && !thru) this.fx.impact(end, w.n);
     }
     for (const [t, [n, h, d, l]] of hits) { if (p.local >= 0) this.hud.hit(p.local, h > 0); this.claim(p, t, n, h, d, gi, l); } this.fireFx(p, gi, ends); if (p.pk) { const [u, y] = recoil(p, g); p.pitch = clamp(p.pitch + u, -1.45, 1.45); p.yaw += y; if (low) play('low', .35 + low * .5); }
     if (this.net) { const m = { k: 'f', i: p.id, w: gi, e: [ends[0].x, ends[0].y, ends[0].z].map(v => +v.toFixed(1)) }; this.host ? this.net.cast(m) : this.net.send(m); }
@@ -201,7 +206,7 @@ export class Game {
   }
   take(p, id, refill) { const o = this.props.get(id); if (!p.alive || this.gg || o?.kind !== 'gun' || Math.hypot(o.x - p.x, o.z - p.z) > 3) return; const old = this.gunOf(p), g = o.team; this.props.delete(id); this.emit({ t: 'take', i: p.id, g }); if (!refill && old !== g) { p.gi !== undefined && p.owner !== undefined && (p.gi = g); this.dropGun(p, old); } }
   lootUse(p, i, dt) {
-    p.near = null; p.prompt = ''; if (this.gg || p.slip) return; if (this.bombUse(p, i)) return; if (this.crateUse(p, i, dt)) return; let b = null, bd = 1.7; for (const o of this.props.values()) if (o.kind === 'gun' && Math.abs(o.y - p.y) < 1.5) { const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < bd) { bd = d; b = o; } }
+    p.near = null; p.prompt = ''; if (this.gg || p.slip) return; if (this.rng?.use(p, i)) return; if (this.bombUse(p, i)) return; if (this.crateUse(p, i, dt)) return; let b = null, bd = 1.7; for (const o of this.props.values()) if (o.kind === 'gun' && Math.abs(o.y - p.y) < 1.5) { const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < bd) { bd = d; b = o; } }
     if (!b) return; const has = p.guns.includes(b.team), g = GUNS[b.team]; if (!g) return; p.prompt = has ? `USE: grab ammo for ${g.name}` : `USE: pick up ${g.name}`; if (i.useHit) { p.near = 1; this.host ? this.take(p, b.id, has) : this.net.send({ k: 'u', i: p.id, s: b.id, r: has ? 1 : 0 }); }
   }
   emit(e) { this.on(e); if (this.dad && (e.t === 'round' && e.r > 1 || e.t === 'cart' && this.zCart()[e.s]?.id === 'nade')) for (const p of this.ps.values()) if (p.owner && (e.t === 'round' || p.id === e.i)) p.nades = Math.min(4, (p.nades || 0) + 2); /* the host counts a guest's grenades too */ if (this.net) this.net.cast({ k: 'ev', e }); }
@@ -232,7 +237,7 @@ export class Game {
       for (const k in p.eff) p.eff[k] = Math.max(0, p.eff[k] - dt); p.safe = Math.max(0, (p.safe || 0) - dt); if (p.alive) { p.hurtT = (p.hurtT || 0) + dt; if (p.hp < 100 && (p.hurtT > (p.perks & AID ? 2.5 : 5) || p.eff.first > 0)) p.hp = Math.min(100, p.hp + dt * (p.eff.first > 0 ? 25 : p.perks & AID ? 34 : 22)); continue; }
       if (this.dad) { this.downed(p, dt); continue; } if (p.hm || this.raid?.done || this.snd) continue; p.resp -= dt; if (p.resp <= 0) this.spawn(p);
     }
-    if (this.hold > 0 && (this.hold -= dt) <= 0) this.fillBots(); this.tickBots(dt); this.tickVoices(); this.tickHomies(dt); this.tickNades(dt); this.tickProps(dt); if (this.dad) return this.dadTick(dt); if (this.raid) return this.tickRaid(dt); /* the match clock waits for SWAT */ if (this.mdTick(dt)) return; this.time -= dt; const g = MODES[this.cfg.mode].goal;
+    if (this.hold > 0 && (this.hold -= dt) <= 0) this.fillBots(); this.tickBots(dt); this.tickVoices(); this.tickHomies(dt); this.tickNades(dt); this.tickProps(dt); if (this.rng) return this.rng.tick(dt); if (this.dad) return this.dadTick(dt); if (this.raid) return this.tickRaid(dt); /* the match clock waits for SWAT */ if (this.mdTick(dt)) return; this.time -= dt; const g = MODES[this.cfg.mode].goal;
     if (this.cfg.mode === 'turf') { this.zt -= dt; if (this.zt <= 0) { this.zt = 45; this.zone = (this.zone + 1) % this.world.zones.length; this.emit({ t: 'msg', m: 'The zone moved!' }); } const z = this.world.zones[this.zone], c = [0, 0]; for (const p of this.ps.values()) if (p.alive && Math.hypot(p.x - z.x, p.z - z.z) < z.r) { c[p.team]++; p.score += dt * 5; } this.holder = c[0] > c[1] ? 0 : c[1] > c[0] ? 1 : -1; if (this.holder >= 0) this.score[this.holder] += dt * ([...this.ps.values()].some(p => p.team === this.holder && p.eff.first > 0) ? 2 : 1); }
     if (!this.ffa) { const d = this.score[0] - this.score[1], ld = d > 0 ? 0 : d < 0 ? 1 : this.ldr ?? -1; if (ld !== this.ldr && Math.max(...this.score) > 4) { if (this.ldr !== undefined) this.emit({ t: 'lead', l: ld }); this.ldr = ld; } if (!this.near10 && !this.snd && Math.max(...this.score) >= g * .9) { this.near10 = 1; this.emit({ t: 'close' }); } }
     if (this.gg) { if (this.time <= 0) { const top = [...this.ps.values()].filter(q => !q.hm).sort((a, b) => b.lv - a.lv || b.kills - a.kills)[0]; this.end({ who: top.name, id: top.id }); } } else if (this.ffa) { const top = [...this.ps.values()].filter(q => !q.hm).sort((a, b) => b.kills - a.kills)[0]; if (top && (top.kills >= g || this.time <= 0)) this.end({ who: top.name, id: top.id }); } else if (this.score[0] >= g || this.score[1] >= g || this.time <= 0) this.end({ team: this.score[0] === this.score[1] ? -1 : this.score[0] > this.score[1] ? 0 : 1 });
@@ -247,7 +252,7 @@ export class Game {
     let s, k = 0; if (this.dad) { const x0 = -3, h = this.humans().find(q => q.alive && q !== p); s = h ? [h.x, h.z] : [x0, rand(-2, 2)]; } else if (this.ffa) { let b = -1; for (let i = 0; i < 12; i++) { const q = this.world.randomPos(); let d = 99; for (const e of this.ps.values()) if (e.alive) d = Math.min(d, Math.hypot(e.x - q[0], e.z - q[1])); if (d > b) { b = d; s = q; } } } else { const L = this.world.spawns[p.team], z = this.cfg.mode === 'turf' && this.holder === (p.team ^ 1) && this.world.zones[this.zone]; /* while the others hold the corner: the side of the yard closest to it */ k = this.snd && this.md?.atk === p.team && placeOf(this.world).packs[p.team]; if (k) s = pick([...L].sort((a, b) => Math.hypot(a[0] - k[0], a[1] - k[1]) - Math.hypot(b[0] - k[0], b[1] - k[1])).slice(0, Math.max(3, Math.ceil(L.length * .4)))); else s = pick(z ? [...L].sort((a, b) => Math.hypot(a[0] - z.x, a[1] - z.z) - Math.hypot(b[0] - z.x, b[1] - z.z)).slice(0, Math.ceil(L.length / 2)) : L); }
     s = this.world.pos(this.world.near(s[0], s[1])); const busy = q => [...this.ps.values()].some(o => o !== p && o.alive && Math.hypot(o.x - q[0], o.z - q[1]) < 1.1); for (let k = 0, o = s; k < 24 && busy(s); k++) { const a = k * 2.4, d = 1.2 + k * .15; s = this.world.pos(this.world.near(o[0] + Math.sin(a) * d, o[1] + Math.cos(a) * d)); }
     if (p.npk) { const old = p.picks, keep = a => p.npk.map(k => { const j = old.indexOf(k); return j < 0 ? 0 : a[j]; }); p.avail = [...keep(p.avail), p.bag?.length ? 1 : 0]; p.got = keep(p.got); p.picks = p.npk; p.npk = null; } // an earned streak stays that streak, whatever place it gets
-    const nx = !!p.nx; this.emit({ t: 'spawn', k: p.picks, i: p.id, x: s[0], z: s[1], y: this.dad ? -Math.PI / 2 : k ? Math.atan2(s[0] - k[0], s[1] - k[1]) : Math.atan2(s[0], s[1]) }); p.hp = 100; p.armor = 0; p.hurtT = 9; p.safe = 1.6; p.down = 0; if (nx) this.sendRoster();
+    const nx = !!p.nx; this.emit({ t: 'spawn', k: p.picks, i: p.id, x: s[0], z: s[1], y: this.dad ? -Math.PI / 2 : this.rng ? 0 : k ? Math.atan2(s[0] - k[0], s[1] - k[1]) : Math.atan2(s[0], s[1]) }); p.hp = 100; p.armor = 0; p.hurtT = 9; p.safe = 1.6; p.down = 0; if (nx) this.sendRoster();
   }
   tickProps(dt) {
     for (const o of [...this.props.values()]) {

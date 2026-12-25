@@ -23,6 +23,10 @@ Windows shatter, cars burn and then blow up, and red gas bottles go off at once.
 
 The Courts, Payday Plaza, Suburbs, The Hood, The Corner Stoe, The Parking Lot, Downtown, O-Block, The Trenches and Chicago Mall. Zombies has Kensington Ave, County General and The Car Barn.
 
+## Shooting range
+
+In the multiplayer menu. Paper targets at 10, 100 and 1000 meters show an orange dot for every hit. The red button at the firing line puts up fresh paper, and the pause menu lets you change any gun or part without leaving.
+
 ## Killstreaks (pick 3)
 
 | Kills | Streak | What it does | How to beat it |

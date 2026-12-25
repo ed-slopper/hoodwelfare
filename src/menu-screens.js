@@ -29,6 +29,7 @@ S.mp = {
   title: 'Multiplayer', cls: 'low', foot: null, items: () => [
     { t: 'Find game', desc: 'Searches for real players for up to a minute, then bots fill in, marked BOT. People in the room can see your IP address.', on: lobby('find', () => A().quick(M.say)) },
     { t: 'Private match', desc: 'Pick the mode, the map and the bots. Play alone or invite friends. Everything is unlocked, no XP.', on: lobby('private', () => M.go('setup', { kind: 'private' })) },
+    { t: 'Shooting range', desc: 'Paper targets at 10, 100 and 1000 meters. Every gun and part is open, and you can change them while you are there.', on: () => A().start({ mode: 'range', map: 'range', bots: 0, n: 1 }) },
     { ...nav('classes', 'Create a class', 'Create your own custom classes.', true), ls: -.01 }, nav('callsign', 'Callsign & killstreaks', 'Your name, your card and your three killstreaks.'), nav('barracks', 'Barracks', 'Your level and your numbers.'),
     !A().phone && { t: 'Split screen', sep: true, desc: 'Two to four people on this screen. Everything is unlocked, no XP.', on: lobby('split', () => M.go('setup', { kind: 'split' })) }, { t: 'Controls', sep: A().phone, desc: 'What every button does.', on: () => M.go('controls') },
     { t: 'Changelog', ls: .021, sep: true, desc: "What's new in the game.", on: () => M.go('changelog') }, { t: 'Visit website', desc: 'The project on GitHub, in a new tab.', on: () => window.open('https://github.com/ed-slopper/hoodwelfare', '_blank', 'noopener') },
@@ -36,6 +37,7 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Shooting range', 'In the multiplayer menu. Paper at 10, 100 and 1000 meters, an orange dot for every hit, a red button for fresh paper, and every gun and part to try without leaving.'],
   ['Flipper Zero', 'This replaces Scam Method. 15 kills and you jam the other team: their HUD glitches out and drops, no sights or killstreaks for 30 seconds.'],
   ['Crawling', 'People on the ground crawl on their elbows and push with their knees now.'],
   ['Controller', 'On a computer a controller now plays the whole game for player one, not just the menu. Use it or the keyboard and mouse at any time.'],
@@ -126,10 +128,11 @@ S.move = {
 S.controls = { cls: 'how', mount(p) { const L = el('div', 'm-left', p); el('h2', 'm-h', L, 'Controls'); const R = el('div', 'm-how', p); R.append(document.getElementById('how').content.cloneNode(true)); }, key(k) { if (k !== 'u' && k !== 'd') return false; document.querySelector('.m-how')?.scrollBy({ top: k === 'd' ? 80 : -80 }); return true; } };
 const kits = () => { const T = A().match(); return !!T && !T.G.gg && !T.G.dad; };
 S.pause = {
-  title: 'Smoke break', cls: 'k-list pz', foot: [], items: () => { const T = A().match(), net = T?.net; return [
-    { t: 'Resume', id: 'b-resume', on: () => A().resume() }, ...(kits() ? classes(M.prof).map((c, i) => ({ t: c.n, sep: !i, c: i, cls: 'k-row' + (i === picked(M.prof) ? ' k-use' : ''), tag: i === picked(M.prof) ? 'In use' : '', desc: i === picked(M.prof) ? 'This is your class.' : 'Pick it and you get it at your next spawn.', on: () => { pick(M.prof, i); M.save(); A().setClass(); M.refresh(); } })) : []),
+  title: 'Smoke break', cls: 'k-list pz', foot: [], items: () => { const T = A().match(), net = T?.net, rng = T?.G.rng; return [
+    { t: 'Resume', id: 'b-resume', on: () => A().resume() }, ...(kits() ? classes(M.prof).map((c, i) => ({ t: c.n, sep: !i, c: i, cls: 'k-row' + (i === picked(M.prof) ? ' k-use' : ''), tag: i === picked(M.prof) ? 'In use' : '', desc: i === picked(M.prof) ? 'This is your class.' : rng ? 'Pick it and it is in your hands when you go back.' : 'Pick it and you get it at your next spawn.', on: () => { pick(M.prof, i); M.save(); A().setClass(); M.refresh(); } })) : []),
+    rng && { t: 'Create a class', sep: true, desc: 'Change any gun, part, skin, grenade or perk. Everything is open.', on: () => M.go('classes') }, rng && { t: 'Reset the targets', desc: 'Fresh paper on all three.', on: () => { rng.reset(); A().resume(); } },
     { t: 'Options', sep: true, on: () => M.go('settings') }, { t: 'Controls', on: () => M.go('controls') },
-    net && { t: 'Copy invite link', sep: true, desc: 'Copies a link that opens this room.', on: () => A().invite(M.say) }, { t: 'Leave match', sep: !net, desc: net ? 'Online matches keep running while you are in here.' : '', on: () => A().leave() }]; },
+    net && { t: 'Copy invite link', sep: true, desc: 'Copies a link that opens this room.', on: () => A().invite(M.say) }, { t: rng ? 'Leave the range' : 'Leave match', sep: !net, desc: net ? 'Online matches keep running while you are in here.' : '', on: () => A().leave() }]; },
   // everything the class under the cursor carries, or the one in use
   side(R, i) { if (kits()) { const n = i - 1, L = classes(M.prof); classCard(R)(L[n] || L[picked(M.prof)]); } },
 };
