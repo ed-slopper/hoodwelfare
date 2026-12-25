@@ -38,7 +38,7 @@ S.mp = {
 const LOG = [
   ['Controller', 'On a computer a controller now plays the whole game for player one, not just the menu. Use it or the keyboard and mouse at any time.'],
   ['Grenades', 'You throw them like a jump shot now, and you call it: KOBE.'],
-  ['Leaning', 'Lean out to the right and the gun goes to your left hand. Lean left and it stays in your right.'],
+  ['Leaning', 'Lean out to the right while aiming and the gun tips over to the right. Lean left and it tips left, like always.'],
   ['Sliding', 'Ctrl still slides after you let go of run, but only half as long as before.'],
   ['The pack', 'Search & Destroy is about a taped-up pack now. It starts on the ground in front of the team that has it, your team sees where it is, and whoever dies with it drops it.'],
   ['Bandanas', 'Domination raises a red or blue bandana instead of a flag, and both sides wear their colors.'],
