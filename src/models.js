@@ -12,7 +12,7 @@ import { zMove } from './z-moves.js';
 import { gunMaterial, farParts } from './gunskin.js';
 import { Ragdoll } from './ragdoll.js';
 import { stride, STILL } from './crew-move.js';
-import { bolt } from './kit.js';
+import { bolt, shapeOf } from './kit.js';
 import { baby } from './mobs-baby.js';
 import { warmDog } from './mobs-dog.js';
 
@@ -51,7 +51,7 @@ export class Character {
   }
   wear(o) {
     const L = PPL.parts(o.ppl), sk = this.mesh?.skeleton || new THREE.Skeleton(this.b), ms = this.fall.children.length ? this.root.layers.mask : 1; this.b[0].updateMatrixWorld(true); if (!this.mesh) sk.calculateInverses();
-    if (!o.ppl.z) { L.push([PPL.crewExtra(o.ppl, Builder, SURF), clothMat()]); for (const l of [1, 2]) PPL.crewExtra(o.ppl, Builder, SURF, l); /* ready before the match, not in it */ } this.lv = 0; this.skin = new THREE.Group(); this.skin.add(this.b[0]);
+    if (!o.ppl.z) { L.push([PPL.crewExtra(o.ppl, Builder, SURF), clothMat()]); for (const l of [1, 2]) PPL.crewExtra(o.ppl, Builder, SURF, l); /* ready before the match, not in it */ if (o.ppl.cop) L.push(PPL.copText(o.ppl)); } this.lv = 0; this.skin = new THREE.Group(); this.skin.add(this.b[0]);
     for (const [g, m] of L) { const a = new THREE.SkinnedMesh(g, m); a.bind(sk, new THREE.Matrix4()); a.castShadow = a.receiveShadow = true; a.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.5); Object.defineProperty(a, 'frustumCulled', { get: () => !this.rag, set() { } }); /* a falling body leaves its root behind */ this.skin.add(a); this.mesh = a; } this.fall.add(this.skin); this.hi = this.lo = this.mesh.geometry; this.grip();
     if (o.baby) { const c = babyMesh(); c.position.set(0, -.1, -.205); c.castShadow = true; this.b[CHEST].add(c); }
     this.root.traverse(m => m.layers.mask = ms);
@@ -206,10 +206,10 @@ export const FINISH = [{ n: 'Factory', c: '#ffffff' }, { n: 'Bodega Teal', k: 15
   { n: 'Broken Concrete', k: 30, c: '#8f9088', c2: '#55574f', c3: '#2a2b28', pt: 3 }, { n: 'Vacant Lot', k: 50, c: '#6f7a3c', c2: '#3c4a26', c3: '#1d2115', pt: 3 }, { n: 'Night Stripes', hs: 25, c: '#c65a1c', c2: '#0f0f11', c3: '#0f0f11', pt: 4 }, { n: 'City Grid', k: 120, c: '#7d93a6', c2: '#34475a', c3: '#10161d', pt: 5 }, { n: 'Brickwork', hs: 50, c: '#8a3f2b', c2: '#5e2a1e', c3: '#b7aa98', pt: 6 }, { n: 'Flannel', k: 180, c: '#8d1f1c', c2: '#111214', c3: '#d9c9a0', pt: 7 }, { n: 'Copperhead', hs: 100, c: '#c9824a', c2: '#6b3218', c3: '#e8c08a', pt: 9 },
   { n: 'Black Ice', pr: 1, c: '#39424d', ice: 1 }, { n: 'Oil Slick', pr: 5, c: '#8a7bd0', pt: 8 }, { n: 'Diamond Plate', pr: 10, c: '#f4fbff', c2: '#7fa6c4', c3: '#ffffff', pt: 10 }];
 export const finOf = (p, g) => GUNS[g]?.slot === 2 ? p.cl?.g | 0 : p.fin | 0; // each gun of a class has its own skin
-const gm = new Map(), gunMat = (g, id, fin) => { const k = id + fin; if (!gm.has(k)) gm.set(k, gunMaterial(FINISH[fin], g.shade)); return gm.get(k); }; // one per gun: each has its own baked shade
+const gm = new Map(), gunMat = (g, id, fin) => { const k = id + '.' + fin; if (!gm.has(k)) { gm.set(k, gunMaterial(FINISH[fin], g.shade)); const was = g.gone; g.gone = () => { was?.(); gm.get(k)?.dispose(); gm.delete(k); g.dispose(); g.shade?.t.dispose(); }; } return gm.get(k); }; // one per gun: each has its own baked shade
 export function gunMesh(i, fin = 0, mask = 0) {
-  const id = GUNS[i].id, g = gunGeo(id), mt = gunMat(g, id, fin), m = new THREE.Mesh(g, mt); m.castShadow = true; farParts(m); Object.assign(m.userData, g.userData, { id });
-  let q = null; if (g.magG) { q = new THREE.Mesh(g.magG, gunMat(g.magG, id + 'mag', fin)); q.name = 'mag'; q.castShadow = true; farParts(q); m.add(q); } return mask ? bolt(m, id, mask, q) : m;
+  const id = GUNS[i].id, v = mask ? shapeOf(id, mask) : null, g = gunGeo(id, v), mt = gunMat(g, g.k || id, fin), m = new THREE.Mesh(g, mt); m.castShadow = true; farParts(m); Object.assign(m.userData, g.userData, { id });
+  let q = null; if (g.magG) { q = new THREE.Mesh(g.magG, gunMat(g.magG, id + 'mag' + (v?.m || ''), fin)); q.name = 'mag'; q.castShadow = true; farParts(q); m.add(q); } return mask ? bolt(m, id, mask, q) : m;
 }
 export function knifeMesh() { const g = knifeGeo(), m = new THREE.Mesh(g, gunMat(g, 'knife', 0)); m.castShadow = true; m.userData.id = 'knife'; return m; }
 // a worn rubber house slide: shaped footbed with a rim, thick sole, wide ribbed strap; held by the heel

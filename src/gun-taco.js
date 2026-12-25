@@ -1,6 +1,7 @@
 // The wood-furniture rifle.
 import { SURF as S } from './surface.js';
 import { DK, SIL } from './gunkit.js';
+import { wire } from './gun-stock.js';
 import { OAK, PARK, WORN, BLUED, COVER, RED, tb, strap, aged, muzzle, rivets, slot } from './wood-parts.js';
 export function taco(G) {
   const W = S.wood, T = S.steel, P = S.plain;
@@ -46,16 +47,20 @@ export function taco(G) {
   G.box(.027, .003, .041, 0, -.0152, .035, PARK, T, 0, .001);
   // stock: slim wrist, low comb, deep toe; steel tang and butt plate
   G.ex([[.094, -.0135], [.106, -.0125], [.106, .024], [.102, .029], [.094, .0295]], .0296, PARK, T, .002);
+  if (!G.v.st) {
   G.loft(tb([[.104, .0205, -.0128, .0137, .42], [.118, .0186, -.0155, .0143, .36], [.136, .0142, -.0198, .015, .28], [.152, .0106, -.0232, .0155, .24], [.166, .0102, -.0292, .016, .22], [.182, .0124, -.0355, .0165, .22], [.205, .0132, -.044, .0171, .24], [.245, .0115, -.058, .0178, .26], [.29, .0085, -.0735, .0184, .28], [.3245, .006, -.0855, .0186, .3]]), OAK, W, { round: .0008, seg: 36, sub: 3 }); aged(G);
   G.loft(tb([[.3235, .0068, -.0865, .0188, .3], [.331, .0055, -.0875, .0186, .3]]), PARK, T, { sharp: true, round: .0022, seg: 36 }); for (const y of [-.012, -.066]) { const q = .3313; G.cyl(.0032, .0012, 0, y, q, WORN, T, .0032, 16); G.box(.0046, .0008, .0004, 0, y, q + .0007, DK, P, 0, 0); }
   G.box(.0085, .0024, .026, 0, -.0705, .283, PARK, T, -.33, .001); strap(G, [[.277, -.069], [.272, -.0785], [.2835, -.0855], [.294, -.0815], [.2905, -.0735]], .0022, .0024, WORN, T, 0, 20);
+  }
+  if (G.v.st) { G.ex([[.1055, -.0095], [.1085, -.0085], [.1085, .0215], [.1055, .0235]], .0255, WORN, T, .0012); G.screw(.0165, .1, .0148, .0026, WORN); strap(G, [[.107, .004], [.1165, .0075], [.1195, 0], [.1165, -.0075], [.107, -.004]], .0022, .0028, WORN, T, 0, 20); }
+  if (G.v.st === 'wire') wire(G, .1135, .008, .312, -.079);
   // magazine: straight neck then a steady curve; pressed ribs, seam, foot plate, top round
-  G.L = G.M; const N = 15, C = []; { let y = .002, z = -.0795, a = 0, st = .194 / N; for (let i = 0; i <= N; i++) { C.push([z, y, a]); a = Math.max(0, (i + .5) / N - .16) / .84 * .98; y -= Math.cos(a) * st; z -= Math.sin(a) * st; } }
+  G.L = G.M; const N = 15, E = G.v.m ? 9 : N, C = []; { let y = .002, z = -.0795, a = 0, st = .194 / N; for (let i = 0; i <= N; i++) { C.push([z, y, a]); a = Math.max(0, (i + .5) / N - .16) / .84 * .98; y -= Math.cos(a) * st; z -= Math.sin(a) * st; } }
   const at = (i, d) => { const [z, y, a] = C[i]; return [z + d * Math.cos(a), y - d * Math.sin(a)]; };
-  G.loft(C.map(([z, y, a], i) => [z, y, .0124, .0288 - i * .00008, .72, Math.PI / 2 + a]), BLUED, T, { sharp: true, seg: 32, round: .0012 });
-  for (const s of [-1, 1]) for (const [d, a, b] of [[-.0145, 4, 14], [-.001, 3, 14], [.0125, 4, 14]]) { const L = []; for (let i = a; i <= b; i++) { const [z, y] = at(i, d); L.push([s * (i === a || i === b ? .0112 : .0121), y, z]); } G.tube(L, .0026, BLUED, T); }
-  { const L = [], M = []; for (let i = 1; i <= N; i++) { let q = at(i, .0286 - i * .00008); L.push([0, q[1], q[0]]); q = at(i, -.0284 + i * .00008); M.push([0, q[1], q[0]]); } G.tube(L, .0021, BLUED, T, 1.5); G.tube(M, .0016, BLUED, T, 2.6); }
-  { const [z, y, a] = C[N], u = [-Math.sin(a), -Math.cos(a)]; G.loft([-.0055, .0045].map(k => [z + u[0] * k, y + u[1] * k, .0137, .0296, .72, Math.PI / 2 + a]), PARK, T, { sharp: true, seg: 36, round: .0012 }); }
+  G.loft(C.slice(0, E + 1).map(([z, y, a], i) => [z, y, .0124, .0288 - i * .00008, .72, Math.PI / 2 + a]), BLUED, T, { sharp: true, seg: 32, round: .0012 });
+  for (const s of [-1, 1]) for (const [d, a, b0] of [[-.0145, 4, 14], [-.001, 3, 14], [.0125, 4, 14]]) { const b = Math.min(b0, E - 1), L = []; for (let i = a; i <= b; i++) { const [z, y] = at(i, d); L.push([s * (i === a || i === b ? .0112 : .0121), y, z]); } G.tube(L, .0026, BLUED, T); }
+  { const L = [], M = []; for (let i = 1; i <= E; i++) { let q = at(i, .0286 - i * .00008); L.push([0, q[1], q[0]]); q = at(i, -.0284 + i * .00008); M.push([0, q[1], q[0]]); } G.tube(L, .0021, BLUED, T, 1.5); G.tube(M, .0016, BLUED, T, 2.6); }
+  { const [z, y, a] = C[E], u = [-Math.sin(a), -Math.cos(a)]; G.loft([-.0055, .0045].map(k => [z + u[0] * k, y + u[1] * k, .0137, .0296, .72, Math.PI / 2 + a]), PARK, T, { sharp: true, seg: 36, round: .0012 }); }
   G.lathe([[-.106, 0], [-.102, .0024], [-.095, .0038], [-.0945, .0045], [-.062, .0052], [-.0605, .0045], [-.0595, .0052], [-.0585, 0]], 0, .0045, '#b08a45', S.bright, 14);
   G.L = G.A; return G.done(-.473, .063);
 }

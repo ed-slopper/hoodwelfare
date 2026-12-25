@@ -46,7 +46,7 @@ const cargo = w => [-1, 1].map(s => sheet(6, 5, (u, v) => { const a = (u - .45) 
 /* ---------- the body ---------- */
 const bodies = {}; export function body(G, kind, front) {
   return bodies[kind] ??= (() => {
-    const S = G.hood.body, down = kind[0] === 'd', B = +kind[1], C = +kind[2], g = S.clone(), p = g.attributes.position, r = g.attributes.reg, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, low = new Uint8Array(p.count), w = [-.015, .035, .105][B], pw = [.86, .99, 1.1, 1.14][C];
+    const S = G.hood.body, cop = kind[0] === 'c', down = cop || kind[0] === 'd', B = +kind[1], C = +kind[2], g = S.clone(), p = g.attributes.position, r = g.attributes.reg, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, low = new Uint8Array(p.count), w = [-.015, .035, .105][B], pw = [.86, .99, 1.1, 1.14][C];
     for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const R = r.getX(i), b = si.getX(i), arm = b > 3 && b < 8 || b > 11 && b < 14; if (R === 0 && arm && y > 1.06 && y < 1.28) { const e = x < 0 ? 4 : 6, t = Math.round(255 * st(1.255, 1.085, y)); si.setXYZW(i, e, e + 1, 0, 0); sw.array.set([255 - t, t, 0, 0], i * 4); }
       if (down && R === 0 && !arm && y > 1.448 && Math.abs(x) < .1) y = Math.max(y, 1.5); // the old neckline goes under with the hood
       if (R === 1) { const k = 1 + (pw - 1) * st(.9, .74, y) * (1 - .35 * st(.2, .06, y)) + (C ? .1 : .05) * bump(y, .125, .035) + .02 * Math.sin(y * 34) * st(.5, .3, y), a = Math.sign(x) * .095; x = a + (x - a) * k; z = .005 + (z - .005) * k; }
@@ -55,7 +55,7 @@ const bodies = {}; export function body(G, kind, front) {
       else if (R === 0 && !down) { const f = st(1.5, 1.62, y); x *= 1 + .1 * f; y += .022 * st(1.66, 1.8, y); z = -.02 + (z + .02) * (1 + .1 * f) - .012 * f * st(-.02, -.09, z); } // a roomier hood that stands off the head
       else if (R === 0 && (Math.abs(x) < .115 || y > 1.525)) { low[i] = 1; si.setXYZW(i, 2, 2, 2, 2); sw.array.set([255, 0, 0, 0], i * 4); const q = .05 / Math.max(.05, Math.hypot(x, z + .02)); x *= q; z = -.02 + (z + .02) * q; y = 1.4; } // a hood laid back: what stood up is tucked under the roll
       p.setXYZ(i, x, y, z); }
-    const F = front(g), L = [...pocket(F)]; if (C === 3) L.push(...cargo(pw)); if (down) L.push(...laidHood(), ...collar());
+    const F = front(g), L = cop ? [] : [...pocket(F)]; if (C === 3) L.push(...cargo(pw)); if (down) L.push(...cop ? [] : laidHood(), ...collar());
     const o = join(g, L), keep = down ? t => !t.every(v => low[v]) : null, more = o.userData.more; o.userData = { front: F, ix: [S.index.array, null, null].map((a, l) => { a ??= tris('hood_body', l); const k = []; for (let i = 0; i < a.length; i += 3) { const t = [a[i], a[i + 1], a[i + 2]]; if (!keep || keep(t)) k.push(...t); } k.push(...more); return new THREE.BufferAttribute(new Uint16Array(k), 1); }) };
     { const q = o.attributes.position, e = o.attributes.reg, b = o.attributes.skinIndex; if (!phone) rounder(o, i => { if (e.getX(i) !== 0 || i >= p.count) return false; const y = q.getY(i), a = b.getX(i) > 3 && b.getX(i) < 8; return a ? y > 1.05 && y < 1.33 : !down && y > 1.5; }); }
     o.setIndex(o.userData.ix[0]); o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.5); return o;

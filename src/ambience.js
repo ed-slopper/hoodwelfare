@@ -53,12 +53,12 @@ function* survey(W) {
 }
 const cellOf = (F, x, z) => clamp(Math.floor((z - F.z0) * C), 0, F.h - 1) * F.w + clamp(Math.floor((x - F.x0) * C), 0, F.w - 1);
 export function floorAt(W, x, y, z) { const F = floors.get(W); if (!F?.ok) return 'asphalt'; const c = cellOf(F, x, z), k = F.lay[y < .5 ? 0 : y < 2.5 ? 1 : 2][c] || (y < .5 ? 2 : y < 2.5 ? F.lay[0][c] || 6 : 3); return FLOOR[k - 1]; }
-const roofed = (W, x, y, z) => { const F = floors.get(W); return !!F?.ok && F.roof[cellOf(F, x, z)] > y + .9; };
+export const roofed = (W, x, y, z) => { const F = floors.get(W); return !!F?.ok && F.roof[cellOf(F, x, z)] > y + .9; };
 
 /* ---------- one map's sound while it is played ---------- */
 let P = null, S = null, bad = 0; // P: the parts that stay (feet, echo), S: this match
 function parts(K) {
-  const { ctx } = K, g = v => { const n = ctx.createGain(); n.gain.value = v; return n; }, p = P = { K, ctx, feet: g(1), amb: g(0), wet: g(.5), tap: g(.34), tapF: g(.5), sp: {}, n: 0 }; p.feet.connect(K.sfx); p.amb.connect(K.sfx); p.wet.connect(K.sfx); K.shots.connect(p.tap); p.feet.connect(p.tapF);
+  const { ctx } = K, g = v => { const n = ctx.createGain(); n.gain.value = v; return n; }, p = P = { K, ctx, feet: g(1), amb: g(0), wet: g(.5), tap: g(.34), tapF: g(.5), sp: {}, n: 0 }; p.feet.connect(K.steps); p.amb.connect(K.amb); p.wet.connect(K.room); K.shots.connect(p.tap); p.feet.connect(K.stepTap); K.stepTap.connect(p.tapF);
   (async () => { const put = async (k, ...a) => { (bank[k] ??= []).push(await make(K, ...a)); }; for (const k of ['asphalt', 'concrete']) for (let i = 0; i < VAR; i++) await put(k, 'step', k, i); for (let i = 0; i < 3; i++) { await put('cloth', 'body', 'cloth', i); await put('slide', 'body', 'slide', i); } for (const k of FLOOR) { if (!bank[k]) for (let i = 0; i < VAR; i++) await put(k, 'step', k, i); for (let i = 0; i < 2; i++) await put('land_' + k, 'land', k, i); }
     for (const k of ['street', 'room', 'hallway', 'hall']) { const b = await make(K, 'space', k, 0, phone, ctx.sampleRate), c = ctx.createConvolver(), i = g(0); c.normalize = false; c.buffer = b; p.tap.connect(i); p.tapF.connect(i); i.connect(c); c.connect(p.wet); p.sp[k] = i.gain; if (S) S.said = ''; } })().catch(oops); return p;
 }

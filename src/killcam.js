@@ -9,7 +9,7 @@ import { phone } from './touch.js';
 import { play, gun as gunSnd } from './audio.js';
 import { GUNS } from './models.js';
 const KEEP = 9, RATE = 1 / 30, WAIT = 1, BEFORE = { gun: 2.6, nade: 4.1, streak: 3.4, last: 4 }, AFTER = 1.7, NEAR = 45;
-const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), mix = (a, b, k) => a + (b - a) * k, STREAK = { 'SUICIDE BOMBER': 'bomber', 'DRIVE-BY': 'driveby', 'PIGEON STRIKE': 'pigeon' };
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), mix = (a, b, k) => a + (b - a) * k, STREAK = { 'SUICIDE BOMBER': 'bomber', 'DRIVE-BY': 'driveby', 'PIGEON STRIKE': 'pigeon', PIG: 'pig', SWAT: 'swat', 'PIG PATROL': 'heli', 'PIG COPTER': 'gunner' };
 
 export class Reel {
   constructor(G) { this.G = G; this.f = []; this.ev = []; this.t = 0; this.best = new Map(); }
@@ -71,7 +71,7 @@ class Show {
     if (this.fly) this.chase(d); else this.v?.update(d, now); const C = this.view(); C.aspect = live.aspect; if (this.fly) C.fov = live.aspect < 1 ? 80 : 66; C.updateProjectionMatrix(); return this.t < this.end;
   }
   chase(dt) {
-    const o = this.o, W = this.K.G.world, v = this.a.p.get(this.s.b), nade = this.kind === 'nade', far = nade ? 2.4 : this.kind === 'streak' && o[1] > 5 ? 9 : 5, up = nade ? .75 : 2.1, c = this.cam;
+    const o = this.o, W = this.K.G.world, v = this.a.p.get(this.s.b), nade = this.kind === 'nade', far = nade ? 2.4 : this.kind === 'streak' && o[1] > 14 ? 13 : o[1] > 5 ? 9 : 5, up = nade ? .75 : 2.1, c = this.cam;
     const tx = o[0] + this.dir[0] * far, ty = Math.max(.4, o[1] + up), tz = o[2] + this.dir[1] * far, l = Math.hypot(tx - o[0], ty - o[1], tz - o[2]) || 1, h = W.ray(o[0], o[1] + .15, o[2], (tx - o[0]) / l, (ty - o[1]) / l, (tz - o[2]) / l, l + .3), k = h && h.t < l + .3 ? Math.max(.12, (h.t - .3) / l) : 1, at = [mix(o[0], tx, k), mix(o[1] + .15, ty, k), mix(o[2], tz, k)];
     const q = this.cp ? 1 - Math.exp(-dt * 9) : 1; this.cp = this.cp ? this.cp.map((x, i) => mix(x, at[i], q)) : at; c.position.set(...this.cp); const L = nade || !v ? [o[0], o[1] + .1, o[2]] : [mix(o[0], v[0], .5), 1.2, mix(o[2], v[2], .5)]; if (nade && v && this.t > this.s.t) { L[0] = mix(L[0], v[0], .6); L[1] = .7; L[2] = mix(L[2], v[2], .6); } this.lk = this.lk ? this.lk.map((x, i) => mix(x, L[i], q)) : L; c.lookAt(...this.lk); c.updateMatrixWorld();
   }

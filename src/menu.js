@@ -22,7 +22,7 @@ let root, scr, news, note, stack = [], drawn = null, actx, since = 0, quiet = fa
 /* ---------- sounds: dry, short, made here ---------- */
 const SND = { move: [[1900, 900, .025, .1, 'square']], ok: [[240, 90, .09, .5, 'sine'], [2400, 700, .03, .16, 'square']], back: [[150, 60, .14, .55, 'sine'], [700, 260, .04, .08, 'square']], no: [[170, 150, .1, .18, 'square']], step: [[1300, 1000, .03, .13, 'square']] };
 export function sfx(kind) {
-  if (quiet || !navigator.userActivation?.hasBeenActive) return; try { actx ??= new (window.AudioContext || window.webkitAudioContext)(); if (actx.state !== 'running') actx.resume(); const t = actx.currentTime + .005, v = M.api.vol?.sfx ?? .8, lp = actx.createBiquadFilter(); lp.frequency.value = 3200; lp.connect(actx.destination);
+  if (quiet || !navigator.userActivation?.hasBeenActive) return; try { actx ??= new (window.AudioContext || window.webkitAudioContext)(); if (actx.state !== 'running') actx.resume(); const t = actx.currentTime + .005, v = (M.api.vol?.menu ?? .8) * (M.api.vol?.all ?? 1), lp = actx.createBiquadFilter(); lp.frequency.value = 3200; lp.connect(actx.destination);
     for (const [a, b, len, g, ty] of SND[kind] || SND.move) { const o = actx.createOscillator(), w = actx.createGain(); o.type = ty; o.frequency.setValueAtTime(a, t); o.frequency.exponentialRampToValueAtTime(b, t + len); w.gain.setValueAtTime(g * v * .5, t); w.gain.exponentialRampToValueAtTime(.0005, t + len); o.connect(w); w.connect(lp); o.start(t); o.stop(t + len + .02); } setTimeout(() => lp.disconnect(), 400); } catch { }
 }
 

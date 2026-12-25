@@ -7,6 +7,7 @@ import { npcParts } from './mobs-npc.js';
 import { Builder } from './body.js';
 import { look, body, head, kit, at as lighter, level, shapes } from './crew-body.js';
 import { crewMaterial } from './crew-skin.js';
+import { copKit, copWord } from './cops.js';
 const Q = new URL(import.meta.url).search, at = f => new URL('../assets/people/' + f + Q, import.meta.url).href, TL = new THREE.TextureLoader();
 let meta; const geos = {}, texs = {}, ready = {};
 const tex = (f, srgb) => texs[f] ??= TL.loadAsync(at(f + '.webp')).then(t => { if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return shrink(t); });
@@ -29,7 +30,8 @@ export const CREW = ['hood', 'denim', 'twist'];
 function front(g) { const p = g.attributes.position, ix = g.index, T = []; for (let i = 0; i < ix.count; i += 3) { const t = [0, 1, 2].map(k => { const q = ix.getX(i + k); return [p.getX(q), p.getY(q), p.getZ(q)]; }); if (Math.min(t[0][2], t[1][2], t[2][2]) < .03) T.push(t); } const memo = {}; return (x, y, no) => { const key = Math.round(x * 500) + '_' + Math.round(y * 500); if (key in memo) return memo[key] ?? no; let z = null; for (const [a, b, c] of T) { const d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]); if (Math.abs(d) < 1e-9) continue; const u = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / d, v = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / d; if (u < -.001 || v < -.001 || u + v > 1.001) continue; const q = a[2] * u + b[2] * v + c[2] * (1 - u - v); if (z === null || q < z) z = q; } memo[key] = z; return z ?? no; }; }
 const st = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, bend = y => { const a = st(.98, 1.1, y), c = st(1.17, 1.29, y); return c > 0 ? [[2, c], [1, 1 - c]] : [[1, a], [0, 1 - a]]; };
 const crewBody = o => body(geos, look(o).kind, front);
-export function crewExtra(o, B0, SURF, lv) { const l = look(o); return kit(o, l, crewBody(o).userData.front, head(geos, l), front, B0, SURF, lv); } // strings, hair, beanie
+export function crewExtra(o, B0, SURF, lv) { const l = look(o); if (o.cop) return copKit(o, crewBody(o), head(geos, l), B0, SURF, lv); return kit(o, l, crewBody(o).userData.front, head(geos, l), front, B0, SURF, lv); } // strings, hair, beanie
+export const copText = o => copWord(o, crewBody(o));
 export const crewHead = (o, lv) => lighter(head(geos, look(o)), lv);
 export { level };
 // true skin colour of a scan: the brighter half of its samples, so brows and nostrils do not count; of the hands only the backs
@@ -39,6 +41,7 @@ export function parts(o) {
   if (o.npc) { const G = geos[o.z], s = stat(o.z), sk = s[4] || [.3, .2, .15]; return npcParts(o, Builder, npcHands(o), G, avgs(s), [s[3] || sk, sk], WIDE[o.z] || 1, front); }
   if (o.z) return dead(o);
   const l = look(o), G = geos.hood, F = geos[l.face], a = avgs(stat('hood')), fs = flesh(l.face), hs = flesh('hood', true), k = l.tone * (l.face === 'twist' ? .36 : 1), q = { ...o, skin: [k, k, k], flesh: fs.map(v => v * k), hand: fs.map((v, i) => v * k * { twist: .92, denim: .64, hood: .56 }[l.face] * [1.06, .97, .9][i]), back: hs[0] * .3 + hs[1] * .59 + hs[2] * .11 };
+  if (o.cop === 'swat') { q.hand = [.05, .05, .055]; } // gloves
   return [[crewBody(o), crewMaterial(G.b, G.bn, q, a, false, l)], [head(geos, l), crewMaterial(F.h, F.hn, q, a, true, l)]];
 }
 

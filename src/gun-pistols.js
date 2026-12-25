@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { SURF as S } from './surface.js';
 import { Gun, BLK, STL, PAR, DK, SIL, OIL } from './gunkit.js';
+import { wire } from './gun-stock.js';
 import { fil, mould, skin, sec, mirror } from './pistols-shape.js';
 const SAT = [2, .4, .2], GLOSS = [3, .34, .4];
 const F = -.145, B = .046, HW = .0127, T = .0425, U = .0204;        // slide: front, back, half width, top, underside
@@ -42,7 +43,7 @@ function pistol(G, { sl = BLK, frame, guard = frame, front, bar = 0, waves, rail
   for (const s of [-1, 1]) G.box(.0014, .0046, .0092, s * .0131, .0142, -.0495, OIL, S.steel, 0, .0005), G.box(.0016, .0009, .0085, s * .0139, .0152, -.0495, STL, S.steel, 0, .0003);
   G.ex(fil([[-.0135, .0116, .001], [-.0015, .0116, .001], [-.0015, .0162, .001], [-.0105, .0162, .001], [-.0135, .0142, .001]]), .0024, OIL, S.steel, .0005, -.0132); G.ex(fil([[-.0205, -.0163, .0017], [-.0112, -.0163, .0017], [-.0112, -.0112, .0017], [-.0205, -.0112, .0017]]), .0284, OIL, S.stipple, .0006); for (const [y, z] of [[.0118, -.0345], [.0125, -.0228], [.0085, .0215]]) G.pin(y, z, .0264, .0013, OIL);
   mould(G, [[-.0425, .006], [-.0335, .006], [-.0336, -.002, .012], [-.0385, -.0105, .016], [-.0462, -.0178, .001], [-.0482, -.0162, .001], [-.0436, -.0085, .012], [-.0415, .0005, .01]], .0068, OIL, S.poly, { e: .0014, seg: 3 }); G.ex(fil([[-.0428, -.0035], [-.0408, -.0035], [-.0436, -.0105, .01], [-.048, -.0166, .0006], [-.0494, -.0155, .0006], [-.0456, -.0095, .01]]), .0024, STL, S.poly, .0004);
-  G.L = G.M; (drum ? drumMag : baseMag)(G); G.L = G.A; return G;
+  G.L = G.M; (drum && !G.v.m ? drumMag : baseMag)(G); G.L = G.A; if (G.v.st === 'wire') { G.box(.03, .016, .02, 0, -.0745, .0405, '#26282b', S.steel, .17, .003); wire(G, .058, -.0705, .262, -.118, .0125); G.box(.016, .012, .02, 0, -.0725, .0505, '#26282b', S.steel, 0, .002); } return G;
 }
 // a flush magazine: only its base shows, plus the body that slides out in a reload
 function body(G, l) { mould(G, [at(-.021, -.055), at(.018, -.055), at(.018, l), at(-.021, l)].map(p => [...p, .001]), .0198, OIL, S.steel, { e: .002, seg: 2 }); }

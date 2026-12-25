@@ -4,11 +4,12 @@
 import { M, el } from './menu.js';
 import { GUNS } from './models.js';
 import { gunOn } from './cac-pic.js';
-import { Game, STREAKS } from './game.js';
+import { Game, STREAKS, byKills } from './game.js';
 import { LETHAL } from './kit.js';
 import { TOP, MAXP, total, levelAt, rankName, code, split, spread, isOpen, openAt, gifts, attPath, attOpen, gunKills, skinLeft, prestige } from './ranks.js';
 import { FINISH } from './models.js';
 import { ATT } from './kit.js';
+import { classes, picked, inPrivate, isPrivate } from './cac.js';
 import { rankMark } from './rank-art.js';
 import { EMBLEMS, BANNERS, emblem, banner, streakPic, streakMark } from './menu-info-art.js';
 export { EMBLEMS, BANNERS, emblem, banner, streakPic, streakMark };
@@ -25,13 +26,13 @@ const FRESH = () => ({ m: 0, w: 0, k: 0, d: 0, bs: 0, hs: 0, t: 0, sk: 0, zm: 0,
 export function stats(p = M.prof) { const s = p.st && typeof p.st === 'object' ? p.st : p.st = {}, f = FRESH(); for (const k in f) if (s[k] === null || typeof s[k] !== typeof f[k]) s[k] = f[k]; return s; }
 const done = new WeakSet(), byName = { 'THE SHANK': 'knife', GRENADE: 'lethal' }; GUNS.forEach(g => byName[g.name] = g.id);
 function note(G, e) {
-  if (G.over) return; const me = G.locals[0]; if (!me || !M.prof) return; const T = stats(M.prof), gun = id => T.g[id] ??= [0, 0, 0];
+  if (G.over || isPrivate(G.cfg)) return; /* private matches count for nothing */ const me = G.locals[0]; if (!me || !M.prof) return; const T = stats(M.prof), gun = id => T.g[id] ??= [0, 0, 0];
   if (e.t === 'kill') { if (e.b === me.id && !G.dad) T.d++; if (e.a !== me.id || e.b === me.id) return; T.k++; T.bs = Math.max(T.bs, e.n | 0); if (e.h) T.hs++; const id = byName[e.w]; if (id) { const q = gun(id); q[0]++; if (e.h) q[1]++; } else T.sk++; G.prog?.kill(e, id); }
   else if (e.t === 'zdead' && e.a === me.id) { T.zk++; if (e.h) T.zh++; const id = me.melee > 0 ? 'knife' : GUNS[me.guns?.[me.slot]]?.id; if (id) gun(id)[2]++; G.prog?.kill(e, id); } else if (e.t === 'down' && e.i === me.id) T.zd++;
 }
 { const on = Game.prototype.on; Game.prototype.on = function (e) { try { note(this, e); } catch { } return on.call(this, e); }; } // every machine sees every kill here
 export function record(p, G, win) { // the caller saves the profile
-  const s = stats(p); if (done.has(G)) return; done.add(G); s.t += Math.round(G.clock || 0);
+  const s = stats(p); if (done.has(G) || isPrivate(G.cfg)) return; done.add(G); s.t += Math.round(G.clock || 0);
   if (G.dad) { s.zm++; s.zr = Math.max(s.zr, G.dm?.r | 0); } else { s.m++; if (win) s.w++; }
 }
 
@@ -48,10 +49,10 @@ function key(k) {
 }
 
 /* ---------- callsign & killstreaks ---------- */
-const WHAT = { snitch: 'Shows enemies on your map for 20 seconds. Crouch to hide.', crate: 'A crate with four uses. Gives health, armor and ammo.', homies: 'Three AI friends fight beside you for 60 seconds.', bomber: 'Runs at the closest enemy and blows up. Can be shot.', pigeon: 'Hits the spot you aim at two seconds later. Hurts and blinds.', driveby: 'An SUV with three shooters for 45 seconds. Can be shot.', support: 'Takes 40 health from every enemy. Slows and marks them.', first: '18 seconds of endless ammo, healing and double points.' };
-let who = -1; const cls = () => M.prof.cls || [], from = () => cls()[who < 0 ? M.prof.ci : who], HUSTLE = 1 << 5, need = s => s.n - (from()?.k & HUSTLE ? 1 : 0), same = () => cls().every(c => c.p.join() === cls()[0].p.join());
+const WHAT = { snitch: 'Shows enemies on your map for 20 seconds. Crouch to hide.', crate: 'A drone brings a random killstreak, health, armor and ammo. Hold to open. Can be stolen.', homies: 'Three AI friends fight beside you for 60 seconds.', bomber: 'Runs at the closest enemy and blows up. Can be shot.', pigeon: 'Hits the spot you aim at two seconds later. Hurts and blinds.', driveby: 'An SUV with three shooters for 45 seconds. Can be shot.', support: 'Takes 40 health from every enemy. Slows and marks them.', first: '18 seconds of endless ammo, healing and double points.', pig: 'A cop guards the spot for 60 seconds and shoots enemies. Can be shot.', swat: 'Ten second countdown. Every enemy dies and you win.', patrol: 'A police chopper shoots enemies by itself for 50 seconds. Can be shot down.', gunner: 'You shoot from a police chopper for 40 seconds. Your body can still be killed.' }, ORDER = STREAKS.map((_, i) => i).sort(byKills);
+let who = -1; const cls = () => classes(M.prof) || [], from = () => cls()[who < 0 ? picked(M.prof) : who], HUSTLE = 1 << 5, need = s => s.n - (from()?.k & HUSTLE ? 1 : 0), same = () => cls().every(c => c.p.join() === cls()[0].p.join());
 function setStreak(slot, i, b) {
-  const p = [...from().p]; if (!isOpen(M.prof, 's', STREAKS[i].id) || p.includes(i) && p[slot] !== i) return M.sfx('no'); p[slot] = i; p.sort((a, b) => a - b); for (const c of who < 0 ? cls() : [from()]) c.p = [...p]; if (who < 0) M.prof.picks = [...p]; M.sfx('ok'); M.save(); M.api.setClass?.();
+  const p = [...from().p]; if (!inPrivate() && !isOpen(M.prof, 's', STREAKS[i].id) || p.includes(i) && p[slot] !== i) return M.sfx('no'); p[slot] = i; p.sort(byKills); for (const c of who < 0 ? cls() : [from()]) c.p = [...p]; if (who < 0) M.prof.picks = [...p]; M.sfx('ok'); M.save(); M.api.setClass?.();
   M.cur.f = 3 + p.indexOf(i); M.refresh();
 }
 const lockTag = (b, o) => { if (!isOpen(M.prof, o.kind, o.id, o.lv)) { b.classList.add('lock'); el('small', '', b, 'Level ' + o.lv); } };
@@ -63,7 +64,7 @@ function looks(p, row, L, k, cols, pic) { const has = o => isOpen(M.prof, k, o.i
 }
 function streaks(p, slot) {
   const c = from(); strip(p, 'Killstreaks', who < 0 ? 'All classes' : c.n); const top = el('div', 'mi-three', p); c.p.forEach((i, j) => { const s = STREAKS[i], b = el('div', j === slot ? 'at' : '', top); b.append(streakPic(s.id, px(58))); el('b', '', b, s.name); el('small', '', b, `${need(s)} kills`); }); if (slot < 0) { grid = null; el('p', 'mi-note', p, who < 0 && !same() ? 'Your classes carry different killstreaks. Pick one here and every class gets these three.' : 'Kills in a row without dying. Killstreak kills do not count towards the next one.'); return; }
-  tiles(p, 3 + slot, 1, STREAKS, (b, s, i) => { b.append(streakPic(s.id, px(42))); const t = el('span', '', b); el('b', '', t, s.name); el('small', '', t, WHAT[s.id] || s.d); el('i', '', b, need(s)); if (!isOpen(M.prof, 's', s.id)) { b.classList.add('taken'); t.lastChild.textContent = 'Unlocks at level ' + openAt('s', s.id); } if (c.p[slot] === i) b.classList.add('sel'); else if (c.p.includes(i)) b.classList.add('taken'); }, (s, i, b) => setStreak(slot, i, b)).classList.add('g-st');
+  tiles(p, 3 + slot, 1, ORDER.map(i => STREAKS[i]), (b, s, i) => { i = ORDER[i]; b.append(streakPic(s.id, px(42))); const t = el('span', '', b); el('b', '', t, s.name); el('small', '', t, WHAT[s.id] || s.d); el('i', '', b, need(s)); if (!isOpen(M.prof, 's', s.id)) { b.classList.add('taken'); t.lastChild.textContent = 'Unlocks at level ' + openAt('s', s.id); } if (c.p[slot] === i) b.classList.add('sel'); else if (c.p.includes(i)) b.classList.add('taken'); }, (s, i, b) => setStreak(slot, ORDER[i], b)).classList.add('g-st');
 }
 M.screens.callsign = {
   title: 'Callsign', cls: 'mi', key, open() { who = same() ? -1 : M.prof.ci; grid = null; },

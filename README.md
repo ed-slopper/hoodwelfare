@@ -23,13 +23,17 @@ The Courts, Payday Plaza, Suburbs, The Hood, The Corner Stoe, The Parking Lot, D
 | Kills | Streak | What it does | How to beat it |
 |---|---|---|---|
 | 3 | Snitch | Shows enemies on the map, 20s | Crouch |
-| 4 | Benefits Drop | Cheese crate: heal, armor, ammo, 4 uses | Steal it |
+| 4 | Prison Drone Drop | A drone flies in a package: random killstreak, health, armor, ammo. Hold E to open | Steal it |
 | 5 | Homies | Three AI friends fight beside you, 60s | Shoot them |
+| 5 | Pig | A cop guards the spot you put him, 60s | 260 HP, or the Ghost perk |
 | 7 | Suicide Bomber | Runs at the closest enemy and blows up | 160 HP, shoot him first |
 | 8 | Pigeon Strike | Area damage and blinding poop | Get under a roof |
 | 9 | Drive-By | An SUV with three shooters works the street, 45s | 800 HP, stays on the road |
 | 10 | Child Support | Takes 40 HP (never lethal), slows, marks | Hide and heal |
+| 10 | Pig Patrol | A police chopper circles and shoots by itself, 50s | 900 HP, get inside, or the Ghost perk |
 | 11 | Direct Deposit | 18s of free ammo, healing, double points | Run |
+| 14 | Pig Copter | You are on the gun of a police chopper, 40s | 1100 HP, or find the body the gunner left behind |
+| 25 | SWAT | Ten second countdown, then every enemy dies and you win | Kill them before they get to 25 |
 
 Kills made by a streak do not count toward the next one. In Team Deathmatch, a team that is 10 behind gets streaks one kill cheaper.
 

@@ -55,7 +55,7 @@ export const Streaks = {
 
   /* ---------- what every machine sees ---------- */
   sprayFx(e) {
-    if (e.k) { this.fx.poof(e.x, e.y + 1, e.z, .5, .5, .5, 14, .8); return; } const to = v3(e.a, e.b, e.c), c = this.pch?.get(e.id), s = c?.sh?.[e.i]; if (s) { s.aim = to; s.hot = 1.2; s.ch.kick = .25; }
+    if (e.k) { this.fx.poof(e.x, e.y + 1, e.z, .5, .5, .5, 14, .8); return; } if (this.copSpray(e) || this.birdSpray(e)) return; const to = v3(e.a, e.b, e.c), c = this.pch?.get(e.id), s = c?.sh?.[e.i]; if (s) { s.aim = to; s.hot = 1.2; s.ch.kick = .25; }
     const m = v3(e.x, e.y, e.z), d = to.clone().sub(m).normalize(); m.addScaledVector(d, .75); this.fx.muzzle(m, .45); this.fx.tracer(m, to); const [q, a] = this.hear(e); gunSnd('switchy', q, a);
   },
   streakBody(o) {

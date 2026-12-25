@@ -8,7 +8,7 @@ const BODY = '#1b1d20', MATT = '#121315', ALU = '#6c6f72', tape = [2, .6, 0], an
 const rr = (w, h, r, y, T) => { const a = w / 2, b = h / 2; T.moveTo(-a + r, y - b); T.lineTo(a - r, y - b); T.quadraticCurveTo(a, y - b, a, y - b + r); T.lineTo(a, y + b - r); T.quadraticCurveTo(a, y + b, a - r, y + b); T.lineTo(-a + r, y + b); T.quadraticCurveTo(-a, y + b, -a, y + b - r); T.lineTo(-a, y - b + r); T.quadraticCurveTo(-a, y - b, -a + r, y - b); return T; };
 class Part extends Gun {
   // outline in x, y pushed along z
-  pz(sh, z0, z1, c, s = anod, b = .0007) { if (Array.isArray(sh)) sh = new THREE.Shape(sh.map(p => new THREE.Vector2(...p))); const g = new THREE.ExtrudeGeometry(sh, { depth: z1 - z0 - b * 2, bevelEnabled: true, bevelSize: b, bevelOffset: -b, bevelThickness: b, bevelSegments: 1, curveSegments: 5 }); g.translate(0, 0, z0 + b); this.put(g, c, s); }
+  pz(sh, z0, z1, c, s = anod, b = .0007, seg = 5) { if (Array.isArray(sh)) sh = new THREE.Shape(sh.map(p => new THREE.Vector2(...p))); const g = new THREE.ExtrudeGeometry(sh, { depth: z1 - z0 - b * 2, bevelEnabled: true, bevelSize: b, bevelOffset: -b, bevelThickness: b, bevelSegments: 1, curveSegments: seg }); g.translate(0, 0, z0 + b); this.put(g, c, s); }
   frame(w, h, r, t, y, z0, z1, c) { const s = rr(w, h, r, y, new THREE.Shape()); s.holes.push(rr(w - t * 2, h - t * 2, r - t * .6, y, new THREE.Path())); this.pz(s, z0, z1, c, anod, .0005); }
   up(r, h, x, y, z, c, s = S.steel, n = 14) { const g = new THREE.CylinderGeometry(r * .94, r, h, n); g.translate(x, y, z); this.put(g, c, s); }
   // lighter screw head than the guns use
@@ -51,7 +51,47 @@ const scope = (G, y, z) => {
   for (const k of [-.026, .004]) { G.screw(y + .0015, z + k, .0138, .0026, '#5b5f64', 'hex'); G.frame(.0506, .0506, .0245, .0032, e, z + k - .004, z + k + .004, '#17191b'); G.screw(e - .002, z + k, .0252, .0017, '#5b5f64', 'hex'); }
   // hairs: thick posts, thin middle
   for (const m of [-1, 1]) { G.box(.0125, .0006, .0004, m * .0138, e, z - .01, '#060606', S.plain, 0, 0); G.box(.0006, .0125, .0004, 0, e + m * .0138, z - .01, '#060606', S.plain, 0, 0); } G.box(.016, .00018, .0003, 0, e, z - .01, '#060606', S.plain, 0, 0); G.box(.00018, .016, .0003, 0, e, z - .01, '#060606', S.plain, 0, 0);
-  return { eye: e, scope: .0204, wz: z - .058, rz: z - .01 };
+  return { eye: e, scope: .0204, wz: z - .058, rz: z - .01, in: [[.0189, -.0265], [.0203, .045], [.0207, .0655]] };
+};
+/* wide window in a tall hood. eye line: y + .0335 */
+const holo = (G, y, z) => {
+  G.ex([[z - .04, y + .0005], [z + .038, y + .0005], [z + .041, y + .0035], [z + .041, y + .0125], [z + .036, y + .0165], [z + .004, y + .0165], [z, y + .0135], [z - .04, y + .0135], [z - .043, y + .0105], [z - .043, y + .0035]], .0315, BODY, anod, .0016);
+  for (const m of [-1, 1]) { G.box(.0034, .0075, .058, m * .0146, y - .0008, z - .002, OIL, S.steel, 0, .0009); G.ex([[z - .039, y + .0125], [z + .0015, y + .0125], [z - .0035, y + .036], [z - .0095, y + .0535], [z - .036, y + .0535], [z - .039, y + .0505]], .0026, BODY, anod, .0009, m * .0228); }
+  G.frame(.0462, .0425, .0052, .0019, y + .0338, z - .034, z - .016, BODY); G.box(.0435, .0028, .026, 0, y + .0543, z - .0225, BODY, anod, 0, .0009); for (let i = 0; i < 5; i++) G.box(.034, .0009, .0016, 0, y + .0558, z - .032 + i * .0048, MATT, anod, 0, .0002);
+  for (const m of [-1, 1]) { G.box(.0012, .0065, .0085, m * .0162, y + .008, z + .026, '#2c2f33', S.rubber, 0, .0005); G.box(.0012, .0065, .0085, m * .0162, y + .008, z + .0145, '#2c2f33', S.rubber, 0, .0005); G.screw(y - .0008, z - .02, .0164, .0024, '#5b5f64', 'hex', false); }
+  G.box(.026, .0085, .0016, 0, y + .0085, z + .0412, '#26292d', S.poly, 0, .0006); G.screw(y - .0008, z + .018, .0164, .0024, '#5b5f64', 'hex'); G.box(.009, .0008, .008, 0, y + .0141, z - .009, '#1d2a33', S.eye, 0, 0);
+  return { eye: y + .0335, win: [.0422, .0385], wz: z - .029, tilt: -.05 };
+};
+/* short tube with a dot in it. eye line: y + .031 */
+const pipe = (G, y, z) => {
+  const e = y + .031;
+  G.lathe([[z - .034, .0166], [z - .034, .0192], [z - .0328, .0199], [z - .0235, .0199], [z - .0225, .0189], [z + .0195, .0189], [z + .0205, .0199], [z + .0268, .0199], [z + .028, .0192], [z + .028, .0166]], 0, e, BODY, anod, 32); for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2, g = new THREE.BoxGeometry(.0018, .0009, .005); g.translate(0, .02, 0); g.rotateZ(a); g.translate(0, e, z - .0282); G.put(g, '#26292d', anod); }
+  G.ex([[z - .017, y + .0005], [z + .015, y + .0005], [z + .015, y + .007], [z + .0085, y + .0135], [z - .0105, y + .0135], [z - .017, y + .007]], .0205, BODY, anod, .0014); for (const m of [-1, 1]) G.box(.0034, .008, .03, m * .0118, y + .001, z - .001, OIL, S.steel, 0, .001);
+  G.screw(y + .001, z - .001, .0136, .0028, '#5b5f64', 'hex'); G.knob(.0185, e, z - .002, .0072, .0062, 1); G.up(.0066, .0045, 0, e + .0205, z - .002, BODY, anod, 22); G.up(.0052, .0012, 0, e + .0232, z - .002, '#33373b', anod, 18);
+  G.frame(.0435, .0435, .021, .0032, e, z - .0145, z - .0085, '#17191b'); G.screw(e - .001, z - .0115, .0217, .0016, '#5b5f64', 'hex');
+  return { eye: e, scope: .0166, wz: z - .031, rz: z - .006, back: .0245, in: [[.0162, -.0275], [.0166, .0335]] };
+};
+/* solid little prism scope with a light strip on top. eye line: y + .0355 */
+const prism = (G, y, z) => {
+  const e = y + .0355;
+  G.lathe([[z - .072, .0196], [z - .072, .0222], [z - .0708, .023], [z - .052, .023], [z - .0495, .0222], [z - .036, .0198], [z - .031, .0192]], 0, e, BODY, anod, 32); G.lathe([[z + .019, .0186], [z + .02, .0198], [z + .0325, .02], [z + .034, .019], [z + .034, .0172], [z + .031, .0166]], 0, e, '#101112', S.rubber, 30);
+  { const o = rr(.0425, .0425, .0095, e + .0006, new THREE.Shape()), h = new THREE.Path(); h.absarc(0, e, .0179, 0, Math.PI * 2); o.holes.push(h); G.pz(o, z - .042, z + .0215, BODY, anod, .0016, 20); }
+  G.box(.0052, .0024, .058, 0, e + .0212, z - .026, '#0d0e0f', S.plain, .02, .0008); G.box(.0026, .0016, .052, 0, e + .0225, z - .026, '#b3261c', S.eye, .02, .0007);
+  G.ex([[z - .037, y + .0005], [z + .017, y + .0005], [z + .017, y + .0075], [z + .009, y + .0205], [z - .027, y + .0205], [z - .037, y + .0075]], .0205, BODY, anod, .0016); for (const m of [-1, 1]) G.box(.0036, .0085, .046, m * .012, y + .0015, z - .01, OIL, S.steel, 0, .001); for (const k of [-.026, .007]) G.knob(-.0125, y + .0025, z + k, .0052, .0062, -1);
+  G.side(.0078, .0024, .0202, e, z - .012, '#24272a', anod, 22); G.screw(e, z - .012, .0214, .0034, '#5b5f64', 'slot', false); G.up(.0066, .0022, -.0095, e + .0195, z + .006, '#24272a', anod, 20);
+  return { eye: e, scope: .0172, wz: z - .066, rz: z - .012, back: .0295, in: [[.0166, -.0315], [.0172, .02], [.0194, .0715]], solid: 1 };
+};
+/* choke: a collar with a ring of round ports */
+const choke = (G, y, z) => {
+  G.lathe([[z + .013, .0106], [z + .013, .0136], [z + .012, .0145], [z - .002, .0145], [z - .003, .0138], [z - .046, .0138], [z - .0475, .0146], [z - .0555, .0146], [z - .057, .0136], [z - .057, .0098], [z - .054, .0092]], 0, y, '#26282b', [2, .44, .6], 36); G.knurl(.0149, .008, 0, y, z + .005, '#33363a', S.steel, 30, 'z', .0006);
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 6; i++) { const a = (i + (r & 1) * .5) / 6 * Math.PI * 2, g = new THREE.CylinderGeometry(.0026, .0026, .0006, 14); g.translate(0, .0138, 0); g.rotateZ(a); g.translate(0, y, z - .013 - r * .011); G.put(g, '#040404', S.plain); } G.cyl(.0093, .001, 0, y, z - .0535, '#030303', S.plain, .0093, 20);
+  return -.057;
+};
+/* two folding legs */
+const bipod = (G, y, z, w) => {
+  G.box(Math.min(.034, w * 2 + .002), .0065, .032, 0, y - .001, z, OIL, S.steel, 0, .0014); G.box(.024, .0125, .02, 0, y - .0095, z, BODY, anod, 0, .0025); G.side(.0062, .034, 0, y - .0125, z, '#2a2d30', S.steel, 24); G.side(.003, .0365, 0, y - .0125, z, '#5b5f64', S.steel, 14);
+  for (const m of [-1, 1]) { const at = (t, d = 0) => [m * (.0135 + t * .058), y - .0135 - t * .168, z - .004 - t * .03 + d]; G.tube([at(0), at(.28), at(.55)], .0052, BODY, anod); G.tube([at(.5), at(.75), at(.97)], .0036, '#6c6f72', S.steel); G.tube([at(.52), at(.545), at(.57)], .0064, '#2a2d30', S.steel); G.tube([at(.95), at(.98), at(1.02)], .0062, '#121314', S.rubber); G.tube([at(.06, .008), at(.2, .0085), at(.34, .0075)], .0018, '#6a6e73', S.steel); }
+  return null;
 };
 /* side plate and arm that carries an optic over a rounded receiver cover */
 const arm = (G, y, z) => {
@@ -106,18 +146,25 @@ const wrap = (G, at, h, x, lean, c = '#696b6b') => { const [z, y, w, d] = at, T 
 export const slice = (g, axis, v, lim = 1) => { const p = g.attributes.position.array, o = 3 - axis; let a = 9, b = -9, w = 0; for (let i = 0; i < p.length; i += 9) for (let k = 0; k < 3; k++) { const m = i + k * 3, n = i + (k + 1) % 3 * 3, da = p[m + axis] - v, db = p[n + axis] - v; if (da * db > 0 || da === db) continue; const t = da / (da - db), x = Math.abs(p[m] + (p[n] - p[m]) * t); if (x > lim) continue; const q = p[m + o] + (p[n + o] - p[m + o]) * t; if (q < a) a = q; if (q > b) b = q; if (x > w) w = x; } return [a, b, w]; };
 
 // flat black inside of the scope, unlit so it never greys out the view; centred on the optic
-export const bore = () => { const g = new THREE.LatheGeometry([[.0189, -.0265], [.0203, .045], [.0207, .0655]].map(p => new THREE.Vector2(...p)), 32); g.rotateX(-Math.PI / 2); return g; };
+export const bore = L => { const g = new THREE.LatheGeometry(L.map(p => new THREE.Vector2(...p)), 32); g.rotateX(-Math.PI / 2); return g; };
 
+// what glows in the glass: a ring round a dot, or an arrow head
+export const ringDot = () => { const a = new THREE.RingGeometry(.0052, .0057, 44), b = new THREE.CircleGeometry(.0006, 12); return mergeGeometries([a, b, ...[0, 1, 2, 3].map(i => new THREE.PlaneGeometry(.0005, .0014).translate(0, .0061, 0).rotateZ(i * Math.PI / 2))]); };
+export const arrow = () => { const s = new THREE.Shape([[0, 0], [.0021, -.0027], [.0014, -.0027], [0, -.001], [-.0014, -.0027], [-.0021, -.0027]].map(p => new THREE.Vector2(...p))), g = new THREE.ShapeGeometry(s), L = [g]; for (let i = 0; i < 3; i++) L.push(new THREE.PlaneGeometry(.0026 - i * .0006, .0002).translate(0, -.0045 - i * .0019, 0)); L.push(new THREE.PlaneGeometry(.00018, .0068).translate(0, -.0062, 0)); return mergeGeometries(L); };
 const memo = new Map(), once = (k, f) => { if (!memo.has(k)) memo.set(k, f()); return memo.get(k); };
 const make = (k, f) => once(k, () => { const G = new Part(), i = f(G), g = G.end(); return { g, i, m: gunMaterial(null, g.shade) }; });
-export const optic = (id, kind, y, z) => make(id + kind, G => { if (id === 'taco') arm(G, y, z); if (id === 'sweeper') { G.rail(z - .04, z + .04, y - .0055, OIL, .0205); } return (kind === 'scope' ? scope : id === 'taco' || id === 'sweeper' ? hood : mini)(G, y, z); });
-export const muzzle = (id, kind, y, z) => make(id + kind, G => (kind === 'can' ? can : brake)(G, y, z));
-export const under = (id, kind, y, z, w) => make(id + kind, G => (kind === 'grip' ? grip : laser)(G, y, z, w));
-export const shells = (id, z, w) => make(id + 'shells', G => saddle(G, z, w)), longTube = (id, ...a) => make(id + 'tube', G => tubeExt(G, ...a));
+export const optic = (id, kind, y, z, small) => make(id + kind, G => { if (id === 'taco') arm(G, y, z); if (id === 'sweeper') { G.rail(z - .04, z + .04, y - .0055, OIL, .0205); } return (kind === 'scope' ? scope : kind === 'holo' ? holo : kind === 'tube' ? pipe : kind === 'acog' ? prism : small ? mini : hood)(G, y, z); });
+export const muzzle = (id, kind, y, z) => make(id + kind + z.toFixed(4), G => (kind === 'can' ? can : kind === 'choke' ? choke : brake)(G, y, z));
+export const under = (id, kind, y, z, w) => make(id + kind + z.toFixed(4), G => (kind === 'grip' ? grip : kind === 'bipod' ? bipod : laser)(G, y, z, w));
+export const shells = (id, z, w) => make(id + 'shells', G => saddle(G, z, w)), longTube = (id, ...a) => make(id + 'tube' + a[1].toFixed(4), G => tubeExt(G, ...a));
 // magazine with its lower end moved down along its own curve; a drum gets wider instead
 export const tallMag = (id, m) => once(id + 'tall', () => {
   m.computeBoundingBox(); const b = m.boundingBox, g = m.clone(), p = g.attributes.position = m.attributes.position.clone(), h = b.max.y - b.min.y; if (b.max.x > .021) { for (let i = 0; i < p.count; i++) if (p.getY(i) < b.min.y + h * .62) p.setX(i, p.getX(i) * 1.4); return g; }
   const cut = b.min.y + h * .3, mid = v => { const [a, c] = slice(m, 1, v); return (a + c) / 2; }, d = Math.min(.055, h * .34), dz = (mid(cut) - mid(cut + h * .12)) / (h * .12) * d; for (let i = 0; i < p.count; i++) { const k = Math.min(1, Math.max(0, (cut + h * .06 - p.getY(i)) / (h * .12))); p.setY(i, p.getY(i) - d * k); p.setZ(i, p.getZ(i) + dz * k); } return g;
+});
+// magazine with the middle taken out of it
+export const shortMag = (id, m) => once(id + 'short', () => {
+  m.computeBoundingBox(); const b = m.boundingBox, g = m.clone(), p = g.attributes.position = m.attributes.position.clone(), h = b.max.y - b.min.y, mid = v => { const [a, c] = slice(m, 1, v); return (a + c) / 2; }, lo = b.min.y + h * .16, hi = b.min.y + h * .68, d = h * .36, dz = (mid(hi) - mid(lo)) * d / (hi - lo); for (let i = 0; i < p.count; i++) { const k = Math.min(1, Math.max(0, (hi - p.getY(i)) / (hi - lo))); p.setY(i, p.getY(i) + d * k); p.setZ(i, p.getZ(i) + dz * k); } return g;
 });
 // second magazine taped alongside, or on a pistol a tape loop to yank it out by
 export const tapes = (id, m, pistol) => make(id + 'tape', G => {

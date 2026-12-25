@@ -34,7 +34,7 @@ export function spreadOf(p, g) {
   return (hip + (aim - hip) * a) * (p.ground ? 1 : 1.6);
 }
 // one shot's worth of recoil on the shooter's own camera
-export function recoil(p, g) { const F = g.F || FEEL[g.id], r = Math.random() * 2 - 1, k = (p.adsF >= 1 ? 1 : 1.15) * (p.prone ? .7 : 1); p.pk.x.w = p.pk.y.w = F.w; p.pk.x.hit(F.cam * k * (.9 + Math.random() * .2)); p.pk.y.hit(F.cam * F.side * r * k); p.shots = (p.shots || 0) + 1; return [F.climb * k, F.climb * F.side * (Math.random() * 1.5 - .75)]; }
+export function recoil(p, g) { const F = g.F || FEEL[g.id], r = Math.random() * 2 - 1, k = (p.adsF >= 1 ? 1 : 1.15) * (p.prone ? g.bi ? .3 : .7 : g.bi && p.crouch ? .75 : 1); p.pk.x.w = p.pk.y.w = F.w; p.pk.x.hit(F.cam * k * (.9 + Math.random() * .2)); p.pk.y.hit(F.cam * F.side * r * k); p.shots = (p.shots || 0) + 1; return [F.climb * k, F.climb * F.side * (Math.random() * 1.5 - .75)]; }
 // ground: quick to full speed, a hard stop when the keys come up, and direction changes that bite. Air: keep your momentum, steer a little
 export function glide(p, tx, tz, dt) {
   const want = Math.hypot(tx, tz), sp = Math.hypot(p.vx, p.vz);

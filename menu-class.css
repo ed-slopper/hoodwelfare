@@ -47,3 +47,4 @@
 @media(prefers-reduced-motion:no-preference){.k-card canvas,.k-o canvas{opacity:0}.k-card canvas.ok,.k-o canvas.ok{opacity:1;transition:opacity .12s}.k-o.no canvas.ok{opacity:.8}}
 /* upright phones: list above, card or choices below, both full width */
 @media(orientation:portrait){.phone :is(.k-list,.k-edit) .m-left{width:100vw;bottom:auto;height:46vh;padding-bottom:0}.phone .k-list .k-card{left:calc(-1 * var(--m-w));right:0;width:100vw;top:46vh;height:54vh;padding-right:0}.phone .k-list .m-foot{right:auto;left:8px;width:auto;top:4px;bottom:auto;align-items:flex-start;z-index:2}.phone .k-edit .k-card{display:none}.phone .k-edit .k-mid{left:0;right:0;top:47vh;height:52vh}.phone .k-edit .m-list{margin-bottom:0!important}.phone .k-edit>.m-foot{right:auto;left:8px;width:auto;top:0;bottom:auto;z-index:2}}
+.k-att.many{font-size:calc(15.5 * var(--u));gap:0}.k-list .k-row .m-tag{color:var(--m-gold)}.pz .k-card{z-index:1}

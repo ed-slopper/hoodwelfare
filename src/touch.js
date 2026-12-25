@@ -36,11 +36,11 @@ export function mountTouch(onPause, onScore) {
   button('jump', 'JUMP'); button('slide', 'SLIDE', { down: () => { held0 = performance.now(); sliding = st.run; if (sliding) pulse = .18; else cr = !cr; }, up: () => held0 = 0 });
   button('reload', 'RELOAD'); button('swap', 'SWAP'); button('nade', 'NADE'); button('melee', 'KNIFE'); use = button('use', '');
   const p = button('pause', 'II', { down: () => { reset(); onPause(); } }); p.setAttribute('role', 'button'); p.setAttribute('aria-label', 'Pause'); const m = el('tmap', root); track(m, () => onScore(true), null, () => onScore(false));
-  L = [0, 1, 2].map(i => { const e = el('tst t-s' + i, root); track(e, () => streak = i); return e; }); addEventListener('blur', reset);
+  L = [0, 1, 2, 3].map(i => { const e = el('tst t-s' + i, root); track(e, () => streak = i); return e; }); addEventListener('blur', reset);
 }
 // keeps the buttons honest about what they do right now
 export function syncTouch(p, G) {
-  if (!root || !p) return; if (!p.alive || p.slip) ads = false; if (!p.alive) cr = false; B.aim.classList.toggle('lit', ads); B.slide.classList.toggle('lit', cr || p.prone); const s = p.prone ? 'GET UP' : st.run ? 'SLIDE' : cr ? 'STAND' : 'CROUCH'; if (B.slide.textContent !== s) B.slide.textContent = s; const t = p.alive && p.prompt ? p.prompt.replace(/^USE:?\s*/, '') : ''; use.style.display = t ? '' : 'none'; if (use.textContent !== t) use.textContent = t; const n = p.nades > 0 ? 'NADE ' + p.nades : 'NADE'; if (B.nade.textContent !== n) B.nade.textContent = n; B.nade.classList.toggle('off', !(p.nades > 0)); const k = !G.dad && !G.gg; L.forEach(e => e.style.display = k ? '' : 'none');
+  if (!root || !p) return; if (!p.alive || p.slip) ads = false; if (!p.alive) cr = false; B.aim.classList.toggle('lit', ads); B.slide.classList.toggle('lit', cr || p.prone); const s = p.prone ? 'GET UP' : st.run ? 'SLIDE' : cr ? 'STAND' : 'CROUCH'; if (B.slide.textContent !== s) B.slide.textContent = s; const t = p.alive && p.prompt ? p.prompt.replace(/^(HOLD )?USE:?\s*/, (_, h) => h ? 'HOLD: ' : '') : ''; use.style.display = t ? '' : 'none'; if (use.textContent !== t) use.textContent = t; const n = p.nades > 0 ? 'NADE ' + p.nades : 'NADE'; if (B.nade.textContent !== n) B.nade.textContent = n; B.nade.classList.toggle('off', !(p.nades > 0)); const k = !G.dad && !G.gg; L.forEach((e, i) => e.style.display = k && (i < 3 || p.avail[3]) ? '' : 'none');
 }
 export class Touch {
   constructor(blank, settings) { this.blank = blank; this.s = settings; reset(); }

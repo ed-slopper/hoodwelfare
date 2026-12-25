@@ -19,9 +19,9 @@ export function solids(g) {
   for (let i = 0; i < n; i += 3) { const a = find(i); U[find(i + 1)] = a; U[find(i + 2)] = a; }
   const B = new Map(), of = new Int32Array(n / 3); for (let i = 0; i < n; i++) { const r = find(i), j = i * 3; let b = B.get(r); if (!b) B.set(r, b = [9, 9, 9, -9, -9, -9]); for (let k = 0; k < 3; k++) { const v = P[j + k]; if (v < b[k]) b[k] = v; if (v > b[k + 3]) b[k + 3] = v; } if (i % 3 === 0) of[i / 3] = r; } return { B, of };
 }
-const cuts = new Map();
+const cuts = new WeakMap();
 function cut(id, g) {
-  if (cuts.has(id)) return cuts.get(id); const pick = PICK[id], out = { rest: g, parts: {} }; cuts.set(id, out); if (!pick) return out;
+  if (cuts.has(g)) return cuts.get(g); const pick = PICK[id], out = { rest: g, parts: {} }; cuts.set(g, out); if (!pick) return out;
   const { B, of } = solids(g), who = new Map(), L = {}; for (const [r, b] of B) who.set(r, pick(b) || 'rest'); for (let t = 0; t < of.length; t++) (L[who.get(of[t])] ??= []).push(t);
   const make = T => { const o = new THREE.BufferGeometry(); for (const k in g.attributes) { const a = g.attributes[k], s = a.itemSize * 3, A = new a.array.constructor(T.length * s); for (let i = 0; i < T.length; i++) A.set(a.array.subarray(T[i] * s, T[i] * s + s), i * s); o.setAttribute(k, new THREE.BufferAttribute(A, a.itemSize, a.normalized)); } return o; };
   out.rest = make(L.rest); for (const k in L) if (k !== 'rest') out.parts[k] = make(L[k]); return out;
