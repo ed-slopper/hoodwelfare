@@ -39,7 +39,7 @@ The Courts, Payday Plaza, Suburbs, The Hood, The Corner Stoe, The Parking Lot, D
 | 12 | Direct Deposit | 18s of free ammo, healing, double points | Run |
 | 14 | Pig Copter | You are on the gun of a police chopper, 40s | 1100 HP, or find the body the gunner left behind |
 | 13 | Ghost Gun | A full auto Glock in a 3D printed shell that hits like a sniper, 150 rounds, no reload | Kill the person holding it |
-| 15 | Scam Method | The other team loses its map, sights, screen and killstreaks, 30s. Their choppers crash | Wait it out |
+| 15 | Flipper Zero | Jams the other team: their HUD glitches out, no sights or killstreaks, 30s. Their choppers crash | Wait it out |
 | 25 | SWAT | Ten second countdown, then every enemy dies and you win | Kill them before they get to 25 |
 
 Kills made by a streak do not count toward the next one. In Team Deathmatch, a team that is 10 behind gets streaks one kill cheaper.

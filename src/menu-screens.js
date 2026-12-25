@@ -36,6 +36,8 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Flipper Zero', 'This replaces Scam Method. 15 kills and you jam the other team: their HUD glitches out and drops, no sights or killstreaks for 30 seconds.'],
+  ['Crawling', 'People on the ground crawl on their elbows and push with their knees now.'],
   ['Controller', 'On a computer a controller now plays the whole game for player one, not just the menu. Use it or the keyboard and mouse at any time.'],
   ['Grenades', 'You throw them like a jump shot now, and you call it: KOBE.'],
   ['Leaning', 'Lean out to the right while aiming and the gun tips over to the right. Lean left and it tips left, like always.'],
@@ -54,7 +56,6 @@ const LOG = [
   ['Grenades', 'Hold the button to burn the fuse down, let go to throw. Hold a frag too long and it goes off in your hand.'],
   ['Pimp Slap', 'A new perk: a longer rush and one open hand.'],
   ['VPN', 'Cannot join or host? On Proton VPN, set NAT type to Moderate and reconnect. On others, turn it off.'],
-  ['Scam Method', '15 kills. The other team loses its map, sights, screen and killstreaks for 30 seconds.'],
   ['Knife lunge', 'Press knife with somebody a few steps ahead and you rush in and stab them.'],
   ['Things break', 'Windows shatter. Shoot a car enough and it burns, then blows up. Red gas bottles go off at once.'],
   ['Choppers', 'Pig Patrol flies and shoots by itself. In the Pig Copter you are on the gun. Both can be shot down.'],
