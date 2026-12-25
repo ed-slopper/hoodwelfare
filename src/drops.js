@@ -8,7 +8,7 @@ import { play, hum } from './audio.js';
 import { roofed } from './ambience.js';
 import { streakPic } from './menu-info-art.js';
 const EYE = new THREE.Vector3();
-export const OPEN = [.9, 2.2]; // seconds to open your own, and somebody else's
+export const OPEN = [.9, 2.2, 3.5]; // seconds to open your own, a friend's, and to steal one
 const FLY = 2.8, UP = 17, FAR = 42; // seconds of flight, how high it comes in, how far out it starts
 // what can be inside and how often. Never SWAT: that one is earned
 const LOOT = { snitch: 6, homies: 16, pig: 18, bomber: 12, pigeon: 13, driveby: 13, support: 10, patrol: 9, gunner: 5, scam: 4, ghost: 8 };
@@ -30,7 +30,7 @@ export const Drops = {
   tickCrate(o, dt) {
     if (o.a < FLY) { o.a += dt; const k = 1 - Math.min(1, o.a / FLY), d = o.gd * k * k; o.x = o.gx + Math.sin(o.yaw) * d; o.z = o.gz + Math.cos(o.yaw) * d; return; }
     if (o.y > 0) { o.y = Math.max(0, o.y - dt * clamp(o.y * 1.6, 1.6, 7.5)); return; }
-    for (const p of this.ps.values()) if (p.bot) { const w = o.w ??= {}; if (!p.alive || Math.hypot(p.x - o.x, p.z - o.z) > 1.7 || p.y > 1.2 || !this.mayOpen(p, o)) w[p.id] = 0; else if ((w[p.id] = (w[p.id] || 0) + dt) > OPEN[o.by === p.id ? 0 : 1] + .3) return this.open(p, o.id); }
+    for (const p of this.ps.values()) if (p.bot) { const w = o.w ??= {}; if (!p.alive || Math.hypot(p.x - o.x, p.z - o.z) > 1.7 || p.y > 1.2 || !this.mayOpen(p, o)) w[p.id] = 0; else if ((w[p.id] = (w[p.id] || 0) + dt) > OPEN[o.by === p.id ? 0 : 2] + .3) return this.open(p, o.id); }
   },
   // host: somebody held the button long enough
   open(p, id) {
@@ -40,7 +40,7 @@ export const Drops = {
   crateUse(p, i, dt) {
     let o = null, bd = 1.9; for (const q of this.props.values()) if (q.kind === 'crate' && q.y < .1 && Math.abs(p.y - q.y) < 1.4) { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bd) { bd = d; o = q; } } if (!o) { p.opn = 0; return false; }
     const own = this.ps.get(o.by); p.near = 1; p.prompt = `HOLD USE: ${own === p ? 'open' : own && this.enemy(p, own) ? 'steal' : 'take'} ${STREAKS[o.team]?.name || 'package'}`; if (p.opk !== o.id) { p.opk = o.id; p.opn = 0; } if (!i.use) p.opw = 0; if (!i.use || i.fire || p.opw === o.id) { p.opn = 0; return true; }
-    if (!p.opn) play('unwrap', .6); p.opn += dt; p.opT = OPEN[own === p ? 0 : 1]; if (p.opn >= p.opT) { p.opn = 0; p.opw = o.id; this.host ? this.open(p, o.id) : this.net.send({ k: 'x', i: p.id, s: o.id }); } return true;
+    if (!p.opn) play('unwrap', .6); p.opn += dt; p.opT = OPEN[own === p ? 0 : own && this.enemy(p, own) ? 2 : 1]; if (p.opn >= p.opT) { p.opn = 0; p.opw = o.id; this.host ? this.open(p, o.id) : this.net.send({ k: 'x', i: p.id, s: o.id }); } return true;
   },
   // every machine: who got it
   opened(e, p) {

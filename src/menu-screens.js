@@ -37,6 +37,9 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Watching teammates', 'Out of a Search & Destroy round? Click to watch the next teammate, right click for the one before.'],
+  ['Drone packages', 'They could not be opened in Search & Destroy at all. Now they can, and stealing one from the other side takes longer.'],
+  ['Search & Destroy rounds', 'A short break after every round, with a replay of the kill that ended it, the player who took the pack, or the pack blowing up. The announcer tells you what to do at the start.'],
   ['Pack pickup', 'Picking up the pack in Search & Destroy makes a sound.'],
   ['Domination fix', 'Domination stopped working for a little while. It runs again. The screaming deaths are gone too.'],
   ['Killstreak setups', 'Killstreaks 1, 2 and 3 are now three separate setups. Pick all three streaks of a setup on one screen, and switch setups from the pause menu.'],

@@ -30,7 +30,7 @@ export class Reel {
   // e: the kill message, a/b: killer and victim
   kill(e, a, b) {
     const s = { t: this.G.clock, k: 'kill', w: String(e.w).slice(0, 20), a: e.a, b: e.b, head: !!e.h, x: e.x, z: e.z, dh: b.dh, an: a && (a.bot ? '[BOT] ' : '') + a.name, bn: (b.bot ? '[BOT] ' : '') + b.name, at: a?.team }; this.ev.push(s);
-    if (a && a !== b) this.best.set(this.G.ffa ? a.id : a.team, { ...s, f: null, ev: null }); return s;
+    if (a && a !== b) { this.lastK = s; } if (a && a !== b) this.best.set(this.G.ffa ? a.id : a.team, { ...s, f: null, ev: null }); return s;
   }
 }
 
@@ -38,7 +38,7 @@ export class Reel {
 class Show {
   constructor(K, i, s, last) {
     const G = K.G, R = G.reel; this.K = K; this.i = i; this.s = s; this.last = last; this.f = s.f || R.f; this.ev = s.ev || R.ev; this.kind = s.w === 'GRENADE' ? 'nade' : STREAK[s.w] ? 'streak' : 'gun';
-    this.t = Math.max(this.f[0].t, s.t - (last ? BEFORE.last : BEFORE[this.kind])); this.end = s.t + AFTER; this.at = 0; this.n = 0; while (this.ev[this.n] && this.ev[this.n].t < this.t) this.n++;
+    this.t = Math.max(this.f[0].t, s.t - (s.pre || (last ? BEFORE.last : BEFORE[this.kind]))); this.end = s.t + AFTER; this.at = 0; this.n = 0; while (this.ev[this.n] && this.ev[this.n].t < this.t) this.n++;
     const A = G.ps.get(s.a), first = this.sample(this.t); this.g = new Map(); this.K.scene.updateMatrixWorld?.();
     const c0 = first.p.get(s.a), near = [...first.p].filter(([id, q]) => id !== s.a && G.ps.has(id) && (id === s.b || c0 && Math.hypot(q[0] - c0[0], q[2] - c0[2]) < NEAR)).sort((x, y) => (y[0] === s.b) - (x[0] === s.b)).slice(0, phone ? 5 : 9);
     if (this.kind !== 'gun') near.push([s.a]); for (const [id] of near) { const p = G.ps.get(id), c = new Character(p.ch.o); c.root.visible = false; if (G.dom) dress(c, p.team === G.locals[i]?.team ? 0 : 1); G.scene.add(c.root); this.g.set(id, { c, p, gk: -1 }); }
@@ -84,11 +84,26 @@ class Show {
     const G = this.K.G, U = this.un = [], hide = o => { if (o && o.visible) { o.visible = false; U.push(() => o.visible = true); } }, show = o => { o.visible = true; U.push(() => o.visible = false); };
     for (const p of G.ps.values()) hide(p.ch.root); for (const c of G.corpses || []) hide(c.ch.root); const lv = this.K.S.v[this.i]; hide(lv.vm); if (this.fly && this.v) hide(this.v.vm);
     for (const [id, m] of G.pch || []) { const r = m.root || m, o = this.a.o.get(id); if (G.props.get(id)?.kind === 'crate') continue; if (!o) { hide(r); continue; } const x = r.position.clone(), y = r.rotation.y; r.position.set(o[0], o[1], o[2]); r.rotation.y = o[3]; U.push(() => { r.position.copy(x); r.rotation.y = y; }); if (this.nade && id === this.nid) hide(r); }
-    for (const q of this.g.values()) if (q.on) show(q.c.root); if (this.nade && this.nadeOn) show(this.nade); G.scene.updateMatrixWorld();
+    for (const q of this.g.values()) if (q.on) show(q.c.root); if (this.s.took && this.t < this.s.t && G.mv?.B) show(G.mv.B.g); if (this.nade && this.nadeOn) show(this.nade); G.scene.updateMatrixWorld();
     if (!this.fly && this.v) this.v.pre();
   }
   post() { for (const f of this.un || []) f(); this.un = null; }
   close() { for (const q of this.g.values()) q.c.dispose(); if (this.v) this.v.cam.removeFromParent(); this.nade?.removeFromParent(); this.nade?.geometry.dispose(); }
+}
+
+/* the end of a round when the pack goes up: a slow walk around it. The blast itself is in modes.js, for everybody */
+class PackCam {
+  constructor(K, i) {
+    const G = this.G = K.G, m = G.md, o = this.o = [m.bx, (m.by || 0) + .25, m.bz]; this.K = K; this.i = i; this.t = 0; this.end = 4.6; this.s = { t: 0 }; this.fly = true; this.cam = new THREE.PerspectiveCamera(60, 1, .03, 500); this.cam.layers.enable(1 + i);
+    let b = -1; for (let k = 0; k < 24; k++) { const a = k / 24 * 6.283, d = Math.min(this.room(a), this.room(a + .35), this.room(a + .7)); if (d > b) { b = d; this.a = a; } } this.d = Math.max(1.2, Math.min(4.6, b - .35)); this.up = Math.min(2.4, this.d * .55); this.at(0);
+  }
+  room(a) { const o = this.o, h = this.G.world.ray(o[0], o[1] + .9, o[2], Math.sin(a), .12, Math.cos(a), 6); return h ? h.t : 6; }
+  at() { const a = this.a + .7 * Math.min(1, this.t / this.end), o = this.o, sh = Math.max(0, 1 - Math.abs(this.t - 1.15) * 2.4) * (this.t > .95 ? .06 : 0); this.cam.position.set(o[0] + Math.sin(a) * this.d + Math.sin(this.t * 71) * sh, o[1] + this.up + Math.sin(this.t * 83) * sh, o[2] + Math.cos(a) * this.d); this.cam.lookAt(o[0], o[1] + .25, o[2]); this.cam.updateMatrixWorld(); }
+  step(dt, now, live) { this.t += dt; this.cam.aspect = live.aspect; this.cam.fov = live.aspect < 1 ? 78 : 60; this.cam.updateProjectionMatrix(); this.at(); return this.t < this.end; }
+  view() { return this.cam; }
+  pre() { const v = this.K.S.v[this.i].vm; this.was = v.visible; v.visible = false; this.G.scene.updateMatrixWorld(); }
+  post() { this.K.S.v[this.i].vm.visible = this.was; }
+  close() { }
 }
 
 // phones: the buttons step aside and a tap anywhere skips
@@ -98,8 +113,15 @@ export class Killcam {
   constructor(S, View, views, gun) { Object.assign(this, { S, G: S.G, View, views, gun, n: S.nLocal, scene: S.G.scene, wait: [], on: [], c: S.G.clock, was: [] }); S.G.killcam = this; this.tapped = false; tapTo = this; }
   // a local player just died
   died(p, s) { const i = p.local; this.close(i); if (!settings.kc || !s.an || s.a === s.b || this.G.over) { this.wait[i] = null; this.G.back(p); return; } this.wait[i] = { p, s, t: WAIT }; }
+  // Search & Destroy, a round is over: the kill that ended it, the one who took the pack back, or the pack going up
+  round(e) {
+    const G = this.G, R = G.reel, p = G.ps.get(e.i); let s = null; if (R) R.win = null; if (e.w === 'dead') { const k = R?.lastK; if (k && G.clock - k.t < 1.5) s = { ...k, f: null, ev: null, pre: 3 }; } else if (e.w === 'taken' && p) s = { t: G.clock, k: 'kill', w: 'Took the pack', took: 1, a: p.id, b: -1, an: (p.bot ? '[BOT] ' : '') + p.name, bn: '', at: p.team, x: p.x, z: p.z, f: null, ev: null, pre: 3 }; else if (e.w === 'sold') s = { pack: 1 };
+    if (e.f && R) { R.win = s; if (e.w !== 'sold') return; } if (!s || !settings.kc || document.hidden) return; for (let i = 0; i < this.n; i++) this.close(i); this.wait = []; this.rd = { s, t: s.pack ? .3 : 1.75 };
+  }
+  clear() { this.rd = null; for (let i = 0; i < this.n; i++) if (this.on[i]?.rd) this.close(i); }
+  still() { return this.on.some(s => s?.rd); }
   // match over: play the winning kill for everyone, then carry on to the results
-  final(r, then) { for (let i = 0; i < this.n; i++) this.close(i); this.wait = []; const R = this.G.reel, B = R && [...R.best.entries()].filter(([k]) => r.team === undefined ? k === r.id : r.team < 0 || k === r.team).map(e => e[1]).sort((a, b) => b.t - a.t)[0]; if (!B || !settings.kc || document.hidden) return void setTimeout(then, 1500); const F = this.fin = { s: B, t: 1.7, then };
+  final(r, then) { for (let i = 0; i < this.n; i++) this.close(i); this.wait = []; this.rd = null; const R = this.G.reel; if (R?.win?.pack) return void setTimeout(then, 700); const B = R?.win || R && [...R.best.entries()].filter(([k]) => r.team === undefined ? k === r.id : r.team < 0 || k === r.team).map(e => e[1]).sort((a, b) => b.t - a.t)[0]; if (!B || !settings.kc || document.hidden) return void setTimeout(then, 1500); const F = this.fin = { s: B, t: 1.7, then };
     // nothing is drawn in a hidden tab, so the replay would never end there and guests would wait for the lobby
     const h = setInterval(() => { if (this.fin !== F) return clearInterval(h); if (!document.hidden) return; clearInterval(h); this.fin = null; for (let i = 0; i < this.n; i++) this.close(i); then(); }, 500); }
   skip(i) { const w = this.wait[i]; if (w) { this.wait[i] = null; this.G.back(w.p); } if (this.on[i]) { const p = this.on[i].p; this.close(i); if (p) this.G.back(p); } }
@@ -107,14 +129,15 @@ export class Killcam {
   // how long until screen i is done with it
   left(i) { const w = this.wait[i], s = this.on[i]; return s ? s.end - s.t : w ? w.t + BEFORE[/^GRENADE$/.test(w.s.w) ? 'nade' : STREAK[w.s.w] ? 'streak' : 'gun'] + AFTER : 0; }
   busy(i) { return !!this.on[i]; }
-  start(i, s, last, p) { if (!this.G.ps.has(s.a)) return false; /* the killer has left the match */ try { const w = new Show(this, i, s, last); w.p = p; this.on[i] = w; const me = this.G.locals[i]; if (me) me.kc = true; this.G.hud.kc(i, { last, name: s.an, w: s.w, team: this.G.ffa ? -1 : s.at, vic: last ? s.bn : '' }); return true; } catch (e) { console.warn('killcam skipped', e); this.close(i); return false; } }
+  start(i, s, last, p, rd) { if (s.pack) { this.on[i] = Object.assign(new PackCam(this, i), { rd }); this.G.hud.kc(i, { title: 'Round Over', name: 'The pack blew up', w: '', team: -1 }); return true; } if (!this.G.ps.has(s.a)) return false; /* the killer has left the match */ try { const w = new Show(this, i, s, last); w.p = p; w.rd = rd; this.on[i] = w; const me = this.G.locals[i]; if (me) me.kc = true; this.G.hud.kc(i, { last, title: rd ? s.took ? 'Round Over' : 'Round Kill' : '', name: s.an, w: s.w, team: this.G.ffa ? -1 : s.at, vic: last ? s.bn : '' }); return true; } catch (e) { console.warn('killcam skipped', e); this.close(i); return false; } }
   update(now, inp = []) {
     if (phone) document.body.classList.toggle('kcs', this.on.some(Boolean));
     const G = this.G, dt = Math.min(.05, Math.max(0, G.clock - this.c)); this.c = G.clock;
     /* the results wait for this frame to finish: they take the match down */
     if (this.fin) { const F = this.fin, done = () => { this.fin = null; setTimeout(F.then); }; if (F.t > 0) { F.t -= dt; if (F.t <= 0) { if (!F.s.f) G.reel.cut(F.s); let ok = F.s.f.length > 10; for (let i = 0; ok && i < this.n; i++) ok = this.start(i, F.s, true); if (!ok) done(); } } else if (!this.on.some(Boolean)) done(); }
+    if (this.rd && (this.rd.t -= dt) <= 0) { const s = this.rd.s; this.rd = null; if (!s.pack) G.reel.cut(s); if (s.pack || s.f.length > 10) for (let i = 0; i < this.n; i++) this.start(i, s, !s.pack, null, true); }
     for (let i = 0; i < this.n; i++) {
-      const w = this.wait[i], q = inp[i] || {}, use = !!(q.useHit || q.reload), any = use || q.jump || q.tap, press = any && !this.was[i] || !i && this.tapped; this.was[i] = any;
+      const w = this.wait[i], q = inp[i] || {}, use = !!(q.useHit || q.reload), any = use || !this.on[i]?.rd && (q.jump || q.tap), /* most people are still shooting when a round ends */ press = any && !this.was[i] || !i && this.tapped; this.was[i] = any;
       if (w) { if (w.p.alive) { this.wait[i] = null; continue; } w.t -= dt; if (use) { this.skip(i); continue; } if (w.t <= 0) { this.wait[i] = null; if (!this.start(i, w.s, false, w.p)) G.back(w.p); } }
       const s = this.on[i]; if (!s) continue; s.age = (s.age || 0) + dt; if (s.p?.alive) { this.close(i); continue; } if (press && s.age > .5) { this.skip(i); continue; }
       if (dt > 0 && !s.step(dt, now, this.S.v[i].cam)) { this.skip(i); continue; } const P = s.P, g = P && G.def(P, P.guns[0]); G.hud.kcTick(i, !s.fly && g?.scope && P.ads && P.adsK > .8);
@@ -123,5 +146,5 @@ export class Killcam {
     this.on.forEach((s, i) => { if (s) Object.assign(this.views()[i], { cam: s.view(), pre: () => s.pre(), post: () => s.post() }); });
     this.tapped = false;
   }
-  stop() { document.body.classList.remove('kcs'); tapTo = null; for (let i = 0; i < this.n; i++) { const s = this.on[i]; if (s) { s.close(); this.on[i] = null; } } this.wait = []; this.fin = null; }
+  stop() { document.body.classList.remove('kcs'); tapTo = null; for (let i = 0; i < this.n; i++) { const s = this.on[i]; if (s) { s.close(); this.on[i] = null; } } this.wait = []; this.fin = this.rd = null; }
 }
