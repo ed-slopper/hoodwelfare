@@ -37,6 +37,10 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Gore', 'Wounds soak through clothes, blood pools under bodies, and heavy guns and explosions take off heads and limbs. Options has a switch to turn it off.'],
+  ['Raccoon', 'He replaces the Snitch: same 3 kills, better dressed, and he tells you where everybody is.'],
+  ['Screams', 'Now and then somebody goes out screaming like a little girl.'],
+  ['Hands', 'Fingers close all the way around every grip.'],
   ['Closer aim', 'Aiming brings every gun in close and tightens the view, so the sights are easier to read.'],
   ['Range kill counter', 'Targets in the shooting range take real damage, and a red plate counts how many would have died. The button sets it back to 0.'],
   ['Pistol sights', 'Aim a pistol and the front and rear sights line up on the target, still tipped over on its side.'],
@@ -110,7 +114,7 @@ S.settings = {
       sl('Volume', 'Everything at once.', v, 'all', 0, 1, { sep: true }), { t: 'Sound', desc: 'Guns, voices, music and more, each on its own.', on: () => M.go('sound') },
       { t: 'Microphone', desc: 'Voice chat in online rooms. Always on, no button to hold. Your team hears you in a match, everybody hears you in the lobby.', val: () => onoff(s.mic !== false), step: () => { s.mic = s.mic === false; A().saved(); } },
       { t: 'Graphics', sep: true, desc: 'Low is for phones and old laptops.', val: () => ({ low: 'Low', med: 'Medium', high: 'High' })[s.quality] || 'Medium', step: d => { s.quality = turn(['low', 'med', 'high'], s.quality, d); A().saved('q'); } },
-      { t: 'Moving background', desc: 'The picture behind the menus moves.', val: () => onoff(s.splash !== false), step: () => { s.splash = s.splash === false; A().saved(); M.moving(); } }, sw('Killcams', 'Shows how you got killed.', s, 'kc'), sw('Full screen in matches', 'Goes full screen when a match starts.', s, 'full')];
+      { t: 'Moving background', desc: 'The picture behind the menus moves.', val: () => onoff(s.splash !== false), step: () => { s.splash = s.splash === false; A().saved(); M.moving(); } }, sw('Killcams', 'Shows how you got killed.', s, 'kc'), sw('Gore', 'Wounds, blood pools and lost limbs. Off keeps only a little blood.', s, 'gore'), sw('Full screen in matches', 'Goes full screen when a match starts.', s, 'full')];
   },
 };
 // the profile as words or as a code, and back. mv: what is on this screen now

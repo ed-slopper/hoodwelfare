@@ -20,6 +20,8 @@ export const Voices = {
     if (this.dad) return; for (const p of this.ps.values()) { const r = p.alive && p.rl > 0; if (r && !p.vrl) this.bark(p, (p.bot || p.local >= 0) && p.ammo[p.slot]?.[0] === 0 && Math.random() < .5 ? 'out' : 'reload', this.ffa ? .08 : .22); p.vrl = r; }
     if (this.voq?.length) this.voq = this.voq.filter(([t, p, k]) => { if (this.clock < t) return true; if (p.alive) this.bark(p, k); return false; });
   },
+  // now and then somebody goes out screaming like a little girl. Every machine works out the same ones from the kill itself
+  shriek(e, p) { if ((e.v * 7 + e.b * 5 + p.deaths * 3) % 6) return false; const [d, pan] = this.hear(p), own = p.local >= 0; if (own || d < 45) speak('girl' + (1 + (e.v + e.b) % 3), own ? .8 : clamp(1.4 / (1 + d * .06), 0, 1), own ? 0 : pan, .96 + (p.seed % 5) * .02); return true; },
   // every machine
   hearVoice(e, p) {
     let k = TALK[e.k]; if (k === 'kobe') k = pick(['kobe', 'kobe2', 'kobe3']); const L = this.locals.filter(Boolean); if (!p || !k || !L.length) return; const own = p.local >= 0, mate = own || !L.every(l => this.enemy(p, l)), [d, pan] = this.hear(p); if (e.o && !own && !L.some(l => l.id === e.o)) return;

@@ -1,4 +1,5 @@
 // Skinned characters and guns, built from lofted rings and rounded boxes.
+import * as GORE from './gore.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -79,11 +80,11 @@ export class Character {
   // the shapes this person can change to in a match (distance, gun in hand), as things to draw once while it loads
   spare(ids) { const p = this.o.ppl, c = this.skin?.children, out = []; if (!c || !p || p.z || p.npc) return out; const add = (o, g) => out.push(Object.create(o, { geometry: { value: g } })); for (const l of [0, 1, 2]) { for (const id of ids) add(c[1], PPL.crewHands(id, p, l)); add(c[2], PPL.crewHead(p, l)); add(c[3], PPL.crewExtra(p, Builder, SURF, l)); } return out; }
   // physics takes over the body; revive hands it back to the animations
-  die(world, o = {}) { if (this.rag) return; const a = Math.random() * 6.28; this.rag = new Ragdoll(this, world, { dx: Math.sin(a), dz: Math.cos(a), power: 1.2, ...o }); }
-  revive() { if (!this.rag) return; this.rag = null; this.posed = false; this.dead = 0; for (const b of this.b) b.rotation.set(0, 0, 0); this.b[0].position.set(0, .95, 0); }
+  die(world, o = {}) { if (this.rag) return; const a = Math.random() * 6.28; this.rag = new Ragdoll(this, world, { dx: Math.sin(a), dz: Math.cos(a), power: 1.2, ...o }); GORE.fell(this, o); }
+  revive() { GORE.mend(this); if (!this.rag) return; this.rag = null; this.posed = false; this.dead = 0; for (const b of this.b) b.rotation.set(0, 0, 0); this.b[0].position.set(0, .95, 0); }
   flinch(dx, dz, k = 1) { const y = this.root.rotation.y, s = Math.sin(y), c = Math.cos(y); this.hf = -(dx * -s + dz * -c); this.hs = dx * c - dz * s; this.hitK = k; }
   layer(n) { this.root.traverse(m => m.layers.set(n)); }
-  dispose() { this.gone = true; this.root.removeFromParent(); this.mesh.skeleton.dispose(); if (this.skin) for (const m of this.skin.children) if (m.isSkinnedMesh && m.material !== clothMat() && !m.material.userData.keep) m.material.dispose(); }
+  dispose() { GORE.mend(this); this.gone = true; this.root.removeFromParent(); this.mesh.skeleton.dispose(); if (this.skin) for (const m of this.skin.children) if (m.isSkinnedMesh && m.material !== clothMat() && !m.material.userData.keep) m.material.dispose(); }
   // two-bone reach: puts wrist of arm (sh, el, wr) on target vW with hand rotation qH, elbow drawn toward pole vA
   reach(sh, el, wr, k) {
     const b = this.b, L1 = .27, L2 = .275; vS.copy(b[sh].position).applyQuaternion(qP).add(this.cp); vD.subVectors(vW, vS); let d = vD.length(); vD.multiplyScalar(1 / d); d = Math.min(.538, Math.max(.12, d));

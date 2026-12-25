@@ -1,6 +1,6 @@
 // One controller object per local player: keyboard+mouse, gamepad, or shared-keyboard fallback.
 import { phone, Touch, padUI, tapped } from './touch.js';
-export const settings = Object.assign({ sens: 1, pad: 1, touch: 1, quality: phone ? 'low' : 'med', look: 2, full: true, kc: true, invert: false }, (() => { try { return JSON.parse(localStorage.getItem('hw_set') || '{}'); } catch { return {}; } })());
+export const settings = Object.assign({ sens: 1, pad: 1, touch: 1, quality: phone ? 'low' : 'med', look: 2, full: true, kc: true, gore: true, invert: false }, (() => { try { return JSON.parse(localStorage.getItem('hw_set') || '{}'); } catch { return {}; } })());
 const keys = new Set(), pressed = new Set(); let mdx = 0, mdy = 0, wheel = 0, mb = [0, 0, 0];
 export let locked = false;
 export function initInput(canvas, onUnlock) {

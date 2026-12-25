@@ -31,7 +31,7 @@ In the multiplayer menu. Paper targets at 10, 100 and 1000 meters show an orange
 
 | Kills | Streak | What it does | How to beat it |
 |---|---|---|---|
-| 3 | Snitch | Shows enemies on the map, 20s | Crouch |
+| 3 | Raccoon | Shows enemies on the map, 20s | Crouch |
 | 4 | Prison Drone Drop | A drone flies in a package: random killstreak, health, armor, ammo. Hold E to open | Steal it |
 | 5 | Homies | Three AI friends fight beside you, 60s | Shoot them |
 | 6 | Pig | A cop guards the spot you put him, 60s | 260 HP, or the Ghost perk |

@@ -13,6 +13,10 @@ const GR = {
   knife: {"c":[[0.84,0.945,0.96,0.05],[0.84,1.095,0.825,0],[0.66,0.87,0.69,-0.04],[0.24,0.57,0.915,-0.08]],"th":[0.55,0.6,0.5],"dir":[[0.75,0.5,0.4],[0.7,0.7,0],[0.3,0.95,-0.2]],"at":[0.1514,0.815,-0.002]},
   mag: {"c":[[0.6,0.72,0.555,0.05],[0.66,0.795,0.42,0],[0.54,0.57,0.33,-0.04],[0.18,0.27,0.6,-0.08]],"th":[0.55,0.6,0.5],"dir":[[0.75,0.5,0.4],[0.7,0.7,0],[0.3,0.95,-0.2]],"at":[-0.1425,0.815,-0.0016]}
 };
+// the solver stopped some fingers in the air: these close all the way, fingertips against the grip. [middle, ring, little] as [knuckle, middle joint, tip]
+const SHUT = { babyblue: [0, 0, [.95, 1.62, .95]], switchy: [0, 0, [.95, 1.62, .95]], taco: [[.75, 1.35, .9], [.82, 1.4, .95], [.88, 1.4, .95]], repo: [[.7, 1.35, .85], [.78, 1.4, .95], [.85, 1.4, .95]], sweeper: [[1, 1.25, .8], [1.04, 1.3, .8], [1.08, 1.3, .8]], pastdue: [[.95, 1.2, .95], [1, 1.25, .8], [1.02, 1.25, .8]], defroster: [[.7, 1.35, .85], [.78, 1.4, .95], [.85, 1.4, .95]] };
+for (const id in SHUT) SHUT[id].forEach((b, i) => { if (b) GR[id].r.c[i + 1] = [...b, [0, -.02, -.04][i]]; });
+GR.deuce.r = { ...GR.babyblue.r, p: [.0085, -.034, .097] }; // the revolver is held like a pistol, further back
 // newer guns keep their grip and fore-end where one of these has them, so they share its hands
 for (const [id, as] of Object.entries({ mp5: 'repo', m249: 'repo', sks: 'sweeper', twin: 'sweeper', hipoint: 'babyblue', deagle: 'babyblue', mac10: 'babyblue', tec9: 'babyblue' })) GR[id] = GR[as];
 GR.ghost = { r: { ...GR.repo.r, p: [.0325, -.034, .087] }, l: { ...GR.repo.g, p: [GR.repo.g.p[0], GR.repo.g.p[1] - 0, GR.repo.g.p[2] + .035] } }; // the Glock's own grip, and the printed one in front

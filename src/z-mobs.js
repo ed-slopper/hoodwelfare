@@ -1,4 +1,5 @@
 // Zombies: drawing the crowd. Bodies are kept and used again, so a wave costs nothing new once the first one has been seen.
+import { mend } from './gore.js';
 import * as THREE from 'three';
 import { Character, leanerOutfit } from './models.js';
 import { CHEST, LHP, RHP } from './body.js';
@@ -26,11 +27,11 @@ Object.assign(Game.prototype, {
     for (const m of this.mobs.values()) {
       this.glide(m, dt); let c = bag.get(m.id); if (!c) { c = this.zBody(m); bag.set(m.id, c); } m.ch = c; { let ld = 99; for (const q of this.locals) if (q) ld = Math.min(ld, Math.hypot(q.x - m.x, q.z - m.z)); c.lod?.(ld); this.zShade(c, m, ld, dt); }
       const sp = m.tx === undefined ? Math.hypot(m.x - (m.ox ?? m.x), m.z - (m.oz ?? m.z)) / dt : m.v; m.ox = m.x; m.oz = m.z;
-      if (m.hp <= 0 && c.die && !c.rag && !m.crawl) { let q = null, bd = 1e9; for (const p of this.ps.values()) { const l = Math.hypot(p.x - m.x, p.z - m.z); if (l < bd) { bd = l; q = p; } } const l = bd || 1, s = Math.min(6, sp || 0); c.die(this.world, { dx: q ? (m.x - q.x) / l : 0, dz: q ? (m.z - q.z) / l : 1, vx: -Math.sin(m.yaw) * s, vz: -Math.cos(m.yaw) * s, power: m.bl ? 3 : 2.6, blast: !!m.bl }); }
+      if (m.hp <= 0 && c.die && !c.rag && !m.crawl) { let q = null, bd = 1e9; for (const p of this.ps.values()) { const l = Math.hypot(p.x - m.x, p.z - m.z); if (l < bd) { bd = l; q = p; } } const l = bd || 1, s = Math.min(6, sp || 0); c.die(this.world, { dx: q ? (m.x - q.x) / l : 0, dz: q ? (m.z - q.z) / l : 1, vx: -Math.sin(m.yaw) * s, vz: -Math.cos(m.yaw) * s, power: m.bl ? 3 : 2.6, blast: !!m.bl, pop: !!m.hd, off: m.bl ? [[5], [7, 9], [9, 11], [11]][m.id % 4] : null }); }
       if (!c.rag) { c.root.position.set(m.x, m.y, m.z); c.root.rotation.y = m.yaw; } const s = m.vs ??= { speed: 0, fwd: 1, alive: true, pose: 'zombie', run: false, attack: 0, leash: false }; s.speed = Math.min(9, sp || 0); s.alive = m.hp > 0; s.pose = m.crawl ? 'crawl' : 'zombie'; s.run = m.ty === 1 || m.ty === 2 || m.own === -1; s.attack = m.ty === 4 ? Math.min(1, m.att) : m.att; s.leash = m.ty === 2; c.update(dt, s); if (c.znew) { const [d, a] = this.hear(m), n = c.znew; if (d < 24) { if (n < 5 || n === 7 || n === 8) play('growl', (n === 7 ? 1.3 : 1) / (1 + d * .16), a); if (n < 5 || n === 8) play('swish', .35 / (1 + d * .2), a); } } if ((c.zm === 5 || c.zm === 6) && c.zt > .4) this.zl?.bd?.pull(m.x, m.z, .5 + .5 * Math.sin(c.zt * 13));
       if (m.hp > 0 && Math.random() < dt * .09) { const [d, a] = this.hear(m); if (d < 26) play(m.ty === 4 ? 'bark' : 'groan', .9 / (1 + d * .13), a); } if (m.ty === 4) this.zLeash(m, c);
     }
-    for (const [id, c] of bag) if (!this.mobs.has(id)) { bag.delete(id); c.root.removeFromParent(); const p = this.zpool[c.zk]; if (p.length < 30) p.push(c); else c.dispose(); } for (const [id, l] of this.leash) if (!this.mobs.has(id)) { l.removeFromParent(); this.leash.delete(id); }
+    for (const [id, c] of bag) if (!this.mobs.has(id)) { bag.delete(id); if (c.gore) mend(c); c.root.removeFromParent(); const p = this.zpool[c.zk]; if (p.length < 30) p.push(c); else c.dispose(); } for (const [id, l] of this.leash) if (!this.mobs.has(id)) { l.removeFromParent(); this.leash.delete(id); }
   },
   zLeash(m, c) {
     const o = m.own > 0 && this.mobs.get(m.own), on = o && o.hp > 0 && m.hp > 0 && o.ch?.hand; let l = this.leash.get(m.id); if (!on) { if (l) { l.removeFromParent(); this.leash.delete(m.id); } return; }

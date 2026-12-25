@@ -42,7 +42,7 @@ Object.assign(P, {
       case 'zno': play('dry', .8); return 1; case 'zrare': { const s = this.world.z.secrets?.[e.i]; safe(s?.on?.bind(s), this); return 1; }
       case 'zsoul': { const n = 9, a = [].concat(this.zStepAt()?.at?.[0]?.length ? this.zStepAt().at[e.a] : this.zStepAt()?.at || [e.x, 1, e.z]); for (let i = 0; i < n; i++) this.fx.puff(e.x, 1 + Math.random() * .5, e.z, (a[0] - e.x) * 1.4, .6, (a[2] - e.z) * 1.4, .7, .05, .16, 1.6, .7, .25, .5, 1.2); return 1; }
       case 'zwin': play('clear', 1); play('cash', .8); all('THE WAY OUT IS OPEN', 'Leave now, or stay with every perk'); return 1;
-      case 'zdead': { V3.set(e.x, e.y + (e.h ? 1.5 : 1), e.z); this.fx.blood(V3); this.fx.blood(V3); if (e.h) this.fx.poof(e.x, e.y + 1.55, e.z, .2, .01, .01, 16, .18); const a = this.ps.get(e.a); if (a?.local >= 0) this.hud.kill(a.local, e.h); return 1; }
+      case 'zdead': { { const m = this.mobs.get(e.i); if (m && e.h) m.hd = 1; } V3.set(e.x, e.y + (e.h ? 1.5 : 1), e.z); this.fx.blood(V3); this.fx.blood(V3); if (e.h) this.fx.poof(e.x, e.y + 1.55, e.z, .2, .01, .01, 16, .18); const a = this.ps.get(e.a); if (a?.local >= 0) this.hud.kill(a.local, e.h); return 1; }
       case 'gib': V3.set(e.x, .5, e.z); for (let i = 0; i < 3; i++) this.fx.blood(V3); snd('splat', e); return 1;
     } return 0;
   },

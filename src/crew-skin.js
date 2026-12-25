@@ -13,11 +13,11 @@ float clothH(vec3 p,float a,float ty,float mid){
 const col = c => new THREE.Color(c);
 // o: colours; avg: average brightness of each garment in the scan; skin, hand: multipliers
 export function crewMaterial(map, normalMap, o, avg, head, l) {
-  const m = new THREE.MeshStandardMaterial({ map, normalMap, normalScale: new THREE.Vector2(head ? .7 : 1.35, head ? .7 : 1.35), roughness: 1, metalness: 0, side: 2, alphaTest: head ? .42 : 0, envMapIntensity: .75 }), U = { tT: { value: new THREE.Vector4() }, tP: { value: new THREE.Vector4() }, tS: { value: new THREE.Vector4() }, tL: { value: col(o.line || '#101114') }, tK: { value: new THREE.Vector3(...(head ? o.skin : o.hand)) }, tH: { value: new THREE.Vector4(...(o.flesh || [.1, .05, .03]), head ? { fade: 1, waves: 2, locs: 3, twists: 3 }[l.hair] || 0 : 1 / Math.max(.01, o.back)) }, pr: { value: new THREE.Vector4(o.rip && !l.cut ? 1 : 0, l.down ? 1 : 0, l.s * 7.3, l.cut) } };
+  const m = new THREE.MeshStandardMaterial({ map, normalMap, normalScale: new THREE.Vector2(head ? .7 : 1.35, head ? .7 : 1.35), roughness: 1, metalness: 0, side: 2, alphaTest: head ? .42 : 0, envMapIntensity: .75 }), U = { tT: { value: new THREE.Vector4() }, tP: { value: new THREE.Vector4() }, tS: { value: new THREE.Vector4() }, tL: { value: col(o.line || '#101114') }, tK: { value: new THREE.Vector3(...(head ? o.skin : o.hand)) }, tH: { value: new THREE.Vector4(...(o.flesh || [.1, .05, .03]), head ? { fade: 1, waves: 2, locs: 3, twists: 3 }[l.hair] || 0 : 1 / Math.max(.01, o.back)) }, pr: { value: new THREE.Vector4(o.rip && !l.cut ? 1 : 0, l.down ? 1 : 0, l.s * 7.3, l.cut) }, wn: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 0)) } }; m.userData.wn = U.wn.value; // wounds: place on the body at rest, and how far the blood has soaked
   const set = (u, c, k) => { const q = col(c); u.value.set(q.r, q.g, q.b, 1 / Math.max(.004, avg[k])); }; set(U.tT, o.top, 0); set(U.tP, o.pants, 1); set(U.tS, o.shoe, 2);
   m.onBeforeCompile = s => { Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float reg;varying float vR;varying float vA;varying vec3 vB;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR=reg;vB=position;vA=skinIndex.x>3.5&&skinIndex.x<7.5||skinIndex.x>11.5&&skinIndex.x<13.5?1.:0.;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vR;varying float vA;varying vec3 vB;uniform vec4 tT,tP,tS,tH,pr;uniform vec3 tL,tK;' + NO).replace('#include <map_fragment>', `#include <map_fragment>
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vR;varying float vA;varying vec3 vB;uniform vec4 tT,tP,tS,tH,pr;uniform vec4 wn[4];uniform vec3 tL,tK;' + NO).replace('#include <map_fragment>', `#include <map_fragment>
       float L=dot(diffuseColor.rgb,vec3(.3,.59,.11)),far=length(fwidth(vB)),mid=1.-smoothstep(.12,.45,170.*far),fine=1.-smoothstep(.12,.45,900.*far);bool eye=vR>4.2&&vR<4.6,skin=vR>2.5&&vR<4.6&&!eye;float hair=0.,oil=0.;
       vec4 T=vR<.5?tT:vR<1.5?tP:tS;
       if(vR<2.5){diffuseColor.rgb=T.rgb*clamp(pow(L*T.w,vR<.5?.9:.8),.3,2.6);
@@ -36,13 +36,15 @@ export function crewMaterial(map, normalMap, o, avg, head, l) {
        oil=(1.-hair)*(gb(vB.x,0.,.012)*gb(vB.y,1.66,.03)+.7*gb(vB.x,0.,.035)*gb(vB.y,1.735,.018)+.6*(gb(abs(vB.x),.048,.014)*gb(vB.y,1.665,.014)))*step(vB.z,-.08);
        if(pr.y<.5)diffuseColor.rgb*=1.-.45*smoothstep(1.72,1.775,vB.y);` : ''}}
       if(eye)diffuseColor.rgb*=vec3(.86,.8,.76);
-      if(!gl_FrontFacing&&vR<.5)diffuseColor.rgb=tL*(.2+L*.5);`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=eye?.12:skin?mix(.56,.36,oil)+.16*np(vB*240.)+.2*hair:vR>1.5&&vR<2.5?.62:.95;')
+      if(!gl_FrontFacing&&vR<.5)diffuseColor.rgb=tL*(.2+L*.5);
+      float wet=0.;for(int i=0;i<4;i++){vec4 w=wn[i];if(w.w<=0.)continue;vec3 q=vB-w.xyz;float d0=length(q);if(q.y<0.)q.y*=.5;float d=length(q)/w.w+(np(vB*42.)-.5)*.55+(np(vB*150.)-.5)*.2;wet=max(wet,1.-smoothstep(.55,.95,d));if(d0<.009)wet=2.;}
+      if(wet>0.)diffuseColor.rgb=wet>1.5?vec3(.006,.0008,.0008):mix(diffuseColor.rgb,vec3(.085,.0035,.003)*(.7+.5*np(vB*90.)),wet*.94);`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=eye?.12:skin?mix(.56,.36,oil)+.16*np(vB*240.)+.2*hair:vR>1.5&&vR<2.5?.62:.95;roughnessFactor=mix(roughnessFactor,.24,min(1.,wet)*.85);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       ${head ? '' : `if(vR<1.5){vec3 px=dFdx(vB),py=dFdy(vB);float h0=clothH(vB,vA,vR,mid),hx=clothH(vB+px,vA,vR,mid)-h0,hy=clothH(vB+py,vA,vR,mid)-h0;vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float det=dot(sx,r1);vec3 g=sign(det)*(hx*r1+hy*r2);normal=normalize(max(abs(det),1e-12)*normal-g);}`}`)
       // the nap of brushed cotton catches light at grazing angles; blood under the skin warms its edges
       .replace('#include <opaque_fragment>', `{float e=1.-saturate(dot(normal,normalize(vViewPosition)));vec3 li=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)/max(diffuseColor.rgb,vec3(.002));
       if(vR<.5)outgoingLight+=li*.014*pow(e,2.5);else if(vR<1.5)outgoingLight+=li*.008*pow(e,3.);else if(skin)outgoingLight+=(1.-hair)*(outgoingLight*vec3(.14,.03,.0)+li*vec3(.05,.018,.01)*e*e*.5);}
       #include <opaque_fragment>`);
-  }; m.customProgramCacheKey = () => 'crew1' + (head ? 'h' : 'b'); return m;
+  }; m.customProgramCacheKey = () => 'crew2' + (head ? 'h' : 'b'); return m;
 }
