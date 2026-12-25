@@ -1,6 +1,7 @@
 // How the gun in your hands moves: kick, sway, bob, carrying it at a run, swapping, reloads and working the action. All of it is for the
 // eye only: when a gun can fire, how fast it aims and how long a reload takes are decided in game.js and are only read here.
 import * as THREE from 'three';
+import { PULL, LET, UP } from './nades.js';
 const { sin, cos, PI, min, max, exp } = Math, cl = (x, a = 0, b = 1) => min(b, max(a, x));
 export const sm = (t, a, b) => { t = cl((t - a) / (b - a)); return t * t * (3 - 2 * t); };     // slow, fast, slow
 const go = (t, a, b) => { t = cl((t - a) / (b - a)); return t * t; }, hit = (t, a, b) => { t = 1 - cl((t - a) / (b - a)); return 1 - t * t * t; }; // starts slow and slams; starts fast and settles
@@ -59,12 +60,12 @@ const NONE = {}, zero = () => [0, 0, 0, 0, 0, 0], mix = (a, b, k) => a.map((v, i
 
 /* A grenade: the gun sinks, the right hand comes up with it, the left pulls the pin and is gone. Then it is held back beside the head until it goes.
    down: how far the gun is away. r, l: [x, y, z, pitch, yaw, roll] of the hands from where the gun would be. pin: 0 in it, 1 pulled off with the left hand. have: still in the hand */
-const GH = { low: [.02, -.36, .08, .5, 0, 0], up: [-.075, .005, -.02, .55, .35, .1], back: [.05, .06, .1, 1, .1, -.2], out: [-.13, .07, -.34, .12, .3, -.15], end: [-.2, -.42, -.22, -.12, .5, .25], lLow: [-.34, -.36, .06, .6, -.3, .2], lOn: [-.115, .035, .0, .5, -.75, .5], lOff: [-.25, .0, .04, .5, -.4, .9] };
+const GH = { low: [.02, -.36, .08, .5, 0, 0], up: [-.075, .005, -.02, .55, .35, .1], back: [-.03, .11, -.12, 2.77, 0, 1.3], out: [-.1, .215, -.36, .72, 0, 1.95], end: [-.05, -.42, -.2, .8, 0, 1.95], guide: [.05, .125, -.15, 1.5, 0, -.2], lLow: [-.34, -.36, .06, .6, -.3, .2], lOn: [-.115, .035, .0, .5, -.75, .5], lOff: [-.25, .0, .04, .5, -.4, .9] };
 function frag(q) {
-  const t = q.t, L = q.s === 0 ? t : 9, o = { down: q.s === 2 ? 1 - sm(t, .2, .4) : sm(L, 0, .13), have: !q.gone, pin: L > .33 ? 1 : 0, lv: 0, rv: 1 };
-  if (q.s === 0) { o.r = mix(mix(GH.low, GH.up, sm(t, .07, .22)), GH.back, sm(t, .35, .46)); o.l = mix(mix(mix(GH.lLow, GH.lOn, sm(t, .12, .26)), GH.lOff, hit(t, .3, .37)), GH.lLow, sm(t, .38, .5)); o.lv = t > .1 ? 1 : 0; const j = go(t, .3, .33) * (1 - sm(t, .33, .4)); o.r = o.r.map((x, i) => x + [.012, .006, 0, 0, .08, -.1][i] * j); }
-  else if (q.s === 1) { const w = Math.min(1, q.h * 2), n = q.h; o.r = GH.back.map((x, i) => x + [.004 * sin(n * 2.1), .004 * sin(n * 3.3) + .008 * w, .012 * w, .06 * w, 0, 0][i]); }
-  else { o.r = t < .11 ? mix(GH.back, GH.out, hit(t, 0, .11)) : mix(GH.out, GH.end, sm(t, .11, .3)); if (t < .11) o.r[1] += .05 * sin(PI * t / .11); o.rv = 1 - sm(t, .27, .36); }
+  const t = q.t, L = q.s === 0 ? t : 9, o = { down: q.s === 2 ? 1 - sm(t, UP - .2, UP) : sm(L, 0, .13), have: !q.gone, pin: L > .33 ? 1 : 0, lv: 0, rv: 1, rs: null, ls: null };
+  if (q.s === 0) { o.r = mix(mix(GH.low, GH.up, sm(t, .07, .22)), GH.back, sm(t, .35, .46)); if (t > .4) o.rs = 'cock'; o.l = mix(mix(GH.lLow, GH.lOn, sm(t, .12, .26)), GH.lOff, hit(t, .3, .37)); if (t > .37) o.l = mix(GH.lOff, GH.guide, sm(t, .37, PULL)); if (t > .4) { o.ls = 'palm'; o.pin = 2; } o.lv = t > .1 ? 1 : 0; const j = go(t, .3, .33) * (1 - sm(t, .33, .4)); o.r = o.r.map((x, i) => x + [.012, .006, 0, 0, .08, -.1][i] * j); }
+  else if (q.s === 1) { const w = Math.min(1, q.h * 2), n = q.h, m = [.003 * sin(n * 2.1), .003 * sin(n * 3.3) - .006 * w, .008 * w, .05 * w, 0, 0]; o.r = GH.back.map((x, i) => x + m[i]); o.l = GH.guide.map((x, i) => x + (i < 3 ? m[i] : 0)); o.rs = 'cock'; o.ls = 'palm'; o.lv = 1; o.pin = 2; }
+  else { /* a little dip, up and over, and the hand stays hanging in the air */ const u = hit(t, .03, LET + .02), e = sm(t, UP - .24, UP - .08); const w = t < .025 ? 0 : t < .045 ? 1 : 2; o.r = mix(mix(GH.back, GH.out, u), GH.end, e); if (!e) o.r[3] = [GH.back[3], 1.85, .95 + (GH.out[3] - .95) * sm(t, .045, .1)][w]; /* the wrist snaps over in two steps and the forearm stays where it is, or the elbow would swing out in front */ o.r[1] += .05 * sin(PI * cl(t / (LET + .02))) - .03 * sin(PI * cl(t / .05)); o.rs = ['cock', 'straight', 'flick'][w]; o.rv = e < .98 ? 1 : 0; o.pin = 2; o.l = mix(GH.guide, GH.lLow, sm(t, .05, .24)); o.ls = 'palm'; o.lv = t < .24 ? 1 : 0; }
   return o;
 }
 

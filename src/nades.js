@@ -1,7 +1,7 @@
 // Grenades from the button to the explosion: gun down, pin out, hold it as long as you dare, let go to throw. A frag burns down in the hand from the moment the pin is out; the other two only start once they fly
 import * as THREE from 'three';
 import { play } from './audio.js';
-export const PULL = .46, LET = .09, UP = .4; // seconds: until the pin is out, from letting go until it leaves the hand, until the gun is back up
+export const PULL = .46, LET = .12, UP = .56; // seconds: until the pin is out, from letting go until it leaves the hand, until the gun is back up
 export const Nades = {
   prime(p, i, dt) {
     const q = p.gr; if (!q) { if (i.nade && p.nades > 0 && (p.nt || 0) < this.clock && !(p.call > 0) && !p.slip && p.melee <= 0) { p.gr = { s: 0, t: 0, h: 0, fu: p.lethal.fu }; p.rl = 0; p.ins = null; p.toss = .5; play('mag', .35); } return; }
