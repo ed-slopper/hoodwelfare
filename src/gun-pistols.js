@@ -22,7 +22,7 @@ function sights(G) {
   G.box(.021, .0028, .0088, 0, .0428, .0328, OIL, S.poly, 0, .0005); for (const s of [-1, 1]) G.ex(fil([[.0286, .0432], [.0302, .0452, .003], [.034, .0478, .0006], [.0372, .0478, .0004], [.0372, .0432]]), .0066, OIL, S.poly, .0005, s * .0052); for (const s of [-1, 1]) G.cyl(.0012, .0004, s * .0051, .0453, .0373, '#d9d9d0', S.plain, .0012, 14);
   G.ex(fil([[F + .0055, .042], [F + .0085, .0478, .0006], [F + .0118, .0478, .0005], [F + .0128, .042]]), .0034, OIL, S.steel, .0004); G.cyl(.0011, .0004, 0, .0459, F + .0123, '#e4e4da', S.plain, .0011, 14);
 }
-const LEAN = -.17, SN = Math.sin(.17), CS = Math.cos(.17), at = (u, v) => [.0228 + u * CS + v * SN, -.0872 + u * SN - v * CS];        // magazine axis: u back, v down out of the grip
+const LEAN = -.17, SN = Math.sin(.17), CS = Math.cos(.17); export const at = (u, v) => [.0228 + u * CS + v * SN, -.0872 + u * SN - v * CS];        // magazine axis: u back, v down out of the grip
 function pistol(G, { sl = BLK, frame, guard = frame, front, bar = 0, waves, rail, edge, drum }) {
   slide(G, sl, front, edge); sights(G);
   G.lathe([[F - .0012 - bar, .0046], [F - .0014 - bar, .0062], [F - .0009 - bar, .0068], [F + .012, .0068]], 0, .0318, bar ? OIL : '#5b5e64', S.steel, 28); G.lathe([[F - .001 - bar, .0047], [F + .01, .0046], [F + .0101, 0]], 0, .0318, DK, S.plain, 20); if (bar) for (let i = 0; i < 6; i++) G.ring(.0071, .006, .0007, 0, .0318, F - .002 - i * .0011, OIL);
@@ -46,8 +46,8 @@ function pistol(G, { sl = BLK, frame, guard = frame, front, bar = 0, waves, rail
   G.L = G.M; (drum && !G.v.m ? drumMag : baseMag)(G); G.L = G.A; if (G.v.st === 'wire') { G.box(.03, .016, .02, 0, -.0745, .0405, '#26282b', S.steel, .17, .003); wire(G, .058, -.0705, .262, -.118, .0125); G.box(.016, .012, .02, 0, -.0725, .0505, '#26282b', S.steel, 0, .002); } return G;
 }
 // a flush magazine: only its base shows, plus the body that slides out in a reload
-function body(G, l) { mould(G, [at(-.021, -.055), at(.018, -.055), at(.018, l), at(-.021, l)].map(p => [...p, .001]), .0198, OIL, S.steel, { e: .002, seg: 2 }); }
-function baseMag(G) { body(G, .003); mould(G, [[...at(-.0212, -.0008), .0004], [...at(.0232, .0024), .0004], [...at(.0228, .0068), .0024], [...at(.02, .0092), .002], [...at(-.0176, .0092), .003], [...at(-.0212, .0062), .002]], .0262, '#24262a', S.poly, { e: .0016, seg: 3 }); G.box(.027, .0008, .03, 0, at(0, .0058)[1], at(0, .0058)[0], DK, S.plain, LEAN, .0001); }
+export function body(G, l) { mould(G, [at(-.021, -.055), at(.018, -.055), at(.018, l), at(-.021, l)].map(p => [...p, .001]), .0198, OIL, S.steel, { e: .002, seg: 2 }); }
+export function baseMag(G) { body(G, .003); mould(G, [[...at(-.0212, -.0008), .0004], [...at(.0232, .0024), .0004], [...at(.0228, .0068), .0024], [...at(.02, .0092), .002], [...at(-.0176, .0092), .003], [...at(-.0212, .0062), .002]], .0262, '#24262a', S.poly, { e: .0016, seg: 3 }); G.box(.027, .0008, .03, 0, at(0, .0058)[1], at(0, .0058)[0], DK, S.plain, LEAN, .0001); }
 // drum magazine: a fat ribbed drum whose axis runs with the bore, hung in line with the grip
 function drumMag(G) {
   const c = '#2b2d30', V = .066, R = .0495, L = .0365, tilt = g => { g.rotateX(LEAN); const p = at(.0035, V); g.translate(0, p[1], p[0]); return g; }, lat = (P, n = 52) => { const g = new THREE.LatheGeometry(P.map(p => new THREE.Vector2(p[1], p[0])), n); g.rotateX(Math.PI / 2); return tilt(g); };
