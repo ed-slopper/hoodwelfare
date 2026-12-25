@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { shadePatch } from './view-shade.js';
 import GR from './grips.js';
+import { GRIP } from './kit.js';
 import CAGE from './arms-data.js';
 import { handRig, fingers } from './people.js';
 import { phone } from './touch.js';
@@ -61,8 +62,8 @@ const sleeves = {}; const sleeve = s => sleeves[s] ??= (() => {
 
 /* ---------- both together, one shape per gun ---------- */
 const made = {};
-export function armShape(s, id) { // id: a gun, or nothing for a closed fist
-  const h = GR[id]?.[s < 0 ? 'l' : 'r'], key = s + (h ? id : ''); return made[key] ??= (() => {
+export function armShape(s, id, mask = 0) { // id: a gun, or nothing for a closed fist; mask: its parts, a front grip is held differently
+  const G = GR[id], on = s < 0 && mask & GRIP && G?.g, h = on || G?.[s < 0 ? 'l' : 'r'], key = s + (h ? id : '') + (on ? '+' : ''); return made[key] ??= (() => {
     const M = hand(), H = handRig(s), F = s < 0 ? GR.mag : GR.knife, B = fingers(H, h || F), arm = h ? new THREE.Quaternion(...h.arm) : new THREE.Quaternion(), v = V3(), o = V3(); let P = new Float32Array(M.n * 3);
     for (let i = 0; i < M.n; i++) { o.set(0, 0, 0); for (let e = 0; e < 4; e++) { const k = M.ww[i * 4 + e] / 255, b = M.wi[i * 4 + e]; if (!k) continue; v.set(M.P[i * 3] * s, M.P[i * 3 + 1], M.P[i * 3 + 2]); if (b < 15) v.sub(B[b][1]).applyQuaternion(B[b][0]).add(B[b][2]); else if (b === 16) v.sub(H.w).applyQuaternion(arm).add(H.w); o.addScaledVector(v, k); } P.set([o.x, o.y, o.z], i * 3); }
     let A = shade(P, normals(P, M.F, s), M.F); for (const L of M.L) { P = smooth(L, P, 3); A = smooth(L, A, 1); } let N = normals(P, M.T.F, s); for (let i = 0; i < M.T.n; i++) for (let e = 0; e < 3; e++) P[i * 3 + e] += N[i * 3 + e] * M.lo[i]; N = normals(P, M.T.F, s);
@@ -119,8 +120,8 @@ function clothMat(c) {
       // short cotton fuzz catches light at the edge
       .replace('#include <aomap_fragment>', DIM + '{float e=pow(1.-saturate(abs(dot(normal,normalize(vViewPosition)))),3.);reflectedLight.indirectDiffuse+=(reflectedLight.indirectDiffuse+reflectedLight.directDiffuse)*e*1.1;}'); shadePatch(s); }; m.vs = 1; m.customProgramCacheKey = () => 'armcloth2'; return m;
 }
-// a hand and sleeve for one side; userData.fit(id) closes it round a gun and says where it belongs in gun space
+// a hand and sleeve for one side; userData.fit(id, parts) closes it round a gun and says where it belongs in gun space
 export function armMesh(o, s) {
   fetchAll(); knit(); const p = o.ppl || {}, k = Math.round(Math.max(.86, Math.min(1.1, p.tone || 1)) * 20) / 20, top = p.top || '#1a1b1f', get = (n, f) => { if (!mats.has(n)) mats.set(n, f()); return mats.get(n); };
-  const m = new THREE.Mesh(armShape(s), [get('s' + k, () => skinMat(k)), get(top, () => clothMat(top))]); m.userData.fit = id => { const g = m.geometry = armShape(s, id); return g.userData.q && g.userData; }; return m;
+  const m = new THREE.Mesh(armShape(s), [get('s' + k, () => skinMat(k)), get(top, () => clothMat(top))]); m.userData.fit = (id, mask) => { const g = m.geometry = armShape(s, id, mask); return g.userData.q && g.userData; }; return m;
 }

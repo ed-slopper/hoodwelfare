@@ -15,7 +15,7 @@ export const ATT = [
 ];
 export const PERKS = [
   { id: 'run', t: 1, n: 'Running Late', d: 'Faster on your feet, gun up sooner after a run.' }, { id: 'hands', t: 1, n: 'Quick Hands', d: 'Reload and swap 30% faster.' }, { id: 'deep', t: 1, n: 'Deep Pockets', d: 'Half again as much spare ammo and one more lethal.' },
-  { id: 'ghost', t: 2, n: 'No Fixed Address', d: 'Auntie and Child Support cannot find you.' }, { id: 'hollow', t: 2, n: 'Hollow Points', d: '8% more damage.' }, { id: 'hustle', t: 2, n: 'Side Hustle', d: 'Killstreaks cost one less kill.' },
+  { id: 'ghost', t: 2, n: 'No Fixed Address', d: 'Snitches and Child Support cannot find you.' }, { id: 'hollow', t: 2, n: 'Hollow Points', d: '8% more damage.' }, { id: 'hustle', t: 2, n: 'Side Hustle', d: 'Killstreaks cost one less kill.' },
   { id: 'steady', t: 3, n: 'Steady Hands', d: 'A quarter tighter from the hip.' }, { id: 'quiet', t: 3, n: 'House Slippers', d: 'Your footsteps barely make a sound.' }, { id: 'reach', t: 3, n: 'Long Arms', d: 'Knife from further away.' },
 ];
 export const LETHAL = [{ id: 'frag', n: 'Frag', c: 2, fu: 2.1, r: 5.6, dm: 125, d: 'Two. Bounces. Cook the angle.' }, { id: 'gum', n: 'Gum Bomb', c: 2, fu: 1.5, r: 4.4, dm: 118, d: 'Two. Sticks where it lands.' }, { id: 'm80', n: 'M-80s', c: 4, fu: .95, r: 3.3, dm: 72, d: 'Four. Short fuse, small bang.' }];
@@ -27,7 +27,7 @@ export const fits = (gi, i) => !NO[GUNS[gi]?.id]?.some(m => m & 1 << i);
 export function cleanMask(gi, m) { let o = 0, n = 0; const sl = new Set(); for (let i = 0; i < ATT.length; i++) if (m & 1 << i && fits(gi, i) && !sl.has(ATT[i].sl) && n < 2) { o |= 1 << i; n++; sl.add(ATT[i].sl); } return o; }
 export function cleanPerks(m) { let o = 0; for (let t = 1; t < 4; t++) { const i = PERKS.findIndex((p, i) => p.t === t && m & 1 << i); if (i >= 0) o |= 1 << i; } return o; }
 // a loadout that arrived over the network, or out of storage, made safe
-export function cleanLoad(L) { L = L || {}; const ok = (v, s, d) => GUNS[v]?.slot === s ? v : d, a = ok(L.a, 1, GI.taco), b = ok(L.b, 2, GI.switchy); return { a, b, am: cleanMask(a, L.am | 0), bm: cleanMask(b, L.bm | 0), k: cleanPerks(L.k | 0), l: Math.min(LETHAL.length - 1, Math.max(0, L.l | 0)), f: Math.min(FINISH.length - 1, Math.max(0, L.f | 0)) }; }
+export function cleanLoad(L) { L = L || {}; const ok = (v, s, d) => GUNS[v]?.slot === s ? v : d, a = ok(L.a, 1, GI.taco), b = ok(L.b, 2, GI.switchy); return { a, b, am: cleanMask(a, L.am | 0), bm: cleanMask(b, L.bm | 0), k: cleanPerks(L.k | 0), l: Math.min(LETHAL.length - 1, Math.max(0, L.l | 0)), f: Math.min(FINISH.length - 1, Math.max(0, L.f | 0)), g: Math.min(FINISH.length - 1, Math.max(0, L.g | 0)) }; }
 const memo = new Map();
 export function statsFor(gi, m = 0, k = 0) {
   const g = GUNS[gi]; if (!g || !m && !k) return g; const key = gi + m * 16 + k * 8192; if (memo.has(key)) return memo.get(key); const o = { ...g }, F = o.F = { ...FEEL[g.id] }, has = b => m & b, p = id => k & pbit(id);

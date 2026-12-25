@@ -11,19 +11,20 @@ import { controllers, pads } from './input.js';
 import { phone } from './touch.js';
 import { el, mark } from './menu-lobby-board.js';
 import { card, lookOf, lookFor } from './menu-info.js';
-const WAIT = 20, MAX = 8, FFA = ['solo', 'gg'], now = () => performance.now(), clamp = (v, a, b) => Math.max(a, Math.min(b, v | 0)), from = lv => 250 * (lv - 1) ** 2;
+import { split, total, rankName, TOP } from './ranks.js';
+const WAIT = 20, SEEK = 60, FOUND = 15, MAX = 8, FFA = ['solo', 'gg'], now = () => performance.now(), clamp = (v, a, b) => Math.max(a, Math.min(b, v | 0)), num = rk => split(rk)[0] || '';
 export function mountLobby(A) {
   let L = null, sum = false, box = null, headE = null, cardE = null, sel = -1, hov = -1, timer = 0, sent = '', code = '', drawn = '', beat = 0;
   const { prof, level } = A, open = () => M.open && M.cur?.id === 'lobby', raw = () => { const { mode, map, bots, diff } = M.api.setup; return { mode: MODES[mode] && mode !== 'dad' ? mode : 'beef', map: known(map), bots, diff }; }, ZM = () => ({ mode: 'dad', map: known(M.api.setup.zmap, true) }), redo = () => { if (open()) M.refresh(); };
   const party = (n, name) => Array.from({ length: n }, (_, i) => i ? cleanName(`${cleanName(name).slice(0, 12)} #${i + 1}`) : cleanName(name));
   // what a guest tells the host about itself, checked
-  const rec = (m, tm) => { const l = cleanLoad(m.l), q = Array.isArray(m.l?.p) ? [...new Set(m.l.p.map(x => x | 0))].filter(x => STREAKS[x]).slice(0, 3) : []; return { n: clamp(m.n, 1, 4), name: cleanName(m.name), cl: l, p: q.length === 3 ? q : [0, 2, 4], f: l.f | 0, lv: clamp(m.lv, 0, 999), tm, ...lookOf(m) }; };
+  const rec = (m, tm) => { const l = cleanLoad(m.l), q = Array.isArray(m.l?.p) ? [...new Set(m.l.p.map(x => x | 0))].filter(x => STREAKS[x]).slice(0, 3) : []; return { n: clamp(m.n, 1, 4), name: cleanName(m.name), cl: l, p: q.length === 3 ? q : [0, 2, 5], f: l.f | 0, lv: clamp(m.lv, 0, 1070), tm, ...lookOf(m) }; };
   const guests = () => L?.net ? [...L.net.conns.values()].filter(c => c.ready && c.m) : [], heads = () => L.ctrls.length + guests().reduce((a, c) => a + c.m.n, 0), left = () => L?.end ? Math.max(0, Math.ceil((L.end - now()) / 1000)) : null;
   const need = () => L.guest ? L.need : Math.max(1, Math.min(guests().length, Math.floor((guests().length + 1) / 2) + 1)), /* only guests vote */ votes = () => L.guest ? L.votes : guests().filter(c => c.vote).length;
   /* ---- host ---- */
   function rows() { // [name, level, score, bot, whose, emblem, banner]: whose '' is this machine
     const here = new Set(['', ...guests().map(c => c.peer)]), list = (L.last || []).filter(r => r[3] || here.has(r[4])), add = (own, n, name, lv, k) => { const N = party(n, name), old = list.filter(r => r[4] === own); N.slice(old.length).forEach(x => list.push([x, lv, null, 0, own])); for (const r of list) if (r[4] === own) { r[5] = k.em; r[6] = k.bn; } };
-    add('', L.ctrls.length, prof.name, level(), lookOf(prof)); for (const c of guests()) add(c.peer, c.m.n, c.m.name, c.m.lv, c.m);
+    add('', L.ctrls.length, prof.name, A.rk(), lookOf(prof)); for (const c of guests()) add(c.peer, c.m.n, c.m.name, c.m.lv, c.m);
     if (!L.last && L.cfg.mode !== 'dad' && !L.find) for (let i = list.length, k = 1; i <= Math.min(15, +L.cfg.bots || 0); i++) list.push([`Bot ${k++}`, 0, null, 1, '-']); return list;
   }
   const state = c => ({ k: 'lob', ph: L.ph, cfg: L.cfg, t: left(), rows: L.rows.map(r => [...r.slice(0, 4), r[5], r[6]]), me: L.rows.flatMap((r, i) => r[4] === c.peer ? [i] : []), votes: votes(), need: need() });
@@ -33,7 +34,7 @@ export function mountLobby(A) {
     if (!L) return; if (!L.guest) { L.rows = rows(); for (const c of guests()) if (c.open) c.send(state(c)); } paint();
   }
   function hostMsg(m, c) {
-    if (!L) return; if (m.k === 'hi') { if (c.ready) return; const r = rec(m); if (heads() + r.n > MAX || m.lv === undefined) return c.send({ k: 'full' }); /* a page from before the lobby existed cannot wait in one */ c.m = r; c.ready = true; c.vote = false; L.rows = rows(); c.send({ ...state(c), k: 'wel', lob: 1 }); M.sfx('step'); return cast(); }
+    if (!L) return; if (m.k === 'hi') { if (c.ready) return; const r = rec(m); if (heads() + r.n > MAX || m.lv === undefined) return c.send({ k: 'full' }); /* a page from before the lobby existed cannot wait in one */ c.m = r; c.ready = true; c.vote = false; if (L.seek) L.end = Math.min(L.end, now() + FOUND * 1000); L.rows = rows(); c.send({ ...state(c), k: 'wel', lob: 1 }); M.sfx('step'); return cast(); }
     if (!c.ready) return; if (m.k === 'me') { const o = c.m?.n || 0, r = rec(m, c.m?.tm); r.n = Math.max(1, Math.min(r.n, MAX - heads() + o)); if (r.n < o && L.last) { let k = 0; L.last = L.last.filter(q => q[4] !== c.peer || ++k <= r.n); } c.m = r; castSoon(); }
     if (m.k === 'vote' && L.ph === 'inter' && L.end) { c.vote = true; votes() >= need() ? launch() : cast(); }
   }
@@ -49,7 +50,7 @@ export function mountLobby(A) {
     const G = A.S().G, out = [], here = who.filter(c => net.conns.has(c.peer) && c.open); if (!G.dad && !G.ffa) even(G, here); for (const c of here) { let tm = G.dad ? 0 : G.ffa ? undefined : c.m.tm; const ids = party(c.m.n, c.m.name).map(name => { const p = G.add({ name, owner: c.peer, cl: c.m.cl, picks: c.m.p, fin: c.m.f, team: tm }); if (!G.ffa) tm = p.team; p.rk = c.m.lv; p.em = c.m.em; p.bn = c.m.bn; return p.id; }); c.m.tm = tm; out.push([c, ids]); }
     G.fillBots(); for (const [c, ids] of out) c.send({ k: 'again', cfg, ids, r: G.roster(), rk: A.ranks(G) });
   }
-  function wireHost(net) { net.onMsg = (m, c) => { try { hostMsg(m, c); } catch (e) { console.warn('bad guest message', e); } }; net.onLeave = () => { if (L?.net !== net) return; M.sfx('back'); cast(); }; }
+  function wireHost(net) { net.onMsg = (m, c) => { try { hostMsg(m, c); } catch (e) { console.warn('bad guest message', e); } }; net.onLeave = () => { if (L?.net !== net) return; if (L.seek && !L.going && !guests().length) L.end = Math.max(L.until, now() + 10000); /* they left again: keep searching */ M.sfx('back'); cast(); }; }
   /* ---- guest ---- */
   function got(m) {
     if (!L) return; const was = L.cfg.mode + L.ph + !!L.end; if (m.cfg && Object.hasOwn(MODES, m.cfg.mode) && (m.cfg.map === 'random' || Object.hasOwn(MAPS, m.cfg.map))) { if (L.cfg.map !== m.cfg.map) L.dirty = true; L.cfg = m.cfg; } L.ph = m.ph === 'inter' ? 'inter' : 'wait'; L.end = Number.isFinite(m.t) ? now() + m.t * 1000 : 0; L.votes = m.votes | 0; L.need = m.need | 0; const me = Array.isArray(m.me) ? m.me : [];
@@ -72,10 +73,10 @@ export function mountLobby(A) {
     try { await net.hostRoom(); if (L !== T) return net.close(); T.code = net.code; T.note = ''; } catch (e) { if (L !== T) return; net.close(); T.net = null; T.note = 'No room, the matchmaking server did not answer. You can still play here.'; } redo(); cast();
   }
   function split(cfg = raw()) { start({ kind: 'split', cfg }); const p = pads().findIndex(g => g.buttons[0]?.pressed); if (p >= 0) L.ctrls = [new PadC(p)]; L.rows = rows(); }
-  // public rooms: join one, or open one and play at once while people drop in
+  // public rooms: join one, or open one and wait there for real people. Bots only come in when the minute is over, or when you ask for them
   async function find(cfg = raw()) {
-    const net = new Net(), T = start({ kind: 'private', cfg, busy: true, find: true, note: 'Looking for a game...', stop: () => net.close() }); L.rows = rows();
-    try { await A.people(false); const r = await net.quick(A.hello(1), s => { T.note = s; if (L === T) paint(); }); if (L !== T) return net.close(); T.stop = null; if (r.wel) return await joined(net, r.wel); T.net = net; T.code = net.code; T.busy = false; wireHost(net); await launch(); } catch (e) { net.close(); if (L !== T) return; console.warn(e); T.busy = false; T.find = false; T.note = e.message || 'Could not connect.'; T.rows = rows(); redo(); }
+    const net = new Net(), T = start({ kind: 'private', cfg, busy: true, find: true, note: 'Looking for open rooms...', stop: () => net.close() }); L.rows = rows();
+    try { const zm = cfg.mode === 'dad'; await A.people(zm); const r = await net.quick(A.hello(1), s => { T.note = s; if (L === T) paint(); }, zm); if (L !== T) return net.close(); T.stop = null; if (r.wel) return await joined(net, r.wel); T.net = net; T.code = net.code; T.busy = false; T.note = ''; T.seek = true; T.end = T.until = now() + SEEK * 1000; wireHost(net); L.rows = rows(); redo(); paint(true); } catch (e) { net.close(); if (L !== T) return; console.warn(e); T.busy = false; T.find = false; T.note = e.message || 'Could not connect.'; T.rows = rows(); redo(); }
   }
   async function knock(code) {
     code = code.replace(/\W/g, '').toUpperCase(); if (!code) return M.sfx('no'); const net = new Net(), T = start({ kind: 'private', cfg: raw(), busy: true, find: true, note: 'Knocking...', stop: () => net.close() }); L.rows = rows(); redo();
@@ -90,7 +91,7 @@ export function mountLobby(A) {
   function ended(G, S, st) {
     clearInterval(timer); const dad = G.dad, list = mapIds(), next = G.cfg.rnd ? 'random' : dad ? G.cfg.map : list[(list.indexOf(G.cfg.map) + 1) % list.length], net = G.net;
     const T = L = { kind: net ? 'private' : S.nLocal > 1 ? 'split' : 'solo', ph: 'inter', net, guest: !!net && !G.host, code: net?.code || '', ctrls: S.ctrls, cfg: { ...G.cfg, map: next }, st, end: 0, votes: 0, need: 1 }; sum = false;
-    L.last = L.rows = [...G.ps.values()].sort((a, b) => (G.gg ? b.lv - a.lv : 0) || (G.cfg.mode === 'solo' ? b.kills - a.kills : 0) || b.score - a.score).map(p => [p.name, p.bot ? 0 : p.rk || 0, Math.round(p.score), p.bot ? 1 : 0, p.local >= 0 ? '' : p.owner || '-', p.em, p.bn]); sent = JSON.stringify(mine());
+    L.last = L.rows = [...G.ps.values()].filter(p => !p.hm).sort((a, b) => (G.gg ? b.lv - a.lv : 0) || (G.cfg.mode === 'solo' ? b.kills - a.kills : 0) || b.score - a.score).map(p => [p.name, p.bot ? 0 : p.rk || 0, Math.round(p.score), p.bot ? 1 : 0, p.local >= 0 ? '' : p.owner || '-', p.em, p.bn]); sent = JSON.stringify(mine());
     if (net) { if (G.host) { for (const c of net.conns.values()) c.vote = false; wireHost(net); setTimeout(cast, 50); } else wireGuest(net); }
     return () => { if (L !== T || T.going) return; A.toMenu(); clearInterval(timer); timer = setInterval(tick, 100); if (!dad && !T.guest) T.end = now() + WAIT * 1000; M.show(['title', dad ? 'zm' : 'mp', 'lobby']); cast(); };
   }
@@ -109,11 +110,11 @@ export function mountLobby(A) {
   /* ---- clock ---- */
   function tick() {
     if (!L) return clearInterval(timer); if (!L.net && L.end && !open()) L.end += 100; /* alone, the clock waits while you change your class */
-    if (++beat % 10 === 0) { tellHost(); if (!L.guest) { const s = JSON.stringify([prof.name, level(), lookOf(prof)]); if (L.who && s !== L.who) { let k = 0; const N = party(L.ctrls.length, prof.name); if (L.last) for (const r of L.last) if (r[4] === '') r[0] = N[k++] || r[0]; cast(); } L.who = s; } } if (beat % 30 === 0 && L.end && !L.guest) cast();
+    if (++beat % 10 === 0) { tellHost(); if (!L.guest) { const s = JSON.stringify([prof.name, A.rk(), lookOf(prof)]); if (L.who && s !== L.who) { let k = 0; const N = party(L.ctrls.length, prof.name); if (L.last) for (const r of L.last) if (r[4] === '') r[0] = N[k++] || r[0]; cast(); } L.who = s; } } if (beat % 30 === 0 && L.end && !L.guest) cast();
     const t = left(); if (t !== L.t0) { L.t0 = t; if (t !== null && t < 6 && t > 0 && open()) M.sfx('move'); paint(); if (t === 0 && !L.guest) launch(); }
   }
   /* ---- right side ---- */
-  const head = () => { const t = left(); return L.going || t === 0 ? 'Starting...' : t !== null ? `Next match: ${t}` : L.busy ? 'Finding a game' : L.guest ? 'Waiting for the host' : L.ph === 'inter' ? 'Match over' : L.kind === 'split' ? 'Split screen' : 'Waiting for players'; };
+  const head = () => { const t = left(); return L.going || t === 0 ? 'Starting...' : t !== null && L.ph === 'wait' ? L.rows.length > L.ctrls.length ? `Players found. Starts in ${t}` : `Searching for real players: ${t}` : t !== null ? `Next match: ${t}` : L.busy ? 'Searching for real players' : L.guest ? 'Waiting for the host' : L.ph === 'inter' ? 'Match over' : L.kind === 'split' ? 'Split screen' : 'Waiting for players'; };
   // the callsign card of the row under the mouse or picked with right + up/down, else your own
   function show1() {
     if (!box || !L) return; const L_ = [...box.querySelectorAll('.lb-r[data-r]')]; if (sel >= L.rows.length) sel = -1; L_.forEach(r => r.classList.toggle('sel', +r.dataset.r === sel)); const r = L.rows[sel >= 0 ? sel : hov] || L.rows.find(q => q[4] === '') || L.rows[0]; if (!r || !cardE) return; const k = r[3] ? lookFor([...r[0]].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7)) : { em: r[5], bn: r[6] }, key = JSON.stringify([r[0], r[1], k]); if (cardE.dataset.k === key) return; cardE.dataset.k = key; cardE.replaceChildren(card({ name: r[0], ...k, lv: r[1] }, 300));
@@ -122,9 +123,9 @@ export function mountLobby(A) {
     if (!box || !L || !open()) return; if (headE) headE.textContent = head(); const key = JSON.stringify([L.rows, L.ctrls.map(c => c.label), sum, L.cfg.mode, L.cfg.map, L.code, L.note, L.ph, pads().length, votes()]); if (!force && key === drawn) return; drawn = key; box.replaceChildren(); box.className = 'lb-side'; cardE = el('div', 'lb-card', box); show1();
     const top = el('div', 'lb-top', box); headE = el('b', '', top, head()); if (sum && L.st) return summary(); el('span', '', top, L.ph === 'inter' ? 'SCORE' : 'LEVEL');
     const list = el('div', 'lb-list', box); let me = 0; list.classList.toggle('many', L.rows.length > 13); box.style.setProperty("--n", L.rows.length + (L.kind === 'split' && L.ph === 'wait' ? 1 : 0));
-    for (const [i, [name, lv, sc, bot, own]] of L.rows.entries()) { const c = own === '' ? L.ctrls[me++] : null, r = el('div', 'lb-r' + (own === '' ? ' me' : '') + (bot ? ' bot' : ''), list); r.dataset.r = i; r.onpointerenter = () => { hov = i; sel = -1; show1(); }; r.onpointerleave = e => { if (e.pointerType !== 'touch' && hov === i) { hov = -1; show1(); } }; el('b', '', r, name); if (bot) el('small', '', r, 'BOT'); else if (c && L.ctrls.length > 1) el('small', '', r, c.label.startsWith('Game') ? `Controller ${c.i + 1}` : c.label); mark(r, lv); el('u', '', r, lv || ''); if (L.ph === 'inter') el('em', '', r, sc ?? ''); }
+    for (const [i, [name, lv, sc, bot, own]] of L.rows.entries()) { const c = own === '' ? L.ctrls[me++] : null, r = el('div', 'lb-r' + (own === '' ? ' me' : '') + (bot ? ' bot' : ''), list); r.dataset.r = i; r.onpointerenter = () => { hov = i; sel = -1; show1(); }; r.onpointerleave = e => { if (e.pointerType !== 'touch' && hov === i) { hov = -1; show1(); } }; el('b', '', r, name); if (bot) el('small', '', r, 'BOT'); else if (c && L.ctrls.length > 1) el('small', '', r, c.label.startsWith('Game') ? `Controller ${c.i + 1}` : c.label); mark(r, lv); el('u', '', r, num(lv)); if (L.ph === 'inter') el('em', '', r, sc ?? ''); }
     const spot = couch() && L.ctrls.length < 4 && joinHint(); if (spot) { const own = L.kind === 'split' && L.ph === 'wait', r = el('div', 'lb-r free', own ? list : box); if (own) list.insertBefore(r, list.children[L.ctrls.length]); else r.classList.add('hint'); el('b', '', r).append(...spot); if (spot.pick) { r.dataset.nav = ''; r.onclick = spot.pick; } }
-    show1(); const f = el('div', 'lb-foot', box), all = L.rows.length; el('div', 'lb-map', f, (L.ph === 'inter' && L.cfg.mode !== 'dad' ? 'Next: ' : '') + M.mapInfo(L.cfg.map).name); if (L.net || L.note) { const c = el('div', 'lb-code', f); if (L.code && !L.note) { el('span', '', c, 'Room code'); el('b', '', c, L.code); } else el('span', '', c, L.note || ''); } if (!L.busy) el('div', 'lb-n', f, `${all}/${Math.max(all, L.cfg.mode === 'dad' ? L.net ? MAX : 4 : 12)} Players`);
+    show1(); const f = el('div', 'lb-foot', box), all = L.rows.length; el('div', 'lb-map', f, (L.ph === 'inter' && L.cfg.mode !== 'dad' ? 'Next: ' : '') + M.mapInfo(L.cfg.map).name); if (L.net || L.note) { const c = el('div', 'lb-code', f); if (L.code && !L.note) { el('span', '', c, 'Room code'); el('b', '', c, L.code); } else el('span', '', c, L.note || ''); } if (L.seek && L.cfg.mode !== 'dad') { const c = el('div', 'lb-code', f); el('span', '', c, 'Only real people are in this list. Bots join when the timer ends.'); } if (!L.busy) el('div', 'lb-n', f, `${all}/${Math.max(all, L.cfg.mode === 'dad' ? L.net ? MAX : 4 : 12)} Players`);
   }
   // how the next person on this machine gets in
   function joinHint() {
@@ -135,19 +136,21 @@ export function mountLobby(A) {
   function summary() {
     const s = L.st, w = el('div', 'lb-sum', box), acc = s.shots ? Math.min(100, Math.round(s.hits / s.shots * 100)) : null; el('h3', s.win ? 'w' : '', w, s.title); el('p', '', w, s.text);
     for (const [k, v] of [['Score', s.score], ['Kills', s.k], [s.dad ? 'Downs' : 'Deaths', s.d], ['Kill/death ratio', (s.k / Math.max(1, s.d)).toFixed(2)], ['Best streak', s.best], ['Accuracy', acc === null ? 'No shots' : acc + '%']]) { const r = el('div', 'lb-r', w); el('b', '', r, k); el('em', '', r, v); }
-    const v = el('div', 'lb-lv', w), a = from(s.lv1), b = from(s.lv1 + 1), p0 = s.lv0 < s.lv1 ? 0 : (s.rep0 - a) / (b - a), p1 = (s.rep1 - a) / (b - a), t = el('div', '', v); mark(t, s.lv1); el('b', '', t, `Level ${s.lv1}`); if (s.lv1 > s.lv0) el('strong', '', t, 'LEVEL UP'); el('span', '', t, `+${s.rep1 - s.rep0} rep`);
-    const u = el('div', 'lb-bar', v), i = el('i', '', u), j = el('s', '', u); i.style.width = p0 * 100 + '%'; j.style.left = p0 * 100 + '%'; j.style.width = (p1 - p0) * 100 + '%'; el('small', '', v, `${b - s.rep1} rep to level ${s.lv1 + 1}`);
+    const g = s.xp, up = g.lv1 > g.lv0, a = total(g.lv1), b = g.lv1 < TOP ? total(g.lv1 + 1) : a + 1, p0 = up ? 0 : (g.xp0 - a) / (b - a), p1 = g.lv1 < TOP ? (g.xp1 - a) / (b - a) : 1, v = el('div', 'lb-lv', w), t = el('div', '', v); mark(t, g.rk); el('b', '', t, `Level ${g.lv1}, ${rankName(g.lv1)}`); if (up) el('strong', '', t, 'RANK UP'); el('span', '', t, `+${g.got.toLocaleString('en-US')} XP`);
+    const u = el('div', 'lb-bar', v), i = el('i', '', u), j = el('s', '', u); i.style.width = p0 * 100 + '%'; j.style.left = p0 * 100 + '%'; j.style.width = Math.max(0, p1 - p0) * 100 + '%'; el('small', '', v, g.lv1 < TOP ? `${(b - g.xp1).toLocaleString('en-US')} XP to level ${g.lv1 + 1}` : 'Top rank. You can prestige in the barracks.');
+    if (g.news.length) { const n = el('div', 'lb-new', w); el('b', '', n, 'Unlocked'); for (const q of g.news.slice(0, 5)) { const r = el('p', '', n); el('small', '', r, q[0]); el('span', '', r, q[1]); } if (g.news.length > 5) el('p', '', n, `And ${g.news.length - 5} more`); }
   }
   /* ---- the screen ---- */
   M.screens.lobby = {
     cls: 'lobby', get bg() { return L?.cfg.mode === 'dad' ? 'zm' : ''; }, title: () => L ? MODES[L.cfg.mode]?.name || '' : 'Lobby', card: () => ({ map: L?.cfg.map, mode: L?.cfg.mode, sub: L?.ph === 'inter' && L.cfg.mode !== 'dad' ? `Next: ${MODES[L.cfg.mode]?.name}` : undefined }),
     open(o = {}) {
-      if (o.kind && !o.used) { o.used = true; const c = o.kind === 'zm' ? { ...raw(), ...ZM() } : raw(); o.kind === 'split' ? split(c) : o.kind === 'find' ? find(c) : o.kind === 'join' ? knock(code = o.code || '') : host(c); }
-      if (L?.edit) { L.edit = false; if (!L.guest) { L.cfg = L.cfg.mode === 'dad' ? { ...L.cfg, ...ZM(), rnd: false } : raw(); L.note = ''; if (L.end) L.end = now() + WAIT * 1000; cast(); } } box = null; sel = hov = -1;
+      if (o.kind && !o.used) { o.used = true; const c = /zm$/.test(o.kind) ? { ...raw(), ...ZM() } : raw(); o.kind === 'split' ? split(c) : /^find/.test(o.kind) ? find(c) : o.kind === 'join' ? knock(code = o.code || '') : host(c); }
+      if (L?.edit) { L.edit = false; if (!L.guest) { L.cfg = L.cfg.mode === 'dad' ? { ...L.cfg, ...ZM(), rnd: false } : raw(); L.note = ''; if (L.end && !L.seek) L.end = now() + WAIT * 1000; cast(); } } box = null; sel = hov = -1;
     },
     items() {
       if (!L) return []; const it = [], go = id => () => M.go(id);
-      if (!L.guest) it.push({ t: 'Start match', desc: L.ph === 'inter' ? L.cfg.mode === 'dad' ? 'Go again with everyone who is in.' : 'Skip the wait and go now.' : L.kind === 'private' && L.cfg.mode !== 'dad' ? 'Bots fill in. Friends can still join later.' : 'Start with everyone who is in.', on: launch, off: !!(L.going || L.busy) });
+      if (!L.guest && L.seek && !guests().length) it.push({ t: L.cfg.mode === 'dad' ? 'Start alone now' : 'Play with bots now', desc: L.cfg.mode === 'dad' ? 'Stops waiting. People can still join later.' : 'Stops waiting. Bots fill the empty places and are marked BOT. People can still join later.', on: launch, off: !!L.going });
+      else if (!L.guest) it.push({ t: 'Start match', desc: L.ph === 'inter' ? L.cfg.mode === 'dad' ? 'Go again with everyone who is in.' : 'Skip the wait and go now.' : L.kind === 'private' && L.cfg.mode !== 'dad' ? 'Bots fill in. Friends can still join later.' : 'Start with everyone who is in.', on: launch, off: !!(L.going || L.busy) });
       else if (L.end) it.push({ t: L.voted ? 'Voted to skip' : 'Vote to skip', desc: 'Skips the wait when most of the room agrees.', off: L.voted, on: () => { L.voted = true; L.net.send({ k: 'vote' }); M.refresh(); } });
       it.push({ t: 'Create a class', desc: 'Create your own custom classes.', sep: it.length > 0, on: go('classes') }, { t: 'Callsign & killstreaks', desc: 'Change your name and your killstreaks.', on: go('callsign') }, { t: 'Barracks', desc: 'Your level and your numbers.', on: go('barracks') });
       if (!L.guest && L.cfg.mode !== 'dad') it.push({ t: 'Change map/mode', desc: 'Another map, mode or number of bots.', sep: true, off: !!L.busy, on: () => { L.edit = true; Object.assign(M.api.setup, { mode: L.cfg.mode, map: L.cfg.map }); M.go('setup', { lobby: true }); } });

@@ -44,10 +44,22 @@ export function bakeShade(geos) {
 }
 
 const HEAD = `
-uniform mat3 normalMatrix;uniform highp sampler2DArray gDet;uniform highp sampler3D gVol;uniform vec3 gO;uniform vec3 gS;uniform vec4 gFin;
+uniform mat3 normalMatrix;uniform highp sampler2DArray gDet;uniform highp sampler3D gVol;uniform vec3 gO;uniform vec3 gS;uniform vec4 gFin;uniform vec3 gF2;uniform vec3 gF3;
 varying vec3 vB;varying vec3 vO;varying vec4 vS;
 vec3 gBump;float gSun=1.,gAO,gRough,gMetal,gSpec;
-float lum(vec3 c){return dot(c,vec3(.3,.59,.11));}`;
+float lum(vec3 c){return dot(c,vec3(.3,.59,.11));}
+float gH(vec2 i){return fract(sin(dot(i,vec2(127.1,311.7)))*43758.5453);}
+float gN(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(gH(i),gH(i+vec2(1,0)),f.x),mix(gH(i+vec2(0,1)),gH(i+vec2(1,1)),f.x),f.y);}
+// painted patterns, laid on from the side and wrapped a little over the top. s: metres
+vec3 gPat(vec3 p,vec3 n){vec2 s=vec2(p.z,p.y+p.x*.8),q=vec2(0.),f=vec2(0.);float t=gFin.w;vec3 o=gFin.rgb;
+  if(t<3.5){float a=gN(s*34.)*.65+gN(s*78.+7.)*.35,b=gN(s*30.+31.)*.65+gN(s*70.+3.)*.35;o=mix(mix(o,gF2,smoothstep(.5,.53,a)),gF3,smoothstep(.62,.65,b));}
+  else if(t<4.5){float k=abs(fract(s.x*46.+s.y*22.+gN(s*26.)*3.4)-.5)*2.;o=mix(gF2,o,smoothstep(.42,.5,k+gN(s*60.)*.22-.1));}
+  else if(t<5.5){q=floor(s*210.);float a=gN(q*.17)+gH(q)*.28;o=a>.86?gF3:a>.58?gF2:o;}
+  else if(t<6.5){q=s*vec2(34.,72.);q.x+=step(1.,mod(q.y,2.))*.5;f=fract(q);o=mix(gF3,mix(o,gF2,gH(floor(q))),step(.05,f.x)*step(f.x,.97)*step(.1,f.y)*step(f.y,.94));}
+  else if(t<7.5){f=fract(s*26.);float x=step(.5,f.x),y=step(.5,f.y),l=max(step(abs(f.x-.25),.02),step(abs(f.y-.25),.02));o=mix(mix(o,gF2,(x+y)*.46),gF3,l*.8);}
+  else if(t<9.5){q=vec2(s.x+s.y,s.x-s.y)*51.8;f=abs(fract(q)-.5);o=mix(gF2*.35,mix(o,mix(gF2,gF3,.15),step(.5,gN(vec2(s.x*24.,1.)+s.y*6.))),smoothstep(.5,.4,max(f.x,f.y)));}
+  else{q=s*95.;f=fract(q)-.5;q=floor(q);float r=mod(q.x+q.y,2.)<.5?1.:-1.;f=vec2(f.x+f.y*r,f.x-f.y*r)*.707;o=mix(gF3*.92,gF2,smoothstep(.42,.5,length(f*vec2(1.,3.2))));}
+  return o;}`;
 // fin: 0 as made, 1 sprayed colour, 2 plated all over
 const BODY = `
 { float ty=vS.x,w=vS.w;vec3 p=vB,n=normalize(vO)*(gl_FrontFacing?1.:-1.),a=abs(n);a=a*a*a*a;a/=a.x+a.y+a.z;
@@ -63,9 +75,9 @@ const BODY = `
   float dirt=smoothstep(.1,.62,o1),deep=smoothstep(.08,.6,o2);gAO=(1.-.72*dirt)*(1.-.6*deep);
   float open=smoothstep(.46,.2,o0)*(1.-dirt);
   float thin=smoothstep(.27,.12,o0);w*=1.-.8*thin;open*=1.-.8*thin;vec3 c=diffuseColor.rgb;gRough=vS.y;gMetal=vS.z;gSpec=1.;
-  if(gFin.w>1.5){ if(ty<6.5){c=gFin.rgb*(.55+.45*smoothstep(.0,.25,lum(c)));gMetal=1.;gRough=.17+.2*sm*m1+(wood||poly?.1:0.);gBump*=metal?.1:.2;gSpec=2.6;} }
+  if(gFin.w>1.5&&gFin.w<2.5||gFin.w>7.5&&gFin.w<8.5||gFin.w>9.5){ if(ty<6.5){vec3 fc=gFin.w<2.5?gFin.rgb:gFin.w<8.5?.42+.4*cos(6.283*(vec3(0.,.33,.67)+n.y*.55+n.x*.35+p.z*2.6+p.y*3.+m1*.25)):gPat(p,n);c=fc*(.55+.45*smoothstep(.0,.25,lum(c)));gMetal=1.;gRough=.17+.2*sm*m1+(wood||poly?.1:0.);gBump*=metal?.1:.2;gSpec=2.6;} }
   else {
-    if(gFin.w>.5&&ty<6.5&&!(metal&&vS.y<.26)){c=gFin.rgb*(.42+.75*smoothstep(0.,.2,lum(c)))*(wood?.55+.8*d.w:1.);if(metal||wood){gRough=.44;gMetal=.12;}}
+    if(gFin.w>.5&&ty<6.5&&!(metal&&vS.y<.26)){c=(gFin.w>2.5?gPat(p,n):gFin.rgb)*(.42+.75*smoothstep(0.,.2,lum(c)))*(wood?.55+.8*d.w:1.);if(metal||wood){gRough=.44;gMetal=.12;}}
     if(metal){
       float L0=lum(c),br=smoothstep(.06,.25,L0);
       gRough=clamp(gRough*mix(.82+.4*sm,.78+.22*sm,br)+mix(.05,.03,br)*(m1-.5),.13,.9);c*=mix(.96+.08*m1,.95+.08*m1,br)+mix(.06,.16,br)*(d.w*2.-1.);
@@ -95,9 +107,9 @@ export function farParts(m) {
 }
 /* f: a FINISH entry, shade: what bakeShade returned for this gun */
 export function gunMaterial(f, shade) {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1, metalness: 1 }), fin = new THREE.Vector4(1, 1, 1, 0); if (f?.ice || f?.p) { const c = new THREE.Color(f.c); fin.set(c.r, c.g, c.b, f.ice ? 2 : 1); }
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1, metalness: 1 }), fin = new THREE.Vector4(1, 1, 1, 0); if (f?.ice || f?.p || f?.pt) { const c = new THREE.Color(f.c); fin.set(c.r, c.g, c.b, f.ice ? 2 : f.pt || 1); } const f2 = new THREE.Color(f?.c2 || '#000'), f3 = new THREE.Color(f?.c3 || '#000');
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { gDet: { value: DET }, gVol: { value: shade?.t || FLAT }, gO: { value: shade?.o || new THREE.Vector3() }, gS: { value: shade?.s || new THREE.Vector3() }, gFin: { value: fin } });
+    Object.assign(s.uniforms, { gDet: { value: DET }, gVol: { value: shade?.t || FLAT }, gO: { value: shade?.o || new THREE.Vector3() }, gS: { value: shade?.s || new THREE.Vector3() }, gFin: { value: fin }, gF2: { value: f2 }, gF3: { value: f3 } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 surf;attribute float wear;varying vec3 vB;varying vec3 vO;varying vec4 vS;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB=position;vO=normal;vS=vec4(surf,wear);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + HEAD).replace('#include <color_fragment>', '#include <color_fragment>\n' + BODY)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=clamp(gMetal,0.,1.);')
@@ -107,5 +119,5 @@ export function gunMaterial(f, shade) {
       {vec3 r=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix);float z=atan(r.x,r.z),top=.36+.1*sin(z*3.)+.07*sin(z*7.+1.),s=gRough*.45+.05;radiance*=gSpec*mix(1.2,.46,smoothstep(top+s,top-s,r.y)*smoothstep(-.4,-.08,r.y)*step(1.01,gSpec));}`)
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=gAO;reflectedLight.indirectSpecular*=gAO*gAO;reflectedLight.directDiffuse*=mix(1.,gAO,.55);reflectedLight.directSpecular*=mix(1.,gAO,.8)*gSun;'); shadePatch(s, true);
   }; m.vs = 1;
-  m.customProgramCacheKey = () => 'gun2'; return m;
+  m.customProgramCacheKey = () => 'gun3'; return m;
 }

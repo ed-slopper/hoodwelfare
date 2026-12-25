@@ -31,3 +31,5 @@
 /* callsign card left of the rows, for the row you point at */
 .lb-card{position:absolute;right:calc(100% + 18 * var(--u));top:calc(98 * var(--u));width:calc(300 * var(--u));pointer-events:none}.lb-r[data-r]{pointer-events:auto}.lb-r[data-r]:hover,.lb-r.sel{background:rgba(6,7,7,.8)}.phone .lb-card{top:calc(66 * var(--u));width:calc(330 * var(--u))}@media(orientation:portrait){.phone .lb-card{display:none}}
 .sb-em{flex:none;width:calc(24 * var(--u));height:calc(24 * var(--u));object-fit:contain;margin-right:calc(8 * var(--u))}
+.lb-new{margin-top:calc(8 * var(--u));padding:calc(7 * var(--u)) calc(10 * var(--u));background:rgba(16,17,17,.55)}.lb-new>b{color:var(--m-gold);font-weight:400}.lb-new p{display:flex;gap:calc(10 * var(--u));margin:calc(3 * var(--u)) 0 0!important}.lb-new small{color:var(--m-grey);width:calc(92 * var(--u))}
+.phone .lb-new p:nth-of-type(n+3){display:none}.phone .lb-new{margin-top:4px;padding:4px 8px}

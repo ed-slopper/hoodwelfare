@@ -377,6 +377,7 @@ export class World {
     return n || see ? { t: best, n } : null;
   }
   clear(ax, ay, az, bx, by, bz) { const dx = bx - ax, dy = by - ay, dz = bz - az, L = Math.hypot(dx, dy, dz) || 1; const h = this.ray(ax, ay, az, dx / L, dy / L, dz / L, L - .05); return !h || h.t >= L - .06; }
+  low(p, r = .34) { for (const c of this.col) if (c.on && p.x + r > c.x0 && p.x - r < c.x1 && p.z + r > c.z0 && p.z - r < c.z1 && p.y + 1.75 > c.y0 && p.y + 1.19 < c.y1) return true; return false; }
   move(p, dx, dy, dz, r = .34, h = 1.75) {
     const hit = (x, y, z, f) => { for (const c of this.col) if (c.on && x + r > c.x0 && x - r < c.x1 && z + r > c.z0 && z - r < c.z1 && y + h > c.y0 && y < c.y1 - .001) if (f(c)) return c; return null; };
     for (const [ax, d] of [['x', dx], ['z', dz]]) {

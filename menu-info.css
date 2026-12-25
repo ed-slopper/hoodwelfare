@@ -35,3 +35,10 @@
 .calm .mi .m-row.on{background:linear-gradient(90deg,rgba(6,7,7,.72),rgba(6,7,7,.9))}
 /* upright phones: the panel under the list, full width */
 @media(orientation:portrait){.phone .mi .m-foot{right:auto;left:8px;width:auto;top:4px;bottom:auto}.phone .mi .m-right{left:0;right:0;width:auto}.phone .mi .m-left{bottom:auto;height:34vh;padding-bottom:0}.phone .mi-p{left:8px;right:8px;width:auto;top:35vh;max-height:62vh;max-height:62dvh}}
+.mi-cn small{display:flex;align-items:center}.mi-cn .mi-rk{flex:none;width:1.7em;height:1.7em;margin-right:.35em}
+#menu .g-rk{gap:calc(4 * var(--u))}#menu .g-rk button{height:calc(47 * var(--u));padding:0}.g-rk img{width:calc(33 * var(--u));height:calc(33 * var(--u));margin-top:calc(-14 * var(--u))}.g-rk small{position:absolute;bottom:calc(1 * var(--u));font-size:calc(12 * var(--u));color:var(--m-grey)}.g-rk .lock img{filter:grayscale(1) brightness(.8);opacity:.75}
+.mi-gift{flex:none;padding:calc(8 * var(--u)) calc(12 * var(--u));min-height:calc(104 * var(--u));background:rgba(16,17,17,.5)}.mi-gift b,.mi-gift p{display:flex;justify-content:space-between;font-weight:400;line-height:1.35!important}.mi-gift b{color:var(--m-gold)}.mi-gift small{color:var(--m-grey);font-size:calc(16 * var(--u))}
+.mi-med{display:grid;grid-template-columns:repeat(5,1fr);gap:calc(8 * var(--u));padding:calc(12 * var(--u))}.mi-med div{display:grid;place-items:center;background:rgba(16,17,17,.5);padding:calc(6 * var(--u)) 0}.mi-med img{width:calc(64 * var(--u));height:calc(64 * var(--u))}.mi-med .lock img{opacity:.45}.mi-med small{color:var(--m-grey)}.mi-note.hot{color:var(--m-gold)}
+.mi-guns b small{display:block;font-size:calc(14 * var(--u));color:var(--m-grey);margin-top:calc(3 * var(--u))}
+.phone .mi-gift{min-height:0}.phone .mi-guns b small{font-size:10px}.phone #menu .g-rk button,#menu.phone .g-rk button{height:30px}
+.mi-guns b{min-width:0}.mi-guns b small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

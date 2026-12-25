@@ -28,7 +28,7 @@ S.title = {
 };
 S.mp = {
   title: 'Multiplayer', cls: 'low', foot: null, items: () => [
-    { t: 'Find game', desc: 'Joins an open public room, or opens one. People in it can see your IP address.', on: lobby('find', () => A().quick(M.say)) },
+    { t: 'Find game', desc: 'Searches for real players for up to a minute, then bots fill in, marked BOT. People in the room can see your IP address.', on: lobby('find', () => A().quick(M.say)) },
     { t: 'Private match', desc: 'Pick the mode, the map and the bots. Play alone or invite friends.', on: lobby('private', () => M.go('setup', { kind: 'private' })) },
     { ...nav('classes', 'Create a class', 'Create your own custom classes.', true), ls: -.01 }, nav('callsign', 'Callsign & killstreaks', 'Your name, your card and your three killstreaks.'), nav('barracks', 'Barracks', 'Your level and your numbers.'),
     !A().phone && { t: 'Split screen', sep: true, desc: 'Two to four people on this screen.', on: lobby('split', () => M.go('setup', { kind: 'split' })) }, { t: 'Controls', sep: A().phone, desc: 'What every button does.', on: () => M.go('controls') },
@@ -36,13 +36,13 @@ S.mp = {
     { t: 'Options', sep: true, desc: 'Name, aim, sound and graphics.', on: () => M.go('settings') }, { t: 'Quit', desc: 'Back to the title screen.', on: () => M.back() }],
   side: R => logo(R),
 };
-const LOG = [['Maps', 'O-Block, Downtown, The Trenches and Chicago Mall are new, and the Suburbs were rebuilt. Zombies has two new maps, County General and The Car Barn. You can also let the game pick a random map.'], ['Guns', 'Every gun has a new, more detailed model and hands that hold it properly. The Defroster is only in zombies now.'], ['Killcam', 'After a death you see how it happened, and every match ends with the last kill. You can turn it off in Options.'], ['Menus', 'New menus, a class editor with gun pictures, lobbies, map pictures and full controller support.'], ['Announcer', 'A new voice calls the match.']];
+const LOG = [['Ranks', '70 ranks with badges and 10 prestiges. Ranks open guns, perks, grenades and killstreaks. Kills with a gun open its attachments and 15 skins. All of it is saved on this device.'], ['Killstreaks', 'Snitch, Homies, Suicide Bomber and Drive-By are new. Homies are three AI friends, and the Drive-By is an SUV with three shooters.'], ['Teams', 'Names over heads are blue for your team and red for the other. Bots always carry a BOT label.'], ['Find game', 'It now searches for real players for up to a minute before any bots join.'], ['Modes', 'Plain names: Team Deathmatch, King of the Hill, Free for All and Gun Game.'], ['Movement', 'Running and sliding are about 30% slower, stairs are smooth, and bots go upstairs.'], ['Maps', 'O-Block, Downtown, The Trenches and Chicago Mall are new, and the Suburbs were rebuilt. Zombies has two new maps, County General and The Car Barn. You can also let the game pick a random map.'], ['Guns', 'Every gun has a new, more detailed model and hands that hold it properly. The Defroster is only in zombies now.'], ['Killcam', 'After a death you see how it happened, and every match ends with the last kill. You can turn it off in Options.'], ['Menus', 'New menus, a class editor with gun pictures, lobbies, map pictures and full controller support.'], ['Announcer', 'A new voice calls the match.']];
 S.changelog = { cls: 'log', mount(p) { el('h2', 'm-h', el('div', 'm-left', p), 'Changelog'); const R = el('div', 'm-log', p); for (const [h, t] of LOG) { el('h3', '', R, h); el('p', '', R, t); } }, key(k) { if (k !== 'u' && k !== 'd') return false; document.querySelector('.m-log')?.scrollBy({ top: k === 'd' ? 80 : -80 }); return true; } };
 const zmap = sep => mapIds(true).length > 1 && { t: 'Map', sep, desc: mapInfo(known(A().setup.zmap, true)).desc, val: () => mapInfo(known(A().setup.zmap, true)).name, on: () => M.go('maps', { kind: 'zm' }) };
 S.zm = {
   title: 'Zombies', bg: 'zm', cls: 'zmb', foot: null, items: () => [
     { t: 'Solo game', desc: MODES.dad?.desc, on: () => A().start({ mode: 'dad', n: 1 }) },
-    { t: 'Find game', desc: 'Joins an open public room, or opens one.', on: () => A().quick(M.say, { mode: 'dad', map: 'random' }) },
+    { t: 'Find game', desc: 'Searches for real players for up to a minute, then starts with whoever is there.', on: lobby('findzm', () => A().quick(M.say, { mode: 'dad', map: 'random' })) },
     { t: 'Private match', desc: 'Opens a room for your friends and gives you the code.', on: lobby('zm', () => A().host(M.say, { mode: 'dad' })) }, !has('lobby') && join(),
     !A().phone && { t: 'Split screen', desc: 'Two to four people on this screen.', on: () => M.go('setup', { kind: 'zmsplit' }) }, zmap(true), ...tail()],
   card: () => ({ map: known(A().setup.zmap, true), mode: 'dad' }),

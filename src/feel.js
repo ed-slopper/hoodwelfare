@@ -30,7 +30,7 @@ export function settle(p, g, dt, clock) {
 }
 // the cone bullets land in, in radians. The crosshair draws this same number, so it never lies
 export function spreadOf(p, g) {
-  const mv = Math.min(1.2, Math.hypot(p.vx, p.vz) / 7), b = p.bloom, a = p.adsF >= 1 ? 1 : (p.adsF || 0) * .7, hip = g.sp * (g.pellets ? .9 + .2 * b : .58 + .8 * b) * (p.prone ? .55 : p.crouch ? .75 : 1) + mv * .013, aim = g.ads * (1 + .5 * b) + mv * .0035;
+  const mv = Math.min(1.2, Math.hypot(p.vx, p.vz) / 4.9), b = p.bloom, a = p.adsF >= 1 ? 1 : (p.adsF || 0) * .7, hip = g.sp * (g.pellets ? .9 + .2 * b : .58 + .8 * b) * (p.prone ? .55 : p.crouch ? .75 : 1) + mv * .013, aim = g.ads * (1 + .5 * b) + mv * .0035;
   return (hip + (aim - hip) * a) * (p.ground ? 1 : 1.6);
 }
 // one shot's worth of recoil on the shooter's own camera

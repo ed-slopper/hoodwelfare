@@ -8,9 +8,9 @@ An original game, not affiliated with any other game. The maps, guns, cars, menu
 
 ## Modes
 
-- **Beef**: team vs team, first to 50
-- **Turf Tax**: hold the corner, and the corner moves
-- **Everybody Hates Everybody**: free for all, first to 25
+- **Team Deathmatch**: two teams, first to 50 kills
+- **King of the Hill**: hold the marked zone, and the zone moves
+- **Free for All**: no teams, first to 25 kills
 - **Gun Game**: every kill moves you to the next of 9 weapons. Win with the knife. A knife kill knocks the victim back one
 - **Zombies**: co-op zombie survival with your sick kid strapped to your chest. Endless rounds, boarded windows and doors, roadblocks to buy, wall guns, a mystery car trunk, a rare wonder weapon, runners, leashed pitbulls, crawlers and grenades. Three maps, each with its own quest to finish and secrets to find
 
@@ -22,20 +22,24 @@ The Courts, Payday Plaza, Suburbs, The Hood, The Corner Stoe, The Parking Lot, D
 
 | Kills | Streak | What it does | How to beat it |
 |---|---|---|---|
-| 3 | Nosy Auntie | Shows enemies on the map, 15s | Crouch |
+| 3 | Snitch | Shows enemies on the map, 20s | Crouch |
 | 4 | Benefits Drop | Cheese crate: heal, armor, ammo, 4 uses | Steal it |
-| 5 | Gas Station Pills | Speed and 35% damage resistance, 12s | Wait it out |
-| 6 | Baby Mama | Chases enemies with a slipper, 20s | 260 HP, shoot her |
-| 7 | Grandma's Buick | Drive-by granny | 450 HP, stays on the road |
+| 5 | Homies | Three AI friends fight beside you, 60s | Shoot them |
+| 7 | Suicide Bomber | Runs at the closest enemy and blows up | 160 HP, shoot him first |
 | 8 | Pigeon Strike | Area damage and blinding poop | Get under a roof |
-| 9 | Child Support | Takes 40 HP (never lethal), slows, marks | Hide and heal |
+| 9 | Drive-By | An SUV with three shooters works the street, 45s | 800 HP, stays on the road |
+| 10 | Child Support | Takes 40 HP (never lethal), slows, marks | Hide and heal |
 | 11 | Direct Deposit | 18s of free ammo, healing, double points | Run |
 
-Kills made by a streak do not count toward the next one. In Beef, a crew that is 10 behind gets streaks one kill cheaper.
+Kills made by a streak do not count toward the next one. In Team Deathmatch, a team that is 10 behind gets streaks one kill cheaper.
+
+## Ranks
+
+70 ranks, each with its own badge, then 10 prestiges. Ranks open guns, perks, grenades, killstreaks, emblems and banners. Kills and headshots with a gun open its attachments and skins. Challenges pay extra XP. Everything is saved in the browser on your own phone or computer, so clearing browser data resets it.
 
 ## Multiplayer
 
-Online play is peer to peer over WebRTC. One player's browser hosts, up to 8 humans, bots fill the rest. The free public [PeerJS](https://peerjs.com) broker introduces players to each other, and there is no game server.
+Online play is peer to peer over WebRTC. One player's browser hosts, up to 8 humans. Find game searches for real players for up to a minute, then bots fill the empty places. Bots are always marked BOT. The free public [PeerJS](https://peerjs.com) broker introduces players to each other, and there is no game server.
 
 - People in your room can see your IP address.
 - Some strict networks cannot connect directly.

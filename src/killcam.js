@@ -9,7 +9,7 @@ import { phone } from './touch.js';
 import { play, gun as gunSnd } from './audio.js';
 import { GUNS } from './models.js';
 const KEEP = 9, RATE = 1 / 30, WAIT = 1, BEFORE = { gun: 2.6, nade: 4.1, streak: 3.4, last: 4 }, AFTER = 1.7, NEAR = 45;
-const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), mix = (a, b, k) => a + (b - a) * k, STREAK = { 'BABY MAMA': 'mama', "GRANDMA'S BUICK": 'buick', 'PIGEON STRIKE': 'pigeon' };
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), mix = (a, b, k) => a + (b - a) * k, STREAK = { 'SUICIDE BOMBER': 'bomber', 'DRIVE-BY': 'driveby', 'PIGEON STRIKE': 'pigeon' };
 
 export class Reel {
   constructor(G) { this.G = G; this.f = []; this.ev = []; this.t = 0; this.best = new Map(); }
@@ -26,7 +26,7 @@ export class Reel {
   boom(e) { this.ev.push({ t: this.G.clock, k: 'boom', x: e.x, y: e.y, z: e.z }); }
   // e: the kill message, a/b: killer and victim
   kill(e, a, b) {
-    const s = { t: this.G.clock, k: 'kill', w: String(e.w).slice(0, 20), a: e.a, b: e.b, head: !!e.h, x: e.x, z: e.z, dh: b.dh, an: a?.name, bn: b.name, at: a?.team }; this.ev.push(s);
+    const s = { t: this.G.clock, k: 'kill', w: String(e.w).slice(0, 20), a: e.a, b: e.b, head: !!e.h, x: e.x, z: e.z, dh: b.dh, an: a && (a.bot ? '[BOT] ' : '') + a.name, bn: (b.bot ? '[BOT] ' : '') + b.name, at: a?.team }; this.ev.push(s);
     if (a && a !== b) this.best.set(this.G.ffa ? a.id : a.team, { ...s, f: null, ev: null }); return s;
   }
 }
@@ -40,7 +40,7 @@ class Show {
     const c0 = first.p.get(s.a), near = [...first.p].filter(([id, q]) => id !== s.a && G.ps.has(id) && (id === s.b || c0 && Math.hypot(q[0] - c0[0], q[2] - c0[2]) < NEAR)).sort((x, y) => (y[0] === s.b) - (x[0] === s.b)).slice(0, phone ? 5 : 9);
     if (this.kind !== 'gun') near.push([s.a]); for (const [id] of near) { const p = G.ps.get(id), c = new Character(p.ch.o); c.root.visible = false; G.scene.add(c.root); this.g.set(id, { c, p, gk: -1 }); }
     // a stand-in for the killer, driven by the recording, so the normal first-person view can draw them
-    if (A) { const P = this.P = { ch: { o: A.ch.o }, pk: { x: new Spring(18), y: new Spring(18) }, id: A.id, name: A.name, team: A.team, guns: [0, 0], slot: 0, ammo: [[1, 1], [1, 1]], am: { ...A.am }, perks: A.perks, picks: A.picks, fin: A.fin, eff: { pills: 0, garn: 0, rev: 0, first: 0 }, shots: 0, cq: -1, hp: 100, alive: true, kick: 0, bloom: 0 }; this.pose(this.t); this.v = new K.View(P, i, K.n, G); this.wasGun = P.guns[0]; }
+    if (A) { const P = this.P = { ch: { o: A.ch.o }, pk: { x: new Spring(18), y: new Spring(18) }, id: A.id, name: A.name, team: A.team, guns: [0, 0], slot: 0, ammo: [[1, 1], [1, 1]], am: { ...A.am }, perks: A.perks, picks: A.picks, fin: A.fin, cl: A.cl, eff: { pills: 0, garn: 0, rev: 0, first: 0 }, shots: 0, cq: -1, hp: 100, alive: true, kick: 0, bloom: 0 }; this.pose(this.t); this.v = new K.View(P, i, K.n, G); this.wasGun = P.guns[0]; }
     this.cam = new THREE.PerspectiveCamera(66, 1, .03, 500); this.cam.layers.enable(1 + i); if (this.kind === 'nade') { const f = this.nade = new THREE.Mesh(new THREE.SphereGeometry(.05, 16, 12), new THREE.MeshStandardMaterial({ color: '#3b4030', roughness: .55, metalness: .4 })); f.visible = false; f.castShadow = true; G.scene.add(f); }
     this.nid = this.find(); this.fly = false; this.set(this.t); 
   }

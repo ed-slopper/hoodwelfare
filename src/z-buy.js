@@ -2,7 +2,7 @@
 import { pick, clamp } from './world.js';
 import { Game } from './game.js';
 import { FEEL } from './feel.js';
-import { GUNS, GI, gunMesh } from './models.js';
+import { GUNS, GI, gunMesh, finOf } from './models.js';
 import { gunMaterial } from './gunskin.js';
 import { play } from './audio.js';
 import { PERKS, CART, BOX, BENCH, MORE, SAY, work, SKIN, HANDS, LEGS, THIRD, ALL, TRAP_ON, TRAP_REST, low } from './z-data.js';
@@ -78,7 +78,7 @@ Object.assign(P, {
   zGuns() {
     for (const p of this.ps.values()) {
       if (p.local >= 0 && p.guns.length > 2 && !(p.zp & THIRD)) { this.zLost(p, p.guns[2]); p.guns.length = p.ammo.length = 2; if (p.slot > 1) { p.slot = 1; p.rl = 0; } }
-      if (!p.zu) continue; const g = this.gunOf(p); if (!work(p, g)) continue; if (p.gm && !p.gm.userData.zup && p.gm.userData.id === GUNS[g].id) dark(p.gm, g, p.fin); const m = p.local >= 0 && p.cam?.children[0]?.children[0]?.children[0]; if (m && !m.userData.zup && m.userData.id === GUNS[g].id) dark(m, g, p.fin);
+      if (!p.zu) continue; const g = this.gunOf(p); if (!work(p, g)) continue; if (p.gm && !p.gm.userData.zup && p.gm.userData.id === GUNS[g].id) dark(p.gm, g, finOf(p, g)); const m = p.local >= 0 && p.cam?.children[0]?.children[0]?.children[0]; if (m && !m.userData.zup && m.userData.id === GUNS[g].id) dark(m, g, p.fin);
     }
   },
 });
@@ -87,7 +87,7 @@ Object.assign(P, {
 const DARK = new Map(), CUT = `if(metal){float s1=sin(p.z*96.+2.4*sin(p.y*150.+p.z*31.)+1.3*sin(p.z*43.)),s2=sin(p.y*170.+2.6*sin(p.z*74.)),fw=max(fwidth(s1),.001),ln=1.-smoothstep(.05,.05+fw*1.5,abs(s1)),l2=1.-smoothstep(.06,.06+max(fwidth(s2),.001)*1.5,abs(s2+.35*s1));float on=smoothstep(.5,.75,a.x)*smoothstep(.36,.5,m1)*(1.-dirt)*(1.-smoothstep(.9,1.8,fw));float cut=max(ln,l2*.8)*on;c=mix(c,vec3(.42,.33,.2),cut*.75);gMetal=mix(gMetal,1.,cut);gRough=mix(gRough,.32,cut);}\n  diffuseColor.rgb=c; }`;
 function mat(shade) { const m = gunMaterial({ c: '#17181c', p: 1 }, shade), f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); s.fragmentShader = s.fragmentShader.replace('diffuseColor.rgb=c; }', () => CUT); }; m.customProgramCacheKey = () => 'gunz1'; m.userData.keep = 1; return m; }
 function dark(mesh, g, fin) {
-  const k = g * 10 + (fin | 0); if (!DARK.has(k)) { const o = gunMesh(g, fin | 0), M = new Map(); o.traverse(q => { if (q.isMesh && !M.has(q.material)) M.set(q.material, mat(q.geometry.shade)); }); DARK.set(k, M); }
+  const k = g * 32 + (fin | 0); if (!DARK.has(k)) { const o = gunMesh(g, fin | 0), M = new Map(); o.traverse(q => { if (q.isMesh && !M.has(q.material)) M.set(q.material, mat(q.geometry.shade)); }); DARK.set(k, M); }
   const M = DARK.get(k); mesh.traverse(q => { if (q.isMesh && M.has(q.material)) q.material = M.get(q.material); }); mesh.userData.zup = 1;
 }
 

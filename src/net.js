@@ -25,10 +25,10 @@ export class Net {
     });
   }
   // Serverless quick play: walk the public slots, join the first open one, or become it.
-  async quick(hello, status, zm = false) { // zombies have their own slots; rooms of older versions can be the wrong kind in either
+  async quick(hello, status, zm = false) { status('Looking for open rooms...'); // zombies have their own slots; rooms of older versions can be the wrong kind in either
     const PRE = zm ? 'ZOM' : PUB, kind = m => (m.cfg?.mode === 'dad') === zm;
-    await this.open(); const free = []; for (let i = 1; i <= SLOTS; i++) { if (this.dead) throw new Error('Cancelled.'); status(`Checking block ${i} of ${SLOTS}...`); try { return { wel: await this.joinRoom(PRE + i, hello, kind) }; } catch (e) { if (/No room/.test(e.message)) { free.push(i); if (free.length >= 3) break; } } }
-    if (this.dead) throw new Error('Cancelled.'); this.peer.destroy(); this.peer = null; for (const i of free) { if (this.dead) throw new Error('Cancelled.'); try { await this.hostRoom(PRE + i); return { hosted: true }; } catch { } } throw new Error('Every public room is full. Host a private one.');
+    await this.open(); const free = []; for (let i = 1; i <= SLOTS; i++) { if (this.dead) throw new Error('Cancelled.'); status(`Looking for open rooms... ${i} of ${SLOTS}`); try { return { wel: await this.joinRoom(PRE + i, hello, kind) }; } catch (e) { if (/No room/.test(e.message)) { free.push(i); if (free.length >= 3) break; } } }
+    if (this.dead) throw new Error('Cancelled.'); this.peer.destroy(); this.peer = null; for (const i of free) { if (this.dead) throw new Error('Cancelled.'); try { await this.hostRoom(PRE + i); return { hosted: true }; } catch (e) { if (this.dead) throw new Error('Cancelled.'); this.peer = null; this.host = false; if (e?.type === 'unavailable-id') { /* somebody opened it a moment ago: go in there */ await new Promise(r => setTimeout(r, 700)); try { return { wel: await this.joinRoom(PRE + i, hello, kind) }; } catch { this.peer?.destroy(); this.peer = null; } } } } throw new Error('Every public room is full. Host a private one.');
   }
   send(m) { const c = this.conns.get('host'); if (c?.open) c.send(m); }
   cast(m) { for (const c of this.conns.values()) if (c.open && c.ready) c.send(m); }
