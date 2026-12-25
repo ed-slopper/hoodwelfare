@@ -98,13 +98,16 @@ let gi = 0; function gang(t, g = 1) { const n = 'gang' + gi++ % 2; if (!BUF[n]) 
 
 /* ---- generated beat: sliding 808s, skippy hats, minor-key bells. New pattern every match. ---- */
 let timer, step, next, pat;
-export function music(play = true, mood = 0) {
+// which music may play at all. Everything is off until the places for it are picked: title = the songs behind the menus, match = the beat in a match, secret = the hidden song in zombies
+const MUSIC = { title: false, match: false, secret: false };
+export function music(play = true, mood = 0, kind = 'match') {
+  if (play && !MUSIC[kind]) play = false;
   clearInterval(timer); on = play; if (!play || !ctx) return; const r = Math.random, root = 41 + Math.floor(r() * 5), sc = [0, 2, 3, 5, 7, 8, 11, 12], mel = Array.from({ length: 32 }, (_, i) => i % 3 === 0 || r() < .16 ? sc[Math.floor(r() * 8)] : null), prog = [[0, -4, 3, -1], [0, 3, -2, -4], [0, -5, -4, -1]][Math.floor(r() * 3)];
   pat = { root, mel, prog, bass: Array.from({ length: 16 }, (_, i) => i === 0 || i === 6 || (i > 2 && r() < .22)), slide: Array.from({ length: 16 }, () => r() < .4 ? [7, 12, -5, 3][Math.floor(r() * 4)] : 0), hat: Array.from({ length: 16 }, (_, i) => i % 3 === 0 || r() < .38), roll: Math.floor(r() * 4) * 4 + 2, mood }; step = 0; next = ctx.currentTime + .1; timer = setInterval(sched, 60);
 }
 // the songs behind the menus: '' for none, 'menu', or 'zm' for the zombies screens. Call it as often as you like, it only acts on a change
 let tune = null, want = '';
-export function title(k) {
+export function title(k) { if (!MUSIC.title) return;
   if (!ctx || ctx.state !== 'running' && k) return; if (document.hidden) k = ''; if (k && on) music(false); /* never the match beat under a title song */ if (k === want) return; want = k;
   if (!tune) { const v = ctx.createGain(); v.gain.value = vol.music * 1.1; v.connect(top); tune = { v, s: {} }; } const T = tune.s;
   if (k && !T[k]) { const e = new Audio(new URL('../assets/music-' + k + '.mp3', import.meta.url).href), f = ctx.createGain(); e.loop = true; e.preload = 'auto'; f.gain.value = 0; ctx.createMediaElementSource(e).connect(f); f.connect(tune.v); T[k] = { e, f }; }
@@ -112,7 +115,7 @@ export function title(k) {
 }
 export const titled = () => want;
 // the hidden song in the zombies maps: the beat from the top and louder, for about two and a half minutes
-export function song(mood = 0) { if (!ctx) return; music(true, mood); mus.gain.setTargetAtTime(vol.music * 1.15, ctx.currentTime, .4); mus.gain.setTargetAtTime(vol.music * .6, ctx.currentTime + 150, 2); }
+export function song(mood = 0) { if (!ctx || !MUSIC.secret) return; music(true, mood, 'secret'); mus.gain.setTargetAtTime(vol.music * 1.15, ctx.currentTime, .4); mus.gain.setTargetAtTime(vol.music * .6, ctx.currentTime + 150, 2); }
 function sched() {
   if (!ok()) return; const s16 = 60 / (pat.mood ? 138 : 142) / 4 * (pat.mood ? 1 : 1); if (next < ctx.currentTime - .5) next = ctx.currentTime + .05; const hz = n => 440 * 2 ** ((n - 69) / 12);
   while (next < ctx.currentTime + .2) {
