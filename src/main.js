@@ -14,7 +14,7 @@ import { Kick, Trail, HAND, hands, atRest, setParts, carry, raise, lower, DOWN, 
 import { takeApart, roundMesh } from './view-parts.js';
 import { LOOK, WET } from './surface.js';
 import { statsFor, cleanLoad, dots } from './kit.js';
-import { newClasses, loadOf, packed, classes, picked, cleanClasses, isPrivate, usePrivate } from './cac.js';
+import { newClasses, loadOf, packed, classes, picked, cleanClasses, isPrivate, usePrivate, moved } from './cac.js';
 import { levelAt, code, migrate } from './ranks.js';
 import { Progress } from './progress.js';
 import { M } from './menu.js';
@@ -43,7 +43,7 @@ import { voice, onKeep, talks, ofPlayer, boardKeys, icon } from './voice.js';
 import { shown } from './menu-lobby-board.js';
 
 const $ = i => document.getElementById(i), store = (k, v) => localStorage.setItem(k, JSON.stringify(v)), load = (k, d) => { try { return Object.assign(d, JSON.parse(localStorage.getItem(k) || '{}')); } catch { return d; } };
-const prof = load('hw_prof', { name: 'Tenant ' + Math.floor(rand(100, 999)), rep: 0, pri: GI.taco, sec: GI.switchy, fin: 0, picks: [0, 2, 4], mode: 'beef', map: 'courts' }); if (!Array.isArray(prof.cls) || prof.cls.length !== 5) { prof.cls = newClasses(prof); prof.ci = 0; } cleanClasses(prof.cls); if (!prof.s2) { /* once: the killstreaks changed places */ const to = [0, 1, 2, 3, 5, 4, 6, 7], mv = p => p.map(i => to[i] ?? 0).sort((a, b) => a - b); prof.cls.forEach(c => c.p = mv(c.p)); prof.picks = mv(prof.picks); prof.s2 = 1; } if (!prof.f1) { prof.cls.forEach(c => c.f = 0); prof.fin = 0; prof.f1 = 1; } /* once: finishes carried over from the old menu painted every gun */ prof.ci = clamp(prof.ci | 0, 0, 4); if (!Array.isArray(prof.pcls) || prof.pcls.length !== 5) { prof.pcls = JSON.parse(JSON.stringify(prof.cls)); prof.pci = prof.ci; } cleanClasses(prof.pcls); prof.pci = clamp(prof.pci | 0, 0, 4); const mine = () => classes(prof)[picked(prof)]; loadVol(load('hw_vol', {}));
+const prof = load('hw_prof', { name: 'Tenant ' + Math.floor(rand(100, 999)), rep: 0, pri: GI.taco, sec: GI.switchy, fin: 0, picks: [0, 2, 4], mode: 'beef', map: 'courts' }); if (!Array.isArray(prof.cls) || prof.cls.length !== 5) { prof.cls = newClasses(prof); prof.ci = 0; } cleanClasses(prof.cls); prof.picks = moved(prof.picks); if (!prof.s2) { /* once: the killstreaks changed places */ const to = [0, 1, 2, 3, 5, 4, 6, 7], mv = p => p.map(i => to[i] ?? 0).sort((a, b) => a - b); prof.cls.forEach(c => c.p = mv(c.p)); prof.picks = mv(prof.picks); prof.s2 = 1; } if (!prof.f1) { prof.cls.forEach(c => c.f = 0); prof.fin = 0; prof.f1 = 1; } /* once: finishes carried over from the old menu painted every gun */ prof.ci = clamp(prof.ci | 0, 0, 4); if (!Array.isArray(prof.pcls) || prof.pcls.length !== 5) { prof.pcls = JSON.parse(JSON.stringify(prof.cls)); prof.pci = prof.ci; } cleanClasses(prof.pcls); prof.pci = clamp(prof.pci | 0, 0, 4); const mine = () => classes(prof)[picked(prof)]; loadVol(load('hw_vol', {}));
 migrate(prof, LOOKS); const level = () => levelAt(prof.xp), rk = () => code(prof);
 
 /* ---------- renderer ---------- */

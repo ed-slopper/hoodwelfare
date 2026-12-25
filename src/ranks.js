@@ -16,7 +16,7 @@ const AT = {
   g: { taco: 1, switchy: 1, repo: 4, babyblue: 7, sweeper: 12, deuce: 19, pastdue: 26, hipoint: 2, mp5: 9, tec9: 14, twin: 16, sks: 22, mac10: 24, deagle: 30, m249: 33 },
   k: { run: 1, hollow: 1, steady: 1, hands: 5, quiet: 10, ghost: 15, reach: 21, deep: 28, hustle: 35, slick: 6, scav: 11, aid: 13, ring: 18, coat: 25, road: 32 },
   l: { frag: 1, gum: 8, m80: 17 },
-  s: { snitch: 1, crate: 1, homies: 1, driveby: 1, bomber: 6, pigeon: 13, support: 23, first: 31, pig: 3, swat: 27, patrol: 17, gunner: 37, scam: 33, ghost: 39 },
+  s: { snitch: 1, crate: 1, homies: 1, driveby: 1, bomber: 6, pigeon: 13, support: 23, pig: 3, swat: 27, patrol: 17, gunner: 37, scam: 33, ghost: 31 },
 };
 export const spread = lv => lv < 3 ? lv : Math.round(lv * 3.6); // emblems and banners, over all seventy ranks
 export const openAt = (kind, id) => AT[kind]?.[id] ?? 1;

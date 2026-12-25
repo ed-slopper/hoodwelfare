@@ -20,7 +20,6 @@ export class FX {
     this.lights = [0, 1].map(() => { const l = new THREE.PointLight(0xffa24a, 0, 13, 2); l.userData.k = 32; scene.add(l); return l; }); this.li = 0;
     // main.js sets dec.count when a map is shown: that is the cue to wipe the old map's marks
     const me = this; this.dec = { set count(n) { me.reset(); }, get count() { return me.marks.o.count; } };
-    this.cash = new THREE.InstancedMesh(new THREE.PlaneGeometry(.17, .08), new THREE.MeshStandardMaterial({ color: 0x86c98a, side: 2, emissive: 0x1d4a22, roughness: .8 }), 260); this.cash.frustumCulled = false; this.cash.visible = false; this.cd = Array.from({ length: 260 }, () => [rand(-24, 24), rand(0, 14), rand(-24, 24), rand(6), rand(1.2, 2.4)]); this.ct = 0; scene.add(this.cash);
   }
   reset() { this.marks.clear(); this.bits.clear(); this.dust.n = 0; this.qn = 0; this.shot.on = 0; for (const t of this.tr) t.on = 0; for (const g of this.guns) { g.hot = 0; g.wait = 0; } this.hits.reset(); }
   /* ---- the calls the game makes ---- */
@@ -43,7 +42,6 @@ export class FX {
     if (r > .15 && g < .05) return this.gore(x, y, z, 0, 1, 0, 1.2); if (g < .7 && r > .8) return this.boom(x, .4, z, .6);
     n *= this.k; for (let i = 0; i < n * .6; i++) this.puff(x, y, z, rand(-3, 3), rand(.3, 3), rand(-3, 3), rand(.5, 1.1), s * .15, rand(s * .5, s), r, g, b, .55, 3); for (let i = 0; i < n; i++) this.drop(x, y, z, rand(-3, 3), rand(1, 4), rand(-3, 3), rand(.4, .9), rand(.01, .035), r, g, b, .9);
   }
-  rain(t) { this.ct = Math.max(this.ct, t); }
   /* ---- building blocks ---- */
   puff(x, y, z, vx, vy, vz, life, s0, s1, r, g, b, a, drag = 3, grav = 0, heat = 0) { const i = this.dust.add(x, y, z, vx, vy, vz, life, s0, s1, r, g, b, a, Math.random() * 4 | 0, heat), d = this.dust.d; d[i + F.DR] = drag; d[i + F.GR] = grav; d[i + F.SP] = rand(-.7, .7); d[i + F.IN] = .06; d[i + F.FP] = 1.5; d[i + F.FLO] = 0; return i; }
   drop(x, y, z, vx, vy, vz, life, s, r, g, b, a = 1) { const i = this.dust.add(x, y, z, vx, vy, vz, life, s, s * .8, r, g, b, a, 16, 0), d = this.dust.d; d[i + F.GR] = 9.8; d[i + F.FP] = 0; d[i + F.ST] = .012; d[i + F.FLO] = 0; }
@@ -149,6 +147,5 @@ export class FX {
     for (let i = 1; i < 5; i++) { const g = this.guns[i]; if (g.wait > 0 && (g.wait -= dt) <= 0 && g.m?.parent) this.eject(g.m, g.cn); if (g.hot <= 0) continue; g.hot -= dt * .62; g.t += dt; if (g.hot > .28 && g.t > .055 / this.k && g.m?.parent) { g.t = 0; g.m.updateWorldMatrix(true, false); g.m.localToWorld(P0.set(rand(-.003, .003), .024, g.m.userData.mz)); const j = this.puff(P0.x, P0.y, P0.z, rand(-.05, .05), rand(.22, .42), rand(-.05, .05), rand(.6, 1.1), .008, rand(.05, .1), .66, .66, .67, Math.min(.2, g.hot * .16), .6); this.dust.d[j + F.IN] = .2; } }
     this.flames(dt); this.bits.update(dt); this.dust.update(dt);
     for (const t of this.tr) if (t.on) { const h = Math.min(t.L, t.t + t.len), s = Math.min(t.L, t.t); this.dust.line(t.x + t.dx * s, t.y + t.dy * s, t.z + t.dz * s, t.dx * (h - s), t.dy * (h - s), t.dz * (h - s), t.w, t.r, t.g, t.b, t.a); t.t += t.v * dt; if (s >= t.L) t.on = 0; } this.dust.send();
-    this.ct -= dt; this.cash.visible = this.ct > 0; if (this.ct > 0 && focus) { for (let i = 0; i < 260; i++) { const c = this.cd[i]; c[1] -= c[4] * dt; if (c[1] < 0) c[1] = 14; c[3] += dt * 3; Q.setFromEuler(E.set(c[3], c[3] * .7, Math.sin(c[3]))); M.compose(V.set(focus.x + c[0] + Math.sin(c[3]) * .3, c[1], focus.z + c[2]), Q, S1.set(1, 1, 1)); this.cash.setMatrixAt(i, M); } this.cash.instanceMatrix.needsUpdate = true; }
   }
 }

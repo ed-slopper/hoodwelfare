@@ -35,16 +35,15 @@ export const Modes = {
       if (f.o >= 0) this.score[f.o] += dt * .4 * (this.rich(f.o) ? 2 : 1);
     }
   },
-  rich(t) { for (const p of this.ps.values()) if (p.team === t && p.eff.first > 0) return true; return false; },
 
   /* ---- Kill Confirmed: the dead leave their chain. Yours to deny, theirs to confirm ---- */
   dropTag(t) { if (!this.kc || t.hm) return; const f = this.world.ray(t.x, t.y + .5, t.z, 0, -1, 0, 40), id = 2000 + this.nid++; this.props.set(id, { id, kind: 'tag', x: t.x, y: Math.max(0, t.y + .5 - (f ? f.t : .5)), z: t.z, yaw: 0, hp: 0, team: t.team, by: t.id, t: 35, cool: this.clock + .4 }); },
-  tagTick() { for (const o of [...this.props.values()]) if (o.kind === 'tag' && this.clock > o.cool) for (const p of this.ps.values()) if (p.alive && hyp(p.x - o.x, p.z - o.z) < 1.25 && Math.abs(p.y - o.y) < 1.7) { this.props.delete(o.id); const own = p.hm && this.ps.get(p.hm) || p, d = p.team === o.team; own.score += d ? 50 : 100; if (!d) this.score[p.team] += this.rich(p.team) ? 2 : 1; this.emit({ t: 'tag', i: own.id, d: d ? 1 : 0, o: o.by, x: r1(o.x), z: r1(o.z) }); break; } },
+  tagTick() { for (const o of [...this.props.values()]) if (o.kind === 'tag' && this.clock > o.cool) for (const p of this.ps.values()) if (p.alive && hyp(p.x - o.x, p.z - o.z) < 1.25 && Math.abs(p.y - o.y) < 1.7) { this.props.delete(o.id); const own = p.hm && this.ps.get(p.hm) || p, d = p.team === o.team; own.score += d ? 50 : 100; if (!d) this.score[p.team] += 1; this.emit({ t: 'tag', i: own.id, d: d ? 1 : 0, o: o.by, x: r1(o.x), z: r1(o.z) }); break; } },
 
   /* ---- Search & Destroy: one life a round, one pack, two places to drop it off ---- */
   sndRound() {
     const m = this.md; if (m.rn === SWITCH) m.atk ^= 1; m.rn++; m.st = 'live'; m.t = 0; m.act = null; m.site = -1; m.plan = Math.random() < .5 ? 0 : 1; this.time = ROUND; this.props.clear(); m.S = placeOf(this.world).sites[m.atk ? 0 : 1]; m.car = 0; { const P = placeOf(this.world).packs[m.atk]; this.lay(P[0], 1, P[1]); }
-    for (const p of [...this.ps.values()]) if (p.hm) this.remove(p.id); this.sendRoster(); for (const p of this.ps.values()) { p.rn = m.rn; p.eff = { pills: 0, garn: 0, rev: 0, first: 0, emp: 0 }; this.spawn(p); p.safe = 2.5; }
+    for (const p of [...this.ps.values()]) if (p.hm) this.remove(p.id); this.sendRoster(); for (const p of this.ps.values()) { p.rn = m.rn; p.eff = { pills: 0, garn: 0, rev: 0, emp: 0 }; this.spawn(p); p.safe = 2.5; }
     m.has = [0, 1].map(t => this.side(t).length); this.emit({ t: 'rnd', n: m.rn, a: m.atk, i: 0 });
   },
   // the pack goes down here, on whatever is under it

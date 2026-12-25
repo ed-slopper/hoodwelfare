@@ -40,9 +40,8 @@ In the multiplayer menu. Paper targets at 10, 100 and 1000 meters show an orange
 | 9 | Drive-By | An SUV with three shooters works the street, 45s | 800 HP, stays on the road |
 | 10 | Child Support | Takes 40 HP (never lethal), slows, marks | Hide and heal |
 | 11 | Pig Patrol | A police chopper circles and shoots by itself, 50s | 900 HP, get inside, or the Ghost perk |
-| 12 | Direct Deposit | 18s of free ammo, healing, double points | Run |
+| 12 | Ghost Gun | A full auto Glock in a 3D printed shell that hits like a sniper, 150 rounds, no reload | Kill the person holding it |
 | 14 | Pig Copter | You are on the gun of a police chopper, 40s | 1100 HP, or find the body the gunner left behind |
-| 13 | Ghost Gun | A full auto Glock in a 3D printed shell that hits like a sniper, 150 rounds, no reload | Kill the person holding it |
 | 15 | Flipper Zero | Jams the other team: their HUD glitches out, no sights or killstreaks, 30s. Their choppers crash | Wait it out |
 | 25 | SWAT | Ten second countdown, then every enemy dies and you win | Kill them before they get to 25 |
 

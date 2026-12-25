@@ -12,7 +12,9 @@ export const newClasses = old => START.map(([n, a, b, am, bm, k, l, p], i) => ({
 export const isPrivate = cfg => !!cfg && cfg.mode !== 'dad' && !cfg.pub;
 let priv = false; export const usePrivate = v => priv = !!v, inPrivate = () => priv;
 export const classes = p => priv ? p.pcls : p.cls, picked = p => priv ? p.pci : p.ci, pick = (p, i) => { p[priv ? 'pci' : 'ci'] = i; };
-export const cleanClasses = L => L.forEach(c => { Object.assign(c, cleanLoad(c)); if (!Array.isArray(c.p) || c.p.length !== 3 || c.p.some(i => !STREAKS[i])) c.p = [0, 2, 5]; });
+// the Ghost Gun moved from 13 to 7, where Direct Deposit was. Somebody who had both gets another one
+export const moved = a => Array.isArray(a) ? a.map(i => i === 13 ? 7 : i).map((i, j, b) => b.indexOf(i) === j ? i : [0, 2, 5].find(k => !b.includes(k))) : a;
+export const cleanClasses = L => L.forEach(c => { Object.assign(c, cleanLoad(c)); c.p = moved(c.p); if (!Array.isArray(c.p) || c.p.length !== 3 || c.p.some(i => !STREAKS[i])) c.p = [0, 2, 5]; });
 export const packed = c => ({ ...loadOf(c), p: c.p });
 export const loadOf = c => { const { n, p, ...l } = c; return l; };
 export const cleanClassName = (v, old) => v.replace(/[^\w .,'!&-]/g, '').trim().slice(0, 16) || old;

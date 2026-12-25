@@ -37,6 +37,7 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Ghost Gun', 'It takes the place of Direct Deposit, which is gone. 12 kills now instead of 13, and it unlocks at level 31.'],
   ['Gore', 'Wounds soak through clothes, blood pools under bodies, and heavy guns and explosions take off heads and limbs. Options has a switch to turn it off.'],
   ['Raccoon', 'He replaces the Snitch: same 3 kills, better dressed, and he tells you where everybody is.'],
   ['Screams', 'Now and then somebody goes out screaming like a little girl.'],
