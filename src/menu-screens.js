@@ -37,6 +37,7 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Pistol sights', 'Aim a pistol and the front and rear sights line up on the target, still tipped over on its side.'],
   ['Shooting range', 'In the multiplayer menu. Paper at 10, 100 and 1000 meters, an orange dot for every hit, a red button for fresh paper, and every gun and part to try without leaving.'],
   ['Flipper Zero', 'This replaces Scam Method. 15 kills and you jam the other team: their HUD glitches out and drops, no sights or killstreaks for 30 seconds.'],
   ['Crawling', 'People on the ground crawl on their elbows and push with their knees now.'],
