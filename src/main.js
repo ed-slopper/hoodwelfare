@@ -149,7 +149,7 @@ function setupPost() {
     #if LK>1
     {float g=dot(c,vec3(.3,.59,.11));c=mix(vec3(g),c,LK==2?.88:.62);c*=LK==2?tint:vec3(.96,1.,1.015);c=mix(c,vec3(.03,.035,.04)+c*.95,LK==2?.25:.5);float n1=fract(sin(dot(gl_FragCoord.xy+fract(sd)*71.,vec2(12.9898,78.233)))*43758.5453)-.5;c+=n1*(LK==2?.022:.04)*(1.-g*.6);}
     #endif
-    vec2 l=(u-q.xy)/q.zw-.5;c*=1.-dot(l,l)*.28;/* the lit dot of a sight keeps its red */c=mix(c,vec3(1.,.07,.05),hot);gl_FragColor=vec4(c,1.);}` }); if (q !== 'low') comp.addPass(new ShadePass(grade.uniforms, q === 'med' ? 7 : 11)); comp.addPass(grade);
+    vec2 l=(u-q.xy)/q.zw-.5;c*=1.-dot(l,l)*.28;/* the lit dot of a sight keeps its red */c=mix(c,vec3(.84,.1,.08),hot);gl_FragColor=vec4(c,1.);}` }); if (q !== 'low') comp.addPass(new ShadePass(grade.uniforms, q === 'med' ? 7 : 11)); comp.addPass(grade);
 }
 { const o = ShaderPass.prototype.render; ShaderPass.prototype.render = function (...a) { if (this.uniforms.tD) { this.uniforms.tD.value = depthTex; this.uniforms.tint.value.copy(tint); } o.apply(this, a); }; }
 setupPost(); { let rt = 0; const go = () => { setupPost(); if (S) { S.layout(); } }; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(go, 150); }); }
