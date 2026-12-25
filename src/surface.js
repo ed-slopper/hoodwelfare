@@ -1,8 +1,7 @@
 // One physically based material with per-vertex surface types. Fine detail (weave, pores, stipple, scratches)
 // is computed per pixel in bind-pose space, so it sticks to moving bodies and needs no textures.
 import * as THREE from 'three';
-import { settings } from './input.js';
-export const LOOK = (v => v >= 0 && v <= 3 ? v : 2)(+(new URLSearchParams(location.search).get('look') ?? settings.look));
+export const LOOK = 3; // overcast and grimy, the only look there is
 const REAL = LOOK > 1;
 // Cel shading for every lit material: light falls in painted steps with a crisp terminator. Off for the realistic looks.
 if (LOOK < 2) { const k = 'lights_physical_pars_fragment', a = 'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );', c = THREE.ShaderChunk[k], i = c.lastIndexOf(a); if (i < 0) console.warn('cel shading hook not found'); else THREE.ShaderChunk[k] = c.slice(0, i) + 'float dRaw = dot( geometryNormal, directLight.direction ); float dotNL = smoothstep( .0, .07, dRaw ) * ( .3 + .28 * smoothstep( .3, .44, dRaw ) + .14 * smoothstep( .7, .86, dRaw ) + .3 * saturate( dRaw ) );' + (LOOK === 1 ? 'dotNL = mix( dotNL, saturate( dRaw ), .65 );' : '') + c.slice(i + a.length); }

@@ -133,3 +133,10 @@ function sched() {
     step++; next += s16;
   }
 }
+
+// somebody walked into the lobby: a loud doorbell that goes around every volume slider but the main one, and plays while the tab is in the background
+export function ring() {
+  if (!ctx || !vol.all) return; if (ctx.state !== 'running') ctx.resume(); const t = ctx.currentTime + .02, o = ctx.createGain(); o.gain.value = .5 * Math.max(.6, vol.all); o.connect(ctx.destination);
+  if (tune) { const g = tune.v.gain, v = vol.music * 1.1; g.cancelScheduledValues(t); g.setValueAtTime(v, t); g.linearRampToValueAtTime(v * .2, t + .05); g.setValueAtTime(v * .2, t + 1.1); g.linearRampToValueAtTime(v, t + 1.8); }
+  for (const [at, f] of [[0, 784], [.2, 1047], [.4, 1568]]) for (const [k, g] of [[1, .6], [2.01, .22], [3.02, .1]]) tone(o, t + at, at === .4 ? .95 : .5, f * k, f * k, 'sine', g); setTimeout(() => o.disconnect(), 2500);
+}

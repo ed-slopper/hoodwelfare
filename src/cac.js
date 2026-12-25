@@ -19,7 +19,7 @@ export const cleanClassName = (v, old) => v.replace(/[^\w .,'!&-]/g, '').trim().
 
 /* ---------- slots ---------- */
 const EFFECT = { run: 'Faster movement, gun up sooner after a run', hands: '30% faster reload and swap', deep: 'More spare ammo, one extra lethal', ghost: 'Hidden from Snitch, Child Support and Pigs', hollow: '8% more damage', hustle: 'Killstreaks cost one less kill', steady: '25% tighter from the hip', quiet: 'Near-silent footsteps', reach: 'Longer knife reach' };
-export const SLOTS = [['a', 'Primary'], ['am', 'Primary attachments'], ['f', 'Primary skin'], ['b', 'Secondary'], ['bm', 'Secondary attachments'], ['g', 'Secondary skin'], ['l', 'Grenade'], ['k1', 'Perk 1'], ['k2', 'Perk 2'], ['k3', 'Perk 3'], ['s', 'Killstreaks'], ['n', 'Rename']];
+export const SLOTS = [['a', 'Primary'], ['am', 'Primary attachments'], ['f', 'Primary skin'], ['b', 'Secondary'], ['bm', 'Secondary attachments'], ['g', 'Secondary skin'], ['l', 'Grenade'], ['k1', 'Perk 1'], ['k2', 'Perk 2'], ['k3', 'Perk 3'], ['n', 'Rename']];
 export const perkIn = (c, t) => PERKS.findIndex((p, i) => p.t === t && c.k & 1 << i), attNames = m => ATT.filter((_, i) => m & 1 << i).map(a => a.n);
 export const nades = c => LETHAL[c.l].c + (perkIn(c, 1) === 2 ? 1 : 0), kills = (c, i) => STREAKS[i].n - (c.k & 1 << 5 ? 1 : 0);
 export function valueOf(c, s) { return s === 'a' || s === 'b' ? GUNS[c[s]].name : s === 'am' || s === 'bm' ? attNames(c[s]).join(', ') || 'None fitted' : s === 'f' || s === 'g' ? FINISH[c[s] | 0].n : s === 'l' ? LETHAL[c.l].n : s[0] === 'k' ? PERKS[perkIn(c, +s[1])]?.n || 'None' : s === 's' ? c.p.map(i => STREAKS[i].name).join(', ') : c.n; }
@@ -58,7 +58,7 @@ export function drawBars(box, now, then) {
 export function classCard(par, onSlot) {
   const box = el('div', 'k-card', par), sec = (s, cls, p = box) => { const e = el('div', cls, p); e.dataset.s = s; if (onSlot) e.onclick = q => { q.stopPropagation(); onSlot(e.dataset.s); }; return e; };
   const name = sec('n', 'k-name'), t = el('span', '', name), gun = s => { const e = sec(s, 'k-gun ' + s), h = el('span', '', el('b', '', e)), cv = el('canvas', '', e), a = sec(s + 'm', 'k-att', e); cv.dataset.ax = s === 'a' ? '.66' : '.86'; return { h, cv, a }; }, A = gun('a'), B = gun('b'), eq = el('div', 'k-eq', box), nade = sec('l', '', eq), kn = el('div', '', eq);
-  kn.innerHTML = mark('knife'); el('span', '', kn, 'The Shank'); const pk = [1, 2, 3].map(n => { const e = sec('k' + n, 'k-perk'), i = el('i', '', e), w = el('span', '', e); return { i, b: el('b', '', w), s: el('small', '', w) }; }), st = sec('s', 'k-st'); let was = {};
+  kn.innerHTML = mark('knife'); el('span', '', kn, 'The Shank'); const pk = [1, 2, 3].map(n => { const e = sec('k' + n, 'k-perk'), i = el('i', '', e), w = el('span', '', e); return { i, b: el('b', '', w), s: el('small', '', w) }; }), st = el('div', 'k-st', box); let was = {};
   const put = (k, v, fn) => { if (was[k] !== v) { was[k] = v; fn(v); } };
   return (c, slot) => {
     t.textContent = c.n; for (const [s, g] of [['a', A], ['b', B]]) put(s, [c[s], c[s === 'a' ? 'f' : 'g'], c[s + 'm']].join('.'), () => { g.h.textContent = GUNS[c[s]].name; g.a.classList.toggle('many', attNames(c[s + 'm']).length > 2); g.a.replaceChildren(...attNames(c[s + 'm']).map(n => el('span', '', null, n))); gunOn(g.cv, c[s], c[s === 'a' ? 'f' : 'g'] | 0, c[s + 'm'], { first: s === 'a' ? 3 : 2 }); });

@@ -30,7 +30,7 @@ export class Hud {
   kill(i, h) { const v = this.v[i]; v.hm = 1.8; v.hmE.classList.add('kl'); v.snd = h ? 'headkill' : 'kill'; }
   hurt(i, a, k = 2) { const v = this.v[i]; v.hurt = Math.min(1, v.hurt + .35); v.rf = Math.min(1, k / 5); if (a !== null) { v.di = 1; v.diE.style.transform = `rotate(${-a}rad)`; } }
   center(i, a, b, ic) { const v = this.v[i]; v.c1.textContent = a; if (ic) { const e = el('i', ''); e.innerHTML = flat(ic); v.c1.prepend(e); } v.c2.textContent = b; v.ct = 2.4; }
-  dead(i, who, w, down) { const v = this.v[i]; if (!who) { v.dd.style.display = 'none'; return; } letter(v.d1, down ? 'You Are Down' : 'Benefits Denied'); v.d2.textContent = down ? who : `${who} got you with ${w}`; if (!down) v.d2.append(howIcon(w)); v.dd.style.display = 'grid'; v.ct = 0; }
+  dead(i, who, w, down) { const v = this.v[i]; if (!who) { v.dd.style.display = 'none'; return; } v.d1.replaceChildren(); if (down) letter(v.d1, 'You Are Down'); v.d2.textContent = down ? who : ''; v.dd.style.display = 'grid'; v.ct = 0; }
   // killcam bars: who, with what, and how to skip
   kc(i, o) { const v = this.v[i]; if (!v) return; v.e.classList.toggle('kcon', !!o); v.ksc = false; if (!o) return; letter(v.kt, o.last ? 'Final Killcam' : 'Killcam'); v.kn.textContent = o.name; v.kn.style.color = o.team >= 0 ? this.G?.locals[i]?.team === o.team ? US : THEM : '#fff'; v.kw.textContent = o.vic ? `${o.w}  on  ${o.vic}` : o.w; v.ks.textContent = v.keys[0] === '' ? 'Tap to skip' : `Press ${v.keys[0] === '3' ? 'E' : v.keys[0] === 'N1' ? 'Num 7' : 'X'} to ${o.last ? 'skip' : 'respawn'}`; }
   kcTick(i, sc) { const v = this.v[i]; if (v) { v.ksc = sc; v.sc.style.display = sc ? 'block' : 'none'; } }

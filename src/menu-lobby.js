@@ -1,6 +1,7 @@
 // The lobby: private rooms, zombies with friends, split screen, and the wait between two matches. The host's copy is the real one, guests get it as 'lob' messages.
 //   to host:  hi (joining, same as mid-match)   me {n,name,l,lv} (changed class, name or number of players)   vote
 //   to guest: wel {lob:1,...} (you are in the lobby)   lob {ph,cfg,t,rows,me,votes,need}   again {cfg,ids,r,rk} (the match starts)
+import { relayed, strict } from './relay.js';
 import { M } from './menu.js';
 import { settle, known, mapIds } from './menu-maps.js';
 import { MODES, STREAKS } from './game.js';
@@ -15,7 +16,7 @@ import { settings } from './input.js';
 import { card, lookOf, lookFor } from './menu-info.js';
 import { usePrivate, isPrivate } from './cac.js';
 import { split, total, rankName, TOP } from './ranks.js';
-const WAIT = 20, SEEK = 60, FOUND = 15, MAX = 8, FFA = ['solo', 'gg'], now = () => performance.now(), clamp = (v, a, b) => Math.max(a, Math.min(b, v | 0)), num = rk => split(rk)[0] || '';
+const WAIT = 20, SEEK = 60, FOUND = 30, GO = 3, MAX = 8, FFA = ['solo', 'gg'], now = () => performance.now(), clamp = (v, a, b) => Math.max(a, Math.min(b, v | 0)), num = rk => split(rk)[0] || '';
 export function mountLobby(A) {
   let L = null, sum = false, box = null, headE = null, cardE = null, sel = -1, hov = -1, timer = 0, sent = '', code = '', drawn = '', beat = 0;
   const { prof, level } = A, open = () => M.open && M.cur?.id === 'lobby', raw = () => { const { mode, map, bots, diff } = M.api.setup; return { mode: MODES[mode] && mode !== 'dad' ? mode : 'beef', map: known(map), bots, diff }; }, ZM = () => ({ mode: 'dad', map: known(M.api.setup.zmap, true) }), redo = () => { if (open()) M.refresh(); };
@@ -24,21 +25,26 @@ export function mountLobby(A) {
   const rec = (m, tm) => { const w = isPrivate(L ? L.cfg : A.S()?.G.cfg) && m.pl || m.l, l = cleanLoad(w), q = Array.isArray(w?.p) ? [...new Set(w.p.map(x => x | 0))].filter(x => STREAKS[x]).slice(0, 3) : []; return { n: clamp(m.n, 1, 4), name: cleanName(m.name), cl: l, p: q.length === 3 ? q : [0, 2, 5], f: l.f | 0, lv: clamp(m.lv, 0, 1070), tm, ...lookOf(m) }; };
   const guests = () => L?.net ? [...L.net.conns.values()].filter(c => c.ready && c.m) : [], heads = () => L.ctrls.length + guests().reduce((a, c) => a + c.m.n, 0), left = () => L?.end ? Math.max(0, Math.ceil((L.end - now()) / 1000)) : null;
   const need = () => L.guest ? L.need : Math.max(1, Math.min(guests().length, Math.floor((guests().length + 1) / 2) + 1)), /* only guests vote */ votes = () => L.guest ? L.votes : guests().filter(c => c.vote).length;
+  // public rooms: everyone says they are ready, and that ends the wait
+  const pub = () => !!L && !!L.cfg.pub && !!L.net && !L.busy, rdy = r => !r[3] && (L.guest ? !!r[7] : r[4] === '' ? !!L.rdy : !!L.net?.conns.get(r[4])?.rdy), set = () => L.rows.length > 0 && L.rows.every(r => r[3] || rdy(r)), folks = () => L.rows.filter(r => !r[3]).length > L.ctrls.length;
+  function check() { if (!pub() || L.going || !L.end) return; if (guests().length && L.rdy && guests().every(c => c.rdy)) { if (!L.was) { L.was = L.end; L.end = Math.min(L.end, now() + GO * 1000); } } else if (L.was) { L.end = Math.max(L.was, now() + 5000); L.was = 0; } }
+  function ready() { L.rdy = !L.rdy; if (L.guest) { for (const r of L.rows) if (r[4] === '') r[7] = L.rdy; L.net.send({ k: 'rdy', on: L.rdy ? 1 : 0 }); redo(); } else { cast(); redo(); } }
   /* ---- host ---- */
   function rows() { // [name, level, score, bot, whose, emblem, banner]: whose '' is this machine
     const here = new Set(['', ...guests().map(c => c.peer)]), list = (L.last || []).filter(r => r[3] || here.has(r[4])), add = (own, n, name, lv, k) => { const N = party(n, name), old = list.filter(r => r[4] === own); N.slice(old.length).forEach(x => list.push([x, lv, null, 0, own])); for (const r of list) if (r[4] === own) { r[5] = k.em; r[6] = k.bn; } };
     add('', L.ctrls.length, prof.name, A.rk(), lookOf(prof)); for (const c of guests()) add(c.peer, c.m.n, c.m.name, c.m.lv, c.m);
     if (!L.last && L.cfg.mode !== 'dad' && !L.find) for (let i = list.length, k = 1; i <= Math.min(15, +L.cfg.bots || 0); i++) list.push([`Bot ${k++}`, 0, null, 1, '-']); return list;
   }
-  const state = c => ({ k: 'lob', ph: L.ph, cfg: L.cfg, t: left(), rows: L.rows.map(r => [...r.slice(0, 4), r[5], r[6]]), me: L.rows.flatMap((r, i) => r[4] === c.peer ? [i] : []), votes: votes(), need: need() });
+  const state = c => ({ k: 'lob', ph: L.ph, cfg: L.cfg, t: left(), rows: L.rows.map(r => [...r.slice(0, 4), r[5], r[6], rdy(r) ? 1 : 0]), me: L.rows.flatMap((r, i) => r[4] === c.peer ? [i] : []), votes: votes(), need: need() });
   // changes of guests go out together, at most four times a second
   let late = 0; const castSoon = () => { late ||= setTimeout(() => { late = 0; if (L && !L.guest && !L.going) cast(); }, 250); };
   function cast() {
-    if (!L) return; if (!L.guest) { L.rows = rows(); for (const c of guests()) if (c.open) c.send(state(c)); } paint();
+    if (!L) return; if (!L.guest) { L.rows = rows(); check(); for (const c of guests()) if (c.open) c.send(state(c)); } paint();
   }
   function hostMsg(m, c) {
-    if (!L) return; if (m.k === 'hi') { if (c.ready) return; const r = rec(m); if (heads() + r.n > MAX || m.lv === undefined) return c.send({ k: 'full' }); /* a page from before the lobby existed cannot wait in one */ c.m = r; c.ready = true; c.vote = false; if (L.seek) L.end = Math.min(L.end, now() + FOUND * 1000); L.rows = rows(); c.send({ ...state(c), k: 'wel', lob: 1 }); M.sfx('step'); return cast(); }
+    if (!L) return; if (m.k === 'hi') { if (c.ready) return; const r = rec(m); if (heads() + r.n > MAX || m.lv === undefined) return c.send({ k: 'full' }); /* a page from before the lobby existed cannot wait in one */ c.m = r; c.ready = true; c.vote = c.rdy = false; if (L.seek) L.end = Math.min(L.end, now() + FOUND * 1000); L.rows = rows(); c.send({ ...state(c), k: 'wel', lob: 1 }); M.api.ring?.(); return cast(); }
     if (!c.ready) return; if (m.k === 'me') { const o = c.m?.n || 0, r = rec(m, c.m?.tm); r.n = Math.max(1, Math.min(r.n, MAX - heads() + o)); if (r.n < o && L.last) { let k = 0; L.last = L.last.filter(q => q[4] !== c.peer || ++k <= r.n); } c.m = r; castSoon(); }
+    if (m.k === 'rdy') { c.rdy = !!m.on; M.sfx('step'); return cast(); }
     if (m.k === 'vote' && L.ph === 'inter' && L.end) { c.vote = true; votes() >= need() ? launch() : cast(); }
   }
   // sides for a new match: whoever left may have made them uneven. A whole screen moves together
@@ -57,7 +63,7 @@ export function mountLobby(A) {
   /* ---- guest ---- */
   function got(m) {
     if (!L) return; const was = L.cfg.mode + L.ph + !!L.end; if (m.cfg && Object.hasOwn(MODES, m.cfg.mode) && (m.cfg.map === 'random' || Object.hasOwn(MAPS, m.cfg.map))) { if (L.cfg.map !== m.cfg.map) L.dirty = true; L.cfg = m.cfg; usePrivate(isPrivate(L.cfg)); } L.ph = m.ph === 'inter' ? 'inter' : 'wait'; L.end = Number.isFinite(m.t) ? now() + m.t * 1000 : 0; L.votes = m.votes | 0; L.need = m.need | 0; const me = Array.isArray(m.me) ? m.me : [];
-    if (Array.isArray(m.rows) && m.rows.length) L.rows = m.rows.slice(0, 24).map((r, i) => [cleanName(r[0]), clamp(r[1], 0, 999), r[2] === null ? null : r[2] | 0, r[3] ? 1 : 0, me.includes(i) ? '' : '-', r[4], r[5]]); if (L.dirty || was !== L.cfg.mode + L.ph + !!L.end) { L.dirty = false; redo(); } else paint();
+    if (Array.isArray(m.rows) && m.rows.length) L.rows = m.rows.slice(0, 24).map((r, i) => [cleanName(r[0]), clamp(r[1], 0, 999), r[2] === null ? null : r[2] | 0, r[3] ? 1 : 0, me.includes(i) ? '' : '-', r[4], r[5], r[6] ? 1 : 0]); { const n = L.rows.filter(r => !r[3]).length; if (L.n0 && n > L.n0) M.api.ring?.(); L.n0 = n; } if (L.dirty || was !== L.cfg.mode + L.ph + !!L.end) { L.dirty = false; redo(); } else paint();
   }
   function down(t) { if (A.S()) return A.leave(t); const dad = L?.cfg.mode === 'dad'; close(); A.fail(); M.show(['title', dad ? 'zm' : 'mp']); M.say(t); }
   function wireGuest(net) { net.onMsg = m => guest(m, net); net.onDown = () => down('The host left, so the room closed.'); }
@@ -71,20 +77,21 @@ export function mountLobby(A) {
   function close() { clearInterval(timer); const n = L?.net, s = L?.stop; L = null; if (!A.S()) usePrivate(false); n?.close(); s?.(); }
   const show = () => { if (!open()) M.go('lobby'); else M.refresh(); };
   // the lobby is there at once, the code follows when the room is up
+  const far = T => { if (!relayed()) strict().then(b => { if (!b) return; T.far = true; if (L === T) paint(true); }); }; // is this machine one that people outside cannot reach?
   async function host(cfg = raw()) {
     const net = new Net(), T = start({ kind: 'private', net, cfg, note: 'Opening a room...' }); wireHost(net); L.rows = rows(); A.people(cfg.mode === 'dad');
-    try { await net.hostRoom(); if (L !== T) return net.close(); T.code = net.code; T.note = ''; } catch (e) { if (L !== T) return; net.close(); T.net = null; T.note = 'No room, the matchmaking server did not answer. You can still play here.'; } redo(); cast();
+    try { await net.hostRoom(); if (L !== T) return net.close(); T.code = net.code; T.note = ''; far(T); } catch (e) { if (L !== T) return; net.close(); T.net = null; T.note = 'No room, the matchmaking server did not answer. You can still play here.'; } redo(); cast();
   }
   function split(cfg = raw()) { start({ kind: 'split', cfg }); const p = pads().findIndex(g => g.buttons[0]?.pressed); if (p >= 0) L.ctrls = [new PadC(p)]; L.rows = rows(); }
   // public rooms: join one, or open one and wait there for real people. Bots only come in when the minute is over, or when you ask for them
   async function find(cfg = raw()) {
     cfg = { ...cfg, pub: 1 };
     const net = new Net(), T = start({ kind: 'private', cfg, busy: true, find: true, note: 'Looking for open rooms...', stop: () => net.close() }); L.rows = rows();
-    try { const zm = cfg.mode === 'dad'; await A.people(zm); const r = await net.quick(A.hello(1), s => { T.note = s; if (L === T) paint(); }, zm); if (L !== T) return net.close(); T.stop = null; if (r.wel) return await joined(net, r.wel); T.net = net; T.code = net.code; T.busy = false; T.note = ''; T.seek = true; T.end = T.until = now() + SEEK * 1000; wireHost(net); L.rows = rows(); redo(); paint(true); } catch (e) { net.close(); if (L !== T) return; console.warn(e); T.busy = false; T.find = false; T.note = e.message || 'Could not connect.'; T.rows = rows(); redo(); }
+    try { const zm = cfg.mode === 'dad'; await A.people(zm); const r = await net.quick(A.hello(1), s => { T.note = s; if (L === T) paint(); }, zm); if (L !== T) return net.close(); T.stop = null; if (r.wel) return await joined(net, r.wel); T.net = net; T.code = net.code; T.busy = false; T.note = ''; T.seek = true; far(T); T.end = T.until = now() + SEEK * 1000; wireHost(net); L.rows = rows(); redo(); paint(true); } catch (e) { net.close(); if (L !== T) return; console.warn(e); T.busy = false; T.find = false; T.note = e.message || 'Could not connect.'; T.rows = rows(); redo(); }
   }
   async function knock(code) {
-    code = code.replace(/\W/g, '').toUpperCase(); if (!code) return M.sfx('no'); const net = new Net(), T = start({ kind: 'private', cfg: raw(), busy: true, find: true, note: 'Knocking...', stop: () => net.close() }); L.rows = rows(); redo();
-    try { await A.people(false); const r = await net.joinRoom(code, A.hello(1)); if (L !== T) return net.close(); T.stop = null; await joined(net, r); } catch (e) { console.info(e); net.close(); if (L !== T) return; T.busy = false; T.find = false; T.note = e.message || 'Could not connect.'; T.rows = rows(); redo(); }
+    code = code.replace(/\W/g, '').toUpperCase(); if (!code) return M.sfx('no'); const net = new Net(), T = start({ kind: 'private', cfg: raw(), busy: true, find: true, note: 'Connecting to the host...', stop: () => net.close() }); L.rows = rows(); redo();
+    try { await A.people(false); const r = await net.joinRoom(code, A.hello(1), null, 20000); if (L !== T) return net.close(); T.stop = null; await joined(net, r); } catch (e) { console.info(e); net.close(); if (L !== T) return; T.busy = false; T.find = false; T.note = e.message || 'Could not connect.'; T.rows = rows(); redo(); }
   }
   // the answer of a room we knocked on: its lobby, or a match that is already running
   async function joined(net, wel) {
@@ -96,7 +103,7 @@ export function mountLobby(A) {
     clearInterval(timer); const dad = G.dad, list = mapIds(), next = G.cfg.rnd ? 'random' : dad ? G.cfg.map : list[(list.indexOf(G.cfg.map) + 1) % list.length], net = G.net;
     const T = L = { kind: net ? 'private' : S.nLocal > 1 ? 'split' : 'solo', ph: 'inter', net, guest: !!net && !G.host, code: net?.code || '', ctrls: S.ctrls, cfg: { ...G.cfg, map: next }, st, end: 0, votes: 0, need: 1 }; sum = false;
     L.last = L.rows = [...G.ps.values()].filter(p => !p.hm).sort((a, b) => (G.gg ? b.lv - a.lv : 0) || (G.cfg.mode === 'solo' ? b.kills - a.kills : 0) || b.score - a.score).map(p => [p.name, p.bot ? 0 : p.rk || 0, Math.round(p.score), p.bot ? 1 : 0, p.local >= 0 ? '' : p.owner || '-', p.em, p.bn]); sent = JSON.stringify(mine());
-    if (net) { if (G.host) { for (const c of net.conns.values()) c.vote = false; wireHost(net); setTimeout(cast, 50); } else wireGuest(net); }
+    if (net) { if (G.host) { for (const c of net.conns.values()) c.vote = c.rdy = false; wireHost(net); setTimeout(cast, 50); } else wireGuest(net); }
     return () => { if (L !== T || T.going) return; A.toMenu(); clearInterval(timer); timer = setInterval(tick, 100); if (!dad && !T.guest) T.end = now() + WAIT * 1000; M.show(['title', dad ? 'zm' : 'mp', 'lobby']); cast(); };
   }
   /* ---- controllers on this machine: A joins, B leaves ---- */
@@ -119,18 +126,18 @@ export function mountLobby(A) {
     const t = left(); if (t !== L.t0) { L.t0 = t; if (t !== null && t < 6 && t > 0 && open()) M.sfx('move'); paint(); if (t === 0 && !L.guest) launch(); }
   }
   /* ---- right side ---- */
-  const head = () => { const t = left(); return L.going || t === 0 ? 'Starting...' : t !== null && L.ph === 'wait' ? L.rows.length > L.ctrls.length ? `Players found. Starts in ${t}` : `Searching for real players: ${t}` : t !== null ? `Next match: ${t}` : L.busy ? 'Searching for real players' : L.guest ? 'Waiting for the host' : L.ph === 'inter' ? 'Match over' : L.kind === 'split' ? 'Split screen' : 'Waiting for players'; };
+  const head = () => { const t = left(); return L.going || t === 0 ? 'Starting...' : t !== null && L.ph === 'wait' ? L.rows.length > L.ctrls.length ? pub() ? set() ? `Everyone is ready. Starting in ${t}` : `Players found. Ready up: ${t}` : `Players found. Starts in ${t}` : `Searching for real players: ${t}` : t !== null ? pub() && folks() ? set() ? `Everyone is ready. Starting in ${t}` : `Next match. Ready up: ${t}` : `Next match: ${t}` : L.busy ? 'Searching for real players' : L.guest ? 'Waiting for the host' : L.ph === 'inter' ? 'Match over' : L.kind === 'split' ? 'Split screen' : 'Waiting for players'; };
   // the callsign card of the row under the mouse or picked with right + up/down, else your own
   function show1() {
     if (!box || !L) return; const L_ = [...box.querySelectorAll('.lb-r[data-r]')]; if (sel >= L.rows.length) sel = -1; L_.forEach(r => r.classList.toggle('sel', +r.dataset.r === sel)); const r = L.rows[sel >= 0 ? sel : hov] || L.rows.find(q => q[4] === '') || L.rows[0]; if (!r || !cardE) return; const k = r[3] ? lookFor([...r[0]].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7)) : { em: r[5], bn: r[6] }, key = JSON.stringify([r[0], r[1], k]); if (cardE.dataset.k === key) return; cardE.dataset.k = key; cardE.replaceChildren(card({ name: r[0], ...k, lv: r[1] }, 300));
   }
   function paint(force) {
-    if (!box || !L || !open()) return; if (headE) headE.textContent = head(); const key = JSON.stringify([L.rows, L.ctrls.map(c => c.label), sum, L.cfg.mode, L.cfg.map, L.code, L.note, L.ph, pads().length, votes(), L.net ? [voiceState(), settings.mic, L.rows.map((_, i) => ofRow(i))] : 0]); if (!force && key === drawn) return; drawn = key; box.replaceChildren(); box.className = 'lb-side'; cardE = el('div', 'lb-card', box); show1();
+    if (!box || !L || !open()) return; { const f = pub() && folks(), o = L.fk; L.fk = f; if (o !== undefined && o !== f) return redo(); /* the first one in, or the last one out: the buttons on the left change too */ } if (headE) headE.textContent = head(); const key = JSON.stringify([L.rows, L.rows.map(rdy), L.ctrls.map(c => c.label), sum, L.cfg.mode, L.cfg.map, L.code, L.note, L.ph, pads().length, votes(), L.net ? [voiceState(), settings.mic, L.rows.map((_, i) => ofRow(i))] : 0]); if (!force && key === drawn) return; drawn = key; box.replaceChildren(); box.className = 'lb-side'; cardE = el('div', 'lb-card', box); show1();
     const top = el('div', 'lb-top', box); headE = el('b', '', top, head()); if (sum && L.st) return summary(); el('span', '', top, L.ph === 'inter' ? 'SCORE' : 'LEVEL');
     const list = el('div', 'lb-list', box); let me = 0; list.classList.toggle('many', L.rows.length > 13); box.style.setProperty("--n", L.rows.length + (L.kind === 'split' && L.ph === 'wait' ? 1 : 0));
-    for (const [i, [name, lv, sc, bot, own]] of L.rows.entries()) { const c = own === '' ? L.ctrls[me++] : null, r = el('div', 'lb-r' + (own === '' ? ' me' : '') + (bot ? ' bot' : ''), list); r.dataset.r = i; r.onpointerenter = () => { hov = i; sel = -1; show1(); }; r.onpointerleave = e => { if (e.pointerType !== 'touch' && hov === i) { hov = -1; show1(); } }; el('b', '', r, name); if (!bot && L.net) speaker(r, ofRow(i), name); if (bot) el('small', '', r, 'BOT'); else if (c && L.ctrls.length > 1) el('small', '', r, c.label.startsWith('Game') ? `Controller ${c.i + 1}` : c.label); mark(r, lv); el('u', '', r, num(lv)); if (L.ph === 'inter') el('em', '', r, sc ?? ''); }
+    for (const [i, [name, lv, sc, bot, own]] of L.rows.entries()) { const c = own === '' ? L.ctrls[me++] : null, r = el('div', 'lb-r' + (own === '' ? ' me' : '') + (bot ? ' bot' : ''), list); r.dataset.r = i; r.onpointerenter = () => { hov = i; sel = -1; show1(); }; r.onpointerleave = e => { if (e.pointerType !== 'touch' && hov === i) { hov = -1; show1(); } }; el('b', '', r, name); if (!bot && pub() && folks()) el('small', rdy(L.rows[i]) ? 'rd' : 'rd no', r, rdy(L.rows[i]) ? 'READY' : 'NOT READY'); if (!bot && L.net) speaker(r, ofRow(i), name); if (bot) el('small', '', r, 'BOT'); else if (c && L.ctrls.length > 1) el('small', '', r, c.label.startsWith('Game') ? `Controller ${c.i + 1}` : c.label); mark(r, lv); el('u', '', r, num(lv)); if (L.ph === 'inter') el('em', '', r, sc ?? ''); }
     const spot = couch() && L.ctrls.length < 4 && joinHint(); if (spot) { const own = L.kind === 'split' && L.ph === 'wait', r = el('div', 'lb-r free', own ? list : box); if (own) list.insertBefore(r, list.children[L.ctrls.length]); else r.classList.add('hint'); el('b', '', r).append(...spot); if (spot.pick) { r.dataset.nav = ''; r.onclick = spot.pick; } }
-    show1(); const f = el('div', 'lb-foot', box), all = L.rows.length; el('div', 'lb-map', f, (L.ph === 'inter' && L.cfg.mode !== 'dad' ? 'Next: ' : '') + M.mapInfo(L.cfg.map).name); if (L.net || L.note) { const c = el('div', 'lb-code', f); if (L.code && !L.note) { el('span', '', c, 'Room code'); el('b', '', c, L.code); } else el('span', '', c, L.note || ''); } if (L.seek && L.cfg.mode !== 'dad') { const c = el('div', 'lb-code', f); el('span', '', c, 'Only real people are in this list. Bots join when the timer ends.'); } if (L.net && !L.busy && !L.note) { const c = el('div', 'lb-code lb-vo', f); el('span', '', c, voiceLine()); } if (!L.busy) el('div', 'lb-n', f, `${all}/${Math.max(all, L.cfg.mode === 'dad' ? L.net ? MAX : 4 : 12)} Players`);
+    show1(); const f = el('div', 'lb-foot', box), all = L.rows.length; el('div', 'lb-map', f, (L.ph === 'inter' && L.cfg.mode !== 'dad' ? 'Next: ' : '') + M.mapInfo(L.cfg.map).name); if (L.note) el('span', '', el('div', 'lb-code', f), L.note); if (L.seek && L.cfg.mode !== 'dad') { const c = el('div', 'lb-code', f); el('span', '', c, 'Only real people are in this list. Bots join when the match starts.'); } if (L.far && !L.guest) el('span', '', el('div', 'lb-code lb-far', f), 'Your internet blocks people outside your home from joining. A VPN does this. Turn it off and open the room again.'); if (L.net && !L.busy && !L.note) { const c = el('div', 'lb-code lb-vo', f); el('span', '', c, voiceLine()); } if (!L.busy) el('div', 'lb-n', f, `${all}/${Math.max(all, L.cfg.mode === 'dad' ? L.net ? MAX : 4 : 12)} Players`);
   }
   const voiceLine = () => settings.mic === false ? 'Your microphone is off. Press your own speaker to turn it on.' : { on: 'Your microphone is on. Press a speaker to mute.', ask: 'Allow the microphone to talk. You can listen without it.', no: 'The browser blocks your microphone. You can still listen.', none: 'No microphone found. You can still listen.' }[voiceState()] || 'Voice chat is starting...';
   // how the next person on this machine gets in
@@ -156,14 +163,14 @@ export function mountLobby(A) {
     },
     items() {
       if (!L) return []; const it = [], go = id => () => M.go(id);
-      if (!L.guest && L.seek && !guests().length) it.push({ t: L.cfg.mode === 'dad' ? 'Start alone now' : 'Play with bots now', desc: L.cfg.mode === 'dad' ? 'Stops waiting. People can still join later.' : 'Stops waiting. Bots fill the empty places and are marked BOT. People can still join later.', on: launch, off: !!L.going });
+      if (!L.guest && L.seek && !guests().length) { if (L.cfg.mode === 'dad') it.push({ t: 'Start alone now', desc: 'Stops waiting. People can still join later.', on: launch, off: !!L.going }); }
+      else if (pub() && L.end && folks()) it.push({ t: L.rdy ? 'Not ready' : 'Ready up', cls: 'lb-go', desc: L.rdy ? 'Press again if you need more time.' : 'The match starts as soon as everyone is ready.', on: ready, off: !!L.going });
       else if (!L.guest) it.push({ t: 'Start match', desc: L.ph === 'inter' ? L.cfg.mode === 'dad' ? 'Go again with everyone who is in.' : 'Skip the wait and go now.' : L.kind === 'private' && L.cfg.mode !== 'dad' ? 'Bots fill in. Friends can still join later.' : 'Start with everyone who is in.', on: launch, off: !!(L.going || L.busy) });
       else if (L.end) it.push({ t: L.voted ? 'Voted to skip' : 'Vote to skip', desc: 'Skips the wait when most of the room agrees.', off: L.voted, on: () => { L.voted = true; L.net.send({ k: 'vote' }); M.refresh(); } });
       const pv = isPrivate(L.cfg); it.push({ t: 'Create a class', desc: pv ? 'Your classes for private matches. Everything is unlocked.' : 'Create your own custom classes.', sep: it.length > 0, on: go('classes') }, { t: 'Callsign & killstreaks', desc: 'Change your name and your killstreaks.', on: go('callsign') }, { t: 'Barracks', desc: 'Your level and your numbers.', on: go('barracks') });
       if (!L.guest && L.cfg.mode !== 'dad') it.push({ t: 'Change map/mode', desc: 'Another map, mode or number of bots.', sep: true, off: !!L.busy, on: () => { L.edit = true; Object.assign(M.api.setup, { mode: L.cfg.mode, map: L.cfg.map }); M.go('setup', { lobby: true }); } });
       if (!L.guest && L.cfg.mode === 'dad' && mapIds(true).length > 1) it.push({ t: 'Change map', desc: 'Pick another zombies map.', sep: true, off: !!L.busy, on: () => { L.edit = true; if (!L.cfg.rnd) M.api.setup.zmap = L.cfg.map; M.go('maps', { kind: 'zm' }); } });
       if (L.net) it.push({ t: 'Copy invite', desc: 'Copies a link that opens this room.', sep: !!L.guest, off: !L.code, tag: L.copied ? 'copied' : '', on: async () => { const T = L, u = `${location.origin}${location.pathname}?join=${T.code}`; try { await navigator.clipboard.writeText(u); T.copied = true; } catch { M.say(u); return; } redo(); setTimeout(() => { T.copied = false; if (L === T) redo(); }, 1800); } });
-      if (L.kind === 'private' && L.ph === 'wait' && !L.guest && !L.busy && !guests().length) it.push({ t: 'Join with a code', desc: 'Type the code a friend gave you.', input: { get: () => code, max: 6, ph: 'ROOM CODE', live: v => code = v, set: v => code = v.replace(/\W/g, '').toUpperCase() }, on: () => knock(code) });
       return it;
     },
     side(e) { box = el('div', 'lb-side', e); paint(true); },

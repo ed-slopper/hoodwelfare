@@ -10,6 +10,7 @@ import { TOP, MAXP, total, levelAt, rankName, code, split, spread, isOpen, openA
 import { FINISH } from './models.js';
 import { ATT } from './kit.js';
 import { classes, picked, inPrivate, isPrivate } from './cac.js';
+import { flat } from './cac-art.js';
 import { rankMark } from './rank-art.js';
 import { EMBLEMS, BANNERS, emblem, banner, streakPic, streakMark } from './menu-info-art.js';
 export { EMBLEMS, BANNERS, emblem, banner, streakPic, streakMark };
@@ -50,9 +51,9 @@ function key(k) {
 
 /* ---------- callsign & killstreaks ---------- */
 const WHAT = { snitch: 'Shows enemies on your map for 20 seconds. Crouch to hide.', crate: 'A drone brings a random killstreak, health, armor and ammo. Hold to open. Can be stolen.', homies: 'Three AI friends fight beside you for 60 seconds.', bomber: 'Runs at the closest enemy and blows up. Can be shot.', pigeon: 'Hits the spot you aim at two seconds later. Hurts and blinds.', driveby: 'An SUV with three shooters for 45 seconds. Can be shot.', support: 'Takes 40 health from every enemy. Slows and marks them.', first: '18 seconds of endless ammo, healing and double points.', pig: 'A cop guards the spot for 60 seconds and shoots enemies. Can be shot.', swat: 'Ten second countdown. Every enemy dies and you win.', patrol: 'A police chopper shoots enemies by itself for 50 seconds. Can be shot down.', gunner: 'You shoot from a police chopper for 40 seconds. Your body can still be killed.' }, ORDER = STREAKS.map((_, i) => i).sort(byKills);
-let who = -1; const cls = () => classes(M.prof) || [], from = () => cls()[who < 0 ? picked(M.prof) : who], HUSTLE = 1 << 5, need = s => s.n - (from()?.k & HUSTLE ? 1 : 0), same = () => cls().every(c => c.p.join() === cls()[0].p.join());
+const cls = () => classes(M.prof) || [], from = () => cls()[picked(M.prof)], HUSTLE = 1 << 5, need = s => s.n - (from()?.k & HUSTLE ? 1 : 0), same = () => cls().every(c => c.p.join() === cls()[0].p.join());
 function setStreak(slot, i, b) {
-  const p = [...from().p]; if (!inPrivate() && !isOpen(M.prof, 's', STREAKS[i].id) || p.includes(i) && p[slot] !== i) return M.sfx('no'); p[slot] = i; p.sort(byKills); for (const c of who < 0 ? cls() : [from()]) c.p = [...p]; if (who < 0) M.prof.picks = [...p]; M.sfx('ok'); M.save(); M.api.setClass?.();
+  const p = [...from().p]; if (!inPrivate() && !isOpen(M.prof, 's', STREAKS[i].id) || p.includes(i) && p[slot] !== i) return M.sfx('no'); p[slot] = i; p.sort(byKills); for (const c of cls()) c.p = [...p]; M.prof.picks = [...p]; M.sfx('ok'); M.save(); M.api.setClass?.();
   M.cur.f = 3 + p.indexOf(i); M.refresh();
 }
 const lockTag = (b, o) => { if (!isOpen(M.prof, o.kind, o.id, o.lv)) { b.classList.add('lock'); el('small', '', b, 'Level ' + o.lv); } };
@@ -62,19 +63,19 @@ function looks(p, row, L, k, cols, pic) { const has = o => isOpen(M.prof, k, o.i
   const open = L.filter(has).length; strip(p, k === 'em' ? 'Emblems' : 'Banners', `${open} of ${L.length} unlocked`); const g = tiles(p, row, cols, L, (b, o) => { b.append(pic(o.id)); b.setAttribute('aria-label', o.n); if (o.id === cur) b.classList.add('sel'); lockTag(b, o); }, (o, i, b) => { if (!has(o)) return M.sfx('no'); M.prof[k] = o.id; M.save(); M.sfx('ok'); for (const q of grid.L) q.classList.toggle('sel', q === b); say(o); }, o => { show(o.id); say(o); }); g.classList.add('g-' + k);
   const t = el('p', 'mi-say', p), say = o => { t.replaceChildren(); el('b', '', t, o.n); el('span', '', t, !has(o) ? `Unlocks at level ${o.lv}` : lookOf(M.prof)[k] === o.id ? 'In use' : 'Unlocked'); }; say(L.find(o => o.id === cur));
 }
+const ic = id => { const e = el('em', 'ks-i'); e.innerHTML = flat(id); return e; };
 function streaks(p, slot) {
-  const c = from(); strip(p, 'Killstreaks', who < 0 ? 'All classes' : c.n); const top = el('div', 'mi-three', p); c.p.forEach((i, j) => { const s = STREAKS[i], b = el('div', j === slot ? 'at' : '', top); b.append(streakPic(s.id, px(58))); el('b', '', b, s.name); el('small', '', b, `${need(s)} kills`); }); if (slot < 0) { grid = null; el('p', 'mi-note', p, who < 0 && !same() ? 'Your classes carry different killstreaks. Pick one here and every class gets these three.' : 'Kills in a row without dying. Killstreak kills do not count towards the next one.'); return; }
-  tiles(p, 3 + slot, 1, ORDER.map(i => STREAKS[i]), (b, s, i) => { i = ORDER[i]; b.append(streakPic(s.id, px(42))); const t = el('span', '', b); el('b', '', t, s.name); el('small', '', t, WHAT[s.id] || s.d); el('i', '', b, need(s)); if (!isOpen(M.prof, 's', s.id)) { b.classList.add('taken'); t.lastChild.textContent = 'Unlocks at level ' + openAt('s', s.id); } if (c.p[slot] === i) b.classList.add('sel'); else if (c.p.includes(i)) b.classList.add('taken'); }, (s, i, b) => setStreak(slot, ORDER[i], b)).classList.add('g-st');
+  const c = from(); p.classList.add('ks'); strip(p, 'Killstreaks', 'Pick three'); const top = el('div', 'mi-three', p); c.p.forEach((i, j) => { const s = STREAKS[i], b = el('div', j === slot ? 'at' : '', top); el('u', '', b, need(s)); b.append(ic(s.id)); el('b', '', b, s.name); });
+  tiles(p, 3 + slot, 1, ORDER.map(i => STREAKS[i]), (b, s, i) => { i = ORDER[i]; b.append(ic(s.id)); const t = el('span', '', b); el('b', '', t, s.name); el('small', '', t, WHAT[s.id] || s.d); el('i', '', b, need(s)); if (!isOpen(M.prof, 's', s.id)) { b.classList.add('taken'); t.lastChild.textContent = 'Unlocks at level ' + openAt('s', s.id); } if (c.p[slot] === i) b.classList.add('sel'); else if (c.p.includes(i)) b.classList.add('taken'); }, (s, i, b) => setStreak(slot, ORDER[i], b)).classList.add('g-st');
 }
 M.screens.callsign = {
-  title: 'Callsign', cls: 'mi', key, open() { who = same() ? -1 : M.prof.ci; grid = null; },
+  title: 'Callsign', cls: 'mi', key, open() { if (!same()) { const p = from().p; for (const c of cls()) c.p = [...p]; M.save(); } grid = null; },
   items: () => [
     { t: 'Name', desc: 'The name other players see.', input: { get: () => M.prof.name, set: v => { const n = M.api.rename ? M.api.rename(v) : M.prof.name = v; document.querySelector('.mi-big .mi-cn b')?.replaceChildren(n); return n; }, max: 16 } },
     { t: 'Banner', desc: 'The strip behind your name.', on: enter }, { t: 'Emblem', desc: 'The picture next to your name.', on: enter },
     ...[1, 2, 3].map((n, i) => ({ t: 'Killstreak ' + n, sep: !i, desc: STREAKS[from().p[i]].name, on: enter })),
-    { t: 'Class', sep: true, desc: 'Give every class the same killstreaks, or set them for one class.', val: () => who < 0 ? 'All classes' : cls()[who].n, step(d) { const n = cls().length + 1; who = (who + 1 + d + n) % n - 1; } },
   ],
-  side(R, i) { const p = el('div', 'mi-p', R); grid = null; if (i === 0) { p.classList.add('low'); strip(p, 'Callsign'); el('div', 'mi-big', p).append(card(mine(), 500)); } else if (i === 1) looks(p, 1, BANNERS, 'bn', 4, id => banner(id, px(116), px(38))); else if (i === 2) looks(p, 2, EMBLEMS, 'em', 8, id => emblem(id, px(58))); else { if (i > 5) p.classList.add('high'); streaks(p, i > 5 ? -1 : i - 3); } },
+  side(R, i) { const p = el('div', 'mi-p', R); grid = null; if (i === 0) { p.classList.add('low'); strip(p, 'Callsign'); el('div', 'mi-big', p).append(card(mine(), 500)); } else if (i === 1) looks(p, 1, BANNERS, 'bn', 4, id => banner(id, px(116), px(38))); else if (i === 2) looks(p, 2, EMBLEMS, 'em', 8, id => emblem(id, px(58))); else streaks(p, i - 3); },
 };
 
 /* ---------- barracks ---------- */

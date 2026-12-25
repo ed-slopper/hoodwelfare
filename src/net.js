@@ -1,27 +1,34 @@
 // WebRTC data channels via PeerJS. The free PeerJS broker only introduces players; game traffic is peer to peer.
-const PFX = 'hoodwelfare-v1-', SLOTS = 8, PUB = 'PUB';
+import { ice } from './relay.js';
+const PFX = 'hoodwelfare-v1-', SLOTS = 8, PUB = 'PUB', now = () => performance.now();
+const lost = c => { const s = c.peerConnection?.iceConnectionState; return c.beats && now() - c.seen > (s === 'disconnected' || s === 'failed' || s === 'closed' ? 9000 : 25000); }; // beats: the other side is new enough to say it is still there. Loading a map can keep a phone quiet for a while
+const FAR = 'Could not reach the host. A VPN on either side is the usual reason: turn it off and try again.';
 export const cleanName = n => String(n ?? '').replace(/[^\w $.'!-]/g, '').trim().slice(0, 16) || 'Nobody';
 export class Net {
   constructor() { this.conns = new Map(); this.dead = false; this.host = false; this.code = ''; this.onMsg = this.onLeave = this.onDown = () => { }; }
-  open(id) {
+  // everybody says every two seconds that they are still there. Whoever goes quiet is taken out, so nobody stays behind as a ghost
+  beat() { let last = now(); clearInterval(this.timer); this.timer = setInterval(() => { const t = now(), slept = t - last > 5000; last = t; for (const c of [...this.conns.values()]) { if (slept) c.seen = t; else if (lost(c)) { c.gone?.(); continue; } if (c.open) c.send({ k: 'hb' }); } }, 2000); this.out ??= () => this.close(true); addEventListener('pagehide', this.out); }
+  hear(m, c) { c.seen = now(); if (m.k === 'hb') { c.beats = true; return true; } if (m.k === 'quit') { c.gone?.(); return true; } return false; }
+  async open(id) {
+    const config = { ...await ice(), sdpSemantics: 'unified-plan' };
     return new Promise((res, rej) => {
       if (this.dead) return rej(new Error('Cancelled.')); // closed while it was still searching
-      if (!window.Peer) return rej(new Error('Networking script did not load.')); const p = id ? new Peer(id) : new Peer(); let done = false; const t = setTimeout(() => { if (!done) { done = true; p.destroy(); rej(new Error('Matchmaking server is not answering.')); } }, 12000);
+      if (!window.Peer) return rej(new Error('Networking script did not load.')); const p = id ? new Peer(id, { config }) : new Peer({ config }); let done = false; const t = setTimeout(() => { if (!done) { done = true; p.destroy(); rej(new Error('Matchmaking server is not answering.')); } }, 12000);
       p.on('open', () => { if (done) return; done = true; clearTimeout(t); if (this.dead) { p.destroy(); return rej(new Error('Cancelled.')); } this.peer = p; res(p); }); p.on('error', e => { if (!done) { done = true; clearTimeout(t); p.destroy(); rej(e); } else this.peerError?.(e); }); p.on('disconnected', () => { if (!p.destroyed && this.peer === p) setTimeout(() => { try { p.reconnect(); } catch { } }, 2000); });
     });
   }
   async hostRoom(code) {
-    this.code = code || Array.from({ length: 5 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join(''); await this.open(PFX + this.code); this.host = true;
-    this.peer.on('connection', c => { c.on('open', () => { const o = this.conns.get(c.peer); if (o && o !== c && o.open) return c.close(); /* one line per guest */ this.conns.set(c.peer, c); }); c.on('data', m => { if (m && typeof m === 'object' && m.k !== 'vc' && this.conns.get(c.peer) === c) this.onMsg(m, c); }); const bye = () => { if (this.conns.get(c.peer) === c) { this.conns.delete(c.peer); this.onLeave(c.peer); } }; c.on('close', bye); c.on('error', bye); c.on('iceStateChanged', s => { if (s === 'failed' || s === 'closed') bye(); }); });
+    this.code = code || Array.from({ length: 5 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join(''); await this.open(PFX + this.code); this.host = true; this.beat();
+    this.peer.on('connection', c => { c.on('open', () => { const o = this.conns.get(c.peer); if (o && o !== c && o.open) return c.close(); /* one line per guest */ this.conns.set(c.peer, c); }); c.on('data', m => { if (m && typeof m === 'object' && !this.hear(m, c) && m.k !== 'vc' && this.conns.get(c.peer) === c) this.onMsg(m, c); }); const bye = () => { if (this.conns.get(c.peer) === c) { this.conns.delete(c.peer); this.onLeave(c.peer); } }; c.gone = () => { bye(); setTimeout(() => c.close(), 50); }; c.on('close', bye); c.on('error', bye); c.on('iceStateChanged', s => { if (s === 'failed' || s === 'closed') bye(); }); });
     return this.code;
   }
-  async joinRoom(code, hello, ok4) { // ok4(welcome) false: not the kind of room we want, leave again
+  async joinRoom(code, hello, ok4, wait = 10000) { // ok4(welcome) false: not the kind of room we want, leave again
     if (!this.peer) await this.open(); code = code.toUpperCase().trim();
     return new Promise((res, rej) => {
-      const c = this.peer.connect(PFX + code, { reliable: true, serialization: 'json' }); let ok = false; const fail = m => { if (ok === null) return; const was = ok; ok = null; clearTimeout(t); c.close(); was ? this.onDown() : rej(new Error(m)); }; const t = setTimeout(() => fail('Room did not respond.'), 9000);
+      const c = this.peer.connect(PFX + code, { reliable: true, serialization: 'json' }); let ok = false; const fail = m => { if (ok === null) return; const was = ok; ok = null; clearTimeout(t); c.close(); was ? this.onDown() : rej(new Error(m)); }; const t = setTimeout(() => fail(/connected|completed/.test(c.peerConnection?.iceConnectionState) ? 'The room is there but did not answer. Try again.' : FAR), wait); c.gone = () => fail('Host closed the room.');
       this.peerError = e => { if (!ok) fail(e.type === 'peer-unavailable' ? 'No room with that code.' : 'Connection failed.'); };
-      c.on('open', () => c.send(hello)); c.on('data', m => { if (!m || typeof m !== 'object') return; if (!ok && m.k === 'full') return fail('Room is full.'); if (!ok && m.k === 'wel') { if (ok4 && !ok4(m)) return fail('That room plays something else.'); ok = true; clearTimeout(t); this.conns.set('host', c); this.code = code; return res(m); } if (ok && m.k === 'vc') { /* who is in the room, for voice chat: the same in the lobby and in a match */ this.vc = m; this.onVoice?.(m); } else if (ok) this.onMsg(m, c); });
-      c.on('close', () => fail('Host closed the room.')); c.on('iceStateChanged', s => { if (s === 'failed') fail('Your networks could not connect directly.'); });
+      c.on('open', () => c.send(hello)); c.on('data', m => { if (!m || typeof m !== 'object' || this.hear(m, c)) return; if (!ok && m.k === 'full') return fail('Room is full.'); if (!ok && m.k === 'wel') { if (ok4 && !ok4(m)) return fail('That room plays something else.'); ok = true; clearTimeout(t); this.conns.set('host', c); this.code = code; this.beat(); return res(m); } if (ok && m.k === 'vc') { /* who is in the room, for voice chat: the same in the lobby and in a match */ this.vc = m; this.onVoice?.(m); } else if (ok) this.onMsg(m, c); });
+      c.on('close', () => fail('Host closed the room.')); c.on('iceStateChanged', s => { if (s === 'failed') fail(FAR); });
     });
   }
   // Serverless quick play: walk the public slots, join the first open one, or become it.
@@ -32,5 +39,7 @@ export class Net {
   }
   send(m) { const c = this.conns.get('host'); if (c?.open) c.send(m); }
   cast(m) { for (const c of this.conns.values()) if (c.open && c.ready) c.send(m); }
-  close() { this.dead = true; this.onLeave = this.onDown = this.onMsg = () => { }; this.peer?.destroy(); this.peer = null; this.conns.clear(); }
+  close(now) { // says goodbye first, so the others see it at once
+    this.dead = true; clearInterval(this.timer); if (this.out) removeEventListener('pagehide', this.out); if (!now) this.onDown = () => { }; this.onLeave = this.onMsg = () => { }; const p = this.peer, down = this.onDown; let said = 0; for (const c of this.conns.values()) if (c.open) try { c.send({ k: 'quit' }); said++; } catch { }
+    this.onDown = () => { }; this.peer = null; this.conns.clear(); if (p) said && !now ? setTimeout(() => p.destroy(), 150) : p.destroy(); if (now) down(); }
 }

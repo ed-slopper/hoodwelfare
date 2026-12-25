@@ -42,3 +42,12 @@
 .mi-guns b small{display:block;font-size:calc(14 * var(--u));color:var(--m-grey);margin-top:calc(3 * var(--u))}
 .phone .mi-gift{min-height:0}.phone .mi-guns b small{font-size:10px}.phone #menu .g-rk button,#menu.phone .g-rk button{height:30px}
 .mi-guns b{min-width:0}.mi-guns b small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* killstreaks: gold on black, the number of kills in front */
+.mi-p.ks{background:linear-gradient(180deg,rgba(40,33,14,.72),rgba(12,11,8,.86));box-shadow:inset 0 0 0 max(1px,calc(1.5 * var(--u))) rgba(229,180,76,.5)}
+.ks .mi-h{background:var(--ks);color:#17130a}.ks .mi-h small{color:#3b2f10}.mi-p{--ks:#f0bd3a}
+.ks-i{flex:none;display:grid;place-items:center;font-style:normal;width:calc(40 * var(--u));height:calc(40 * var(--u))}.ks-i svg{width:100%;height:100%}.ks-i g:first-child{opacity:.25}.ks-i g+g{color:var(--ks)}
+.ks .mi-three div{position:relative;background:rgba(10,9,6,.7);color:#f4e9c8;box-shadow:inset 0 0 0 max(1px,calc(1 * var(--u))) rgba(240,189,58,.35);overflow:hidden}.ks .mi-three .ks-i{width:calc(62 * var(--u));height:calc(62 * var(--u))}
+.ks .mi-three u{position:absolute;left:0;top:0;min-width:calc(26 * var(--u));padding:calc(3 * var(--u)) calc(5 * var(--u))!important;text-align:center;text-decoration:none;background:rgba(240,189,58,.35);color:#fff3cf;font-size:calc(20 * var(--u));line-height:1}
+.ks .mi-three .at{background:rgba(240,189,58,.26);box-shadow:inset 0 0 0 max(2px,calc(2.5 * var(--u))) var(--ks)}.ks .mi-three .at u{background:var(--ks);color:#17130a}
+#menu .ks .g-st button{background:rgba(10,9,6,.62);color:#ecdcae}.ks .g-st small{color:#a89a72}.ks .g-st i{min-width:calc(30 * var(--u));text-align:center;color:var(--ks)}
+#menu .ks .g-st button.sel{background:rgba(240,189,58,.28);box-shadow:inset calc(5 * var(--u)) 0 var(--ks)}#menu .ks .g-st button.on{background:var(--ks);box-shadow:none;color:#17130a}.ks .g-st .on small,.ks .g-st .on i{color:#2c230c!important}.ks .g-st .on .ks-i g+g{color:#17130a}.ks .g-st .on .ks-i g:first-child{opacity:0}

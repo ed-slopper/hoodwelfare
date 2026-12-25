@@ -64,7 +64,7 @@ There is no build step. Uses [three.js](https://threejs.org) and PeerJS, both MI
 
 ## Look
 
-Realistic street look by default: low sun, contact shading, weathered walls and haze on the versus maps, night on the zombies maps. The older cartoon look and two steps in between are in OPTIONS under Style. Guns, cars and buildings are generated in code.
+One look: overcast, grimy streets with contact shading, weathered walls and haze on the versus maps, night on the zombies maps. OPTIONS has low, medium and high graphics. Guns, cars and buildings are generated in code.
 
 Walk over a gun dropped by a fallen player and press E (X on a pad) to swap it for yours, or to grab ammo if you already carry one.
 

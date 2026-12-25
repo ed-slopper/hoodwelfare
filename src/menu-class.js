@@ -12,7 +12,6 @@ M.screens.classes = {
   open() { M.cur.f = cur(); },
   items: () => C().map((c, i) => ({ t: c.n, cls: i === cur() ? 'k-use' : '', desc: (inPrivate() ? 'Only for private matches. Everything is unlocked. ' : '') + (i === cur() ? 'The class you spawn with.' : `${valueOf(c, 'a')}, ${valueOf(c, 'b')}`), on() { use(i); M.go('class-edit', { i }); } })),
   side(R, i) { const c = C()[i]; if (c) classCard(R)(c); },
-  foot: () => [['Y', 'Use this class', () => { use(M.cur.f); M.refresh(); }]],
 };
 
 let ed = null; // the open editor

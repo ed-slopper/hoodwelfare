@@ -11,8 +11,6 @@ export function logo(box) {
   const w = el('div', 'm-logo', box), text = () => { w.append(el('b', '', null, 'Modern Welfare 2')); }; if (!ART[art]) { text(); return w; }
   const i = el('img', '', w); i.alt = 'Modern Welfare 2'; i.draggable = false; i.onerror = () => { art++; if (ART[art]) i.src = src(); else { i.remove(); text(); } }; const src = () => new URL('../assets/' + ART[art] + Q, import.meta.url).href; i.src = src(); return w;
 }
-let code = ''; export const setCode = c => code = c;
-const join = o => ({ t: 'Join with a code', desc: 'Type the room code a friend gave you.', input: { get: () => code, max: 6, ph: 'ROOM CODE', live: v => code = v, set: v => code = v.replace(/\W/g, '').toUpperCase() }, on: () => { const c = code.replace(/\W/g, ''); if (c) A().join(c, M.say); }, ...o });
 const nav = (id, t, desc, sep) => ({ t, desc, sep, off: !has(id), on: () => M.go(id) });
 const lobby = (kind, or) => () => has('lobby') ? M.go('lobby', { kind }) : or();
 const tail = () => [{ t: 'Options', sep: true, desc: 'Name, aim, sound and graphics.', on: () => M.go('settings') }, { t: 'Controls', desc: 'What every button does.', on: () => M.go('controls') }, { t: 'Back', sep: true, desc: 'Back to the title screen.', on: () => M.back() }];
@@ -57,7 +55,7 @@ S.zm = {
   title: 'Zombies', bg: 'zm', cls: 'zmb', foot: null, items: () => [
     { t: 'Solo game', desc: MODES.dad?.desc, on: () => A().start({ mode: 'dad', n: 1 }) },
     { t: 'Find game', desc: 'Searches for real players for up to a minute, then starts with whoever is there.', on: lobby('findzm', () => A().quick(M.say, { mode: 'dad', map: 'random' })) },
-    { t: 'Private match', desc: 'Opens a room for your friends and gives you the code.', on: lobby('zm', () => A().host(M.say, { mode: 'dad' })) }, !has('lobby') && join(),
+    { t: 'Private match', desc: 'Opens a room. Copy the invite link and send it to your friends.', on: lobby('zm', () => A().host(M.say, { mode: 'dad' })) },
     !A().phone && { t: 'Split screen', desc: 'Two to four people on this screen.', on: () => M.go('setup', { kind: 'zmsplit' }) }, zmap(true), ...tail()],
   card: () => ({ map: known(A().setup.zmap, true), mode: 'dad' }),
 };
@@ -67,7 +65,7 @@ S.setup = {
   open(a) { const P = A().setup, two = /split/.test(a?.kind); if (two ? P.n < 2 : a?.kind) P.n = two ? 2 : 1; },
   items: a => { const P = A().setup, k = a?.kind, zm = k === 'zmsplit', two = zm || k === 'split'; return [
     k && { t: 'Start game', desc: two ? 'Everybody plays on this screen.' : 'Plays on this computer against bots.', on: () => A().start(zm ? { mode: 'dad' } : {}) },
-    k === 'private' && { t: 'Open a room online', desc: 'Starts the match and gives you a code for your friends.', on: () => A().host(M.say) }, k === 'private' && join(),
+    k === 'private' && { t: 'Open a room online', desc: 'Starts the match. Copy the invite link in the pause menu.', on: () => A().host(M.say) },
     two && step('Players', 'Player one has the keyboard and mouse, the others take controllers.', () => P.n, v => { P.n = v; setTimeout(M.refresh); }, [2, 3, 4], undefined, { sep: true }),
     ...zm ? [zmap()] : [step('Mode', () => MODES[P.mode].desc, () => P.mode, v => { P.mode = v; setTimeout(M.refresh); }, versus(), v => MODES[v].name, { sep: !!k && !two }), { t: 'Map', desc: () => mapInfo(known(P.map)).desc, val: () => mapInfo(known(P.map)).name, on: () => M.go('maps') },
       step('Bots', 'Real players take their places.', () => P.bots, v => P.bots = v, BOTS), step('Bot difficulty', 'How good the bots are.', () => P.diff, v => P.diff = v, [0, 1, 2], v => SKILL[v])]]; },
@@ -76,7 +74,7 @@ S.setup = {
 };
 for (const n of ['gamepadconnected', 'gamepaddisconnected']) addEventListener(n, () => M.cur?.id === 'setup' && M.refresh());
 
-let restyle = false, heard = 0;
+let heard = 0;
 // one slider for every kind of sound. Moving one lets you hear it
 S.sound = {
   title: 'Sound', cls: 'set', items: () => { const v = A().vol, L = [['all', 'Everything', 'All sounds together.'], ['guns', 'Guns', 'Shots, reloads and explosions.'], ['hits', 'Hit marker', 'The tick when you hit somebody.'], ['steps', 'Footsteps', 'Steps, slides and landings.'], ['voices', 'Character voices', 'What the people in the match say.'], ['voip', 'Voice chat', 'What real players say into their microphones.'], ['call', 'Announcer', 'The voice that calls the match.'], ['music', 'Music', 'The title songs, and the beat in matches.'], ['amb', 'Background', 'Traffic, wind and other sounds of the map.'], ['sfx', 'Other effects', 'Knife, killstreaks, zombies and getting hurt.'], ['menu', 'Menu clicks', 'Moving around in the menus.']];
@@ -90,7 +88,7 @@ S.settings = {
       sl('Volume', 'Everything at once.', v, 'all', 0, 1, { sep: true }), { t: 'Sound', desc: 'Guns, voices, music and more, each on its own.', on: () => M.go('sound') },
       { t: 'Microphone', desc: 'Voice chat in online rooms. Always on, no button to hold. Your team hears you in a match, everybody hears you in the lobby.', val: () => onoff(s.mic !== false), step: () => { s.mic = s.mic === false; A().saved(); } },
       { t: 'Graphics', sep: true, desc: 'Low is for phones and old laptops.', val: () => ({ low: 'Low', med: 'Medium', high: 'High' })[s.quality] || 'Medium', step: d => { s.quality = turn(['low', 'med', 'high'], s.quality, d); A().saved('q'); } },
-      { t: 'Style', desc: () => restyle ? 'Reload the page to see the new style.' : 'How real the picture looks.', val: () => ['Cartoon', 'Halfway', 'Realistic', 'Overcast, grimy'][s.look], step: d => { s.look = (s.look + d + 4) % 4; restyle = true; A().saved(); setTimeout(M.refresh); } }, { t: 'Moving background', desc: 'The picture behind the menus moves.', val: () => onoff(s.splash !== false), step: () => { s.splash = s.splash === false; A().saved(); M.moving(); } }, sw('Killcams', 'Shows how you got killed.', s, 'kc'), sw('Full screen in matches', 'Goes full screen when a match starts.', s, 'full')];
+      { t: 'Moving background', desc: 'The picture behind the menus moves.', val: () => onoff(s.splash !== false), step: () => { s.splash = s.splash === false; A().saved(); M.moving(); } }, sw('Killcams', 'Shows how you got killed.', s, 'kc'), sw('Full screen in matches', 'Goes full screen when a match starts.', s, 'full')];
   },
 };
 S.controls = { cls: 'how', mount(p) { const L = el('div', 'm-left', p); el('h2', 'm-h', L, 'Controls'); const R = el('div', 'm-how', p); R.append(document.getElementById('how').content.cloneNode(true)); }, key(k) { if (k !== 'u' && k !== 'd') return false; document.querySelector('.m-how')?.scrollBy({ top: k === 'd' ? 80 : -80 }); return true; } };
@@ -99,7 +97,7 @@ S.pause = {
   title: 'Smoke break', cls: 'k-list pz', foot: [], items: () => { const T = A().match(), net = T?.net; return [
     { t: 'Resume', id: 'b-resume', on: () => A().resume() }, ...(kits() ? classes(M.prof).map((c, i) => ({ t: c.n, sep: !i, c: i, cls: 'k-row' + (i === picked(M.prof) ? ' k-use' : ''), tag: i === picked(M.prof) ? 'In use' : '', desc: i === picked(M.prof) ? 'This is your class.' : 'Pick it and you get it at your next spawn.', on: () => { pick(M.prof, i); M.save(); A().setClass(); M.refresh(); } })) : []),
     { t: 'Options', sep: true, on: () => M.go('settings') }, { t: 'Controls', on: () => M.go('controls') },
-    net && { t: 'Copy invite link', sep: true, desc: `Room code: ${net.code}`, on: () => A().invite(M.say) }, { t: 'Leave match', sep: !net, desc: net ? 'Online matches keep running while you are in here.' : '', on: () => A().leave() }]; },
+    net && { t: 'Copy invite link', sep: true, desc: 'Copies a link that opens this room.', on: () => A().invite(M.say) }, { t: 'Leave match', sep: !net, desc: net ? 'Online matches keep running while you are in here.' : '', on: () => A().leave() }]; },
   // everything the class under the cursor carries, or the one in use
   side(R, i) { if (kits()) { const n = i - 1, L = classes(M.prof); classCard(R)(L[n] || L[picked(M.prof)]); } },
 };
