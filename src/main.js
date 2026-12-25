@@ -190,9 +190,9 @@ class View {
   }
   // work a new gun costs once, in three small parts: its loose pieces, then each hand's grip
   // a grenade in the hand: see frag() in view-moves.js. The gun goes down with whichever hand still holds it
-  // leaning out to the left puts the gun in the left hand: the same picture in a mirror. Changing hands dips it for a moment
+  // leaning out to the right puts the gun in the left hand: the same picture in a mirror. Changing hands dips it for a moment
   other(p, dt) {
-    const V = this.vm, lt = p.lt || 0, w = lt < -.03 && p.ads ? -1 : lt > .03 || (p.adsF || 0) < .25 ? 1 : this.side || 1; this.side ??= 1; if (w !== this.side && !(this.sideT > 0)) this.sideT = .2; if (this.sideT > 0) { const o = this.sideT; this.sideT -= dt; if (o > .1 && this.sideT <= .1) this.side = -this.side; const q = Math.sin(Math.max(0, this.sideT) / .2 * Math.PI); V.position.y -= .2 * q; V.position.z += .05 * q; V.rotation.x -= .3 * q; }
+    const V = this.vm, lt = p.lt || 0, w = lt > .03 && p.ads ? -1 : lt < -.03 || (p.adsF || 0) < .25 ? 1 : this.side || 1; this.side ??= 1; if (w !== this.side && !(this.sideT > 0)) this.sideT = .2; if (this.sideT > 0) { const o = this.sideT; this.sideT -= dt; if (o > .1 && this.sideT <= .1) this.side = -this.side; const q = Math.sin(Math.max(0, this.sideT) / .2 * Math.PI); V.position.y -= .2 * q; V.position.z += .05 * q; V.rotation.x -= .3 * q; }
     V.scale.x = this.side; if (this.side < 0) { V.position.x *= -1; V.rotation.y *= -1; V.rotation.z *= -1; }
   }
   frag(q, p) {
