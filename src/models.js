@@ -8,6 +8,7 @@ import { surfaceMaterial, SURF, LOOK } from './surface.js';
 import * as PPL from './people.js';
 import { armMesh } from './arms-view.js';
 import { gunGeo, knifeGeo } from './gunmodels.js';
+import { zMove } from './z-moves.js';
 import { gunMaterial, farParts } from './gunskin.js';
 import { Ragdoll } from './ragdoll.js';
 import { stride, STILL } from './crew-move.js';
@@ -142,6 +143,7 @@ export class Character {
       else if (s.toss > 0) { const q = 1 - s.toss / .5; if (q < .32) { R(LSH, -.7, 0, -.35); R(LEL, 1.5); } else { const kk = 1 - Math.exp(-dt * 26); b[LSH].rotation.x += (2.5 - q * 1.6 - b[LSH].rotation.x) * kk; b[LEL].rotation.x += (.25 - b[LEL].rotation.x) * kk; R(CHEST, -.16, -.3); } }
     }
     if (lie) { own = true; const m = Math.min(1, this.sp / 1.2), q = w * m; hy = .15; R(HIPS, -1.5, 0, q * .1); R(SPINE, .1, 0, -q * .06); R(CHEST, .24 + (s.pitch || 0) * .3, 0, -q * .05); R(HEAD, .85 + (s.pitch || 0) * .4, 0, 0); R(LHP, .04 + Math.max(0, q) * .5, 0, -.28 - Math.max(0, q) * .5); R(RHP, .04 + Math.max(0, -q) * .5, 0, .28 + Math.max(0, -q) * .5); R(LKN, -.08 - Math.max(0, q) * .9); R(RKN, -.08 - Math.max(0, -q) * .9); R(LAN, -1.1, 0, 0); R(RAN, -1.1, 0, 0); }
+    this.znew = s.alive && (s.pose === 'zombie' || s.pose === 'crawl') ? zMove(this, s.attack | 0, dt, s.pose === 'crawl') : 0;
     b[0].position.z += ((lie ? .42 : 0) - b[0].position.z) * k; if (s.alive !== false && s.pose !== 'crawl' && !s.slide && !lie && (hy === 0 || s.pose === 'hype')) hy = this.plant(k, R, s.pose === 'hype' ? 0 : c, s.pose === 'hype' ? 0 : v, s.air); b[0].position.y += (hy - b[0].position.y) * Math.min(1, k * 1.6);
   }
 }

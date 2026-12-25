@@ -1,4 +1,5 @@
 // Maps, materials, collision and bot navigation. Everything is generated in code.
+import { loadGaps, fit, through } from './gaps.js';
 import { dress, reskin } from './scans.js';
 import { barrierParts } from './props.js';
 import { carParts, carKind, crateParts, dumpsterParts } from './street.js';
@@ -145,7 +146,7 @@ export class World {
   constructor(id) {
     this.id = id; this.time = MAPS[id]?.time || 'day'; /* day, dusk or night */ this.day = this.time === 'day'; this.group = new THREE.Group(); this.col = []; this.lamps = []; this.batches = {}; this.R = seeded(id.length * 77 + 5); this.D = seeded(id.length * 31 + 9); this.E = seeded(id.length * 53 + 3); /* E: looks only, so R and D stay in step with the collision */ this.putList = []; this.wins = []; this.stains = []; this.kerbs = []; this.spots = [];
     this.spawns = [[], []]; this.zones = []; this.gates = []; this.shops = []; this.drive = null; this.anim = [];
-    this[id](); this.finish();
+    this[id](); this.finish(); loadGaps(this);
   }
   add(g, mat, color = '#fff', solid = false, scale = .25) {
     g = prep(g, mat === 'brick' ? lift.set(color).lerp(WH, .12) : color); const p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv;
@@ -161,7 +162,7 @@ export class World {
   put(k, x, z, { ry = 0, y = 0, s = 1, rx = 0, loose = false } = {}) { this.putList.push({ k, x, y, z, ry, rx, s: Array.isArray(s) ? s : [s, s, s], loose }); }
   // a bit of street life around a point
   junk(x, z, n = 3, r = 1) { const D = this.D; for (let i = 0; i < n; i++) { const a = D() * 6.28, k = pick2(D, ['bag', 'bag', 'bag', 'carton', 'carton', 'tray', 'tyre', 'spray']), s = k === 'bag' ? .95 + D() * .45 : k === 'carton' ? .8 + D() * .5 : 1; this.put(k, x + Math.cos(a) * r * (.7 + D() * .5), z + Math.sin(a) * r * (.7 + D() * .5), { ry: D() * 6.28, s, loose: true, ...(k === 'tyre' ? { rx: Math.PI / 2, y: .085 } : {}) }); } }
-  solid(x0, y0, z0, x1, y1, z1) { const c = { x0, y0, z0, x1, y1, z1, on: true }; this.col.push(c); return c; }
+  solid(x0, y0, z0, x1, y1, z1) { const c = { x0, y0, z0, x1, y1, z1, on: true }; this.col.push(c); if (this.gaps) fit(this, c); return c; }
   parts(list, x, y, z, ry = 0) { for (let [g, m, c] of list) { if (ry) g.rotateY(ry); g.translate(x, y, z); (this.batches[m] ??= []).push(prep(g, c)); } }
   // x,z centre; y bottom
   box(mat, x, y, z, w, h, d, color, solid = true, scale) { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y + h / 2, z); return this.add(g, mat, color, solid, scale); }
@@ -366,17 +367,19 @@ export class World {
   }
 
   /* ---------- collision ---------- */
-  ray(ox, oy, oz, dx, dy, dz, max = 200, see = false) {
+  // whole: every box counts as filled, for where somebody can walk. Otherwise shots and eyes pass through the open parts
+  ray(ox, oy, oz, dx, dy, dz, max = 200, see = false, whole = false) {
     let best = max, n = null; if (dy < 0) { const t = -oy / dy; if (t > 0 && t < best) { best = t; n = [0, 1, 0]; } }
     const ix = 1 / (dx || 1e-9), iy = 1 / (dy || 1e-9), iz = 1 / (dz || 1e-9);
     for (const c of this.col) {
       if (!c.on || c.see) continue; let a = (c.x0 - ox) * ix, b = (c.x1 - ox) * ix, lo = Math.min(a, b), hi = Math.max(a, b), ax = 0;
       a = (c.y0 - oy) * iy; b = (c.y1 - oy) * iy; let l = Math.min(a, b); if (l > lo) { lo = l; ax = 1; } hi = Math.min(hi, Math.max(a, b)); a = (c.z0 - oz) * iz; b = (c.z1 - oz) * iz; l = Math.min(a, b); if (l > lo) { lo = l; ax = 2; } hi = Math.min(hi, Math.max(a, b));
+      if (c.gap && !whole) { if (hi < lo || hi <= 0 || lo >= best) continue; const h = through(c, ox, oy, oz, dx, dy, dz, lo, Math.min(hi, best), ax); if (!h || h.t <= 0 || h.t >= best) continue; lo = h.t; ax = h.ax; }
       if (hi >= lo && lo > 0 && lo < best) { best = lo; if (see) return { t: lo }; n = ax === 0 ? [-Math.sign(dx), 0, 0] : ax === 1 ? [0, -Math.sign(dy), 0] : [0, 0, -Math.sign(dz)]; }
     }
     return n || see ? { t: best, n } : null;
   }
-  clear(ax, ay, az, bx, by, bz) { const dx = bx - ax, dy = by - ay, dz = bz - az, L = Math.hypot(dx, dy, dz) || 1; const h = this.ray(ax, ay, az, dx / L, dy / L, dz / L, L - .05); return !h || h.t >= L - .06; }
+  clear(ax, ay, az, bx, by, bz, whole) { const dx = bx - ax, dy = by - ay, dz = bz - az, L = Math.hypot(dx, dy, dz) || 1; const h = this.ray(ax, ay, az, dx / L, dy / L, dz / L, L - .05, false, whole); return !h || h.t >= L - .06; }
   low(p, r = .34) { for (const c of this.col) if (c.on && p.x + r > c.x0 && p.x - r < c.x1 && p.z + r > c.z0 && p.z - r < c.z1 && p.y + 1.75 > c.y0 && p.y + 1.19 < c.y1) return true; return false; }
   move(p, dx, dy, dz, r = .34, h = 1.75) {
     const hit = (x, y, z, f) => { for (const c of this.col) if (c.on && x + r > c.x0 && x - r < c.x1 && z + r > c.z0 && z - r < c.z1 && y + h > c.y0 && y < c.y1 - .001) if (f(c)) return c; return null; };
@@ -402,7 +405,7 @@ export class World {
   }
   cell(x, z) { return clamp(Math.floor(z - this.bounds[1]), 0, this.nh - 1) * this.nw + clamp(Math.floor(x - this.bounds[0]), 0, this.nw - 1); }
   pos(c) { return [this.bounds[0] + c % this.nw + .5, this.bounds[1] + Math.floor(c / this.nw) + .5]; }
-  near(x, z) { const c = this.cell(x, z); if (this.nav[c]) return c; const ci = c % this.nw, cj = Math.floor(c / this.nw); let far = -1; for (let r = 1; r < 14; r++) { let best = -1, bd = 1e9; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const a = ci + i, b = cj + j; if (a >= 0 && b >= 0 && a < this.nw && b < this.nh && this.nav[b * this.nw + a]) { const n = b * this.nw + a, [px, pz] = this.pos(n), d = Math.hypot(px - x, pz - z); if (far < 0) far = n; if (d < bd && this.clear(x, 1, z, px, 1, pz)) { bd = d; best = n; } } } if (best >= 0) return best; if (far >= 0 && r > 2) return far; } return far < 0 ? c : far; }
+  near(x, z) { const c = this.cell(x, z); if (this.nav[c]) return c; const ci = c % this.nw, cj = Math.floor(c / this.nw); let far = -1; for (let r = 1; r < 14; r++) { let best = -1, bd = 1e9; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const a = ci + i, b = cj + j; if (a >= 0 && b >= 0 && a < this.nw && b < this.nh && this.nav[b * this.nw + a]) { const n = b * this.nw + a, [px, pz] = this.pos(n), d = Math.hypot(px - x, pz - z); if (far < 0) far = n; if (d < bd && this.clear(x, 1, z, px, 1, pz, true)) { bd = d; best = n; } } } if (best >= 0) return best; if (far >= 0 && r > 2) return far; } return far < 0 ? c : far; }
   randomPos(x0 = this.bounds[0], x1 = this.bounds[2]) { for (let i = 0; i < 80; i++) { const c = this.cell(rand(x0, x1), rand(this.bounds[1], this.bounds[3])); if (this.nav[c]) return this.pos(c); } return this.pos(this.near((x0 + x1) / 2, 0)); }
   path(ax, az, bx, bz) {
     const W = this.nw, s = this.near(ax, az), e = this.near(bx, bz), g = new Map([[s, 0]]), from = new Map(), heap = [[0, s]], ei = e % W, ej = Math.floor(e / W), done = new Set();

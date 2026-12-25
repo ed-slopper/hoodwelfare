@@ -43,7 +43,7 @@ Object.assign(Game.prototype, {
     if (Z.exit) add('z', 0, Z.exit.x, Z.exit.z, 2.6); list(Z.song?.at).forEach((a, i) => add('o', i, a[0], a[2], 1.5)); list(Z.secrets).forEach((s, i) => { if (s.kind === 'use') spots(s.at).forEach((a, k) => add('s', i * 16 + k, a[0], a[2], 1.5)); });
   },
   zSolid(x0, y0, z0, x1, y1, z1) { const c = this.world.solid(x0, y0, z0, x1, y1, z1); this.zc.push(c); return c; },
-  zFloor(x, z) { const h = this.world.ray(x, 1.2, z, 0, -1, 0, 3); return h ? Math.max(0, 1.2 - h.t) : 0; },
+  zFloor(x, z) { const h = this.world.ray(x, 1.2, z, 0, -1, 0, 3, false, true); return h ? Math.max(0, 1.2 - h.t) : 0; },
   zEnd() {
     if (!this.zc) return; const W = this.world, S = new Set(this.zc), L = new Set(this.zlamps); for (const [a, s] of [[W.col, S], [W.lamps, L]]) { let n = 0; for (const c of a) if (!s.has(c)) a[n++] = c; a.length = n; } this.zc = null; dropLooks(this); this.zMobsEnd(); W.gates = [];
   },

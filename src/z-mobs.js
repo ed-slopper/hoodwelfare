@@ -11,7 +11,7 @@ function wound() {
 }
 Object.assign(Game.prototype, {
   zBody(m) {
-    const k = m.ty === 4 ? 'dog' : m.ty === 3 ? 'big' : 'man', pool = this.zpool ??= { man: [], dog: [], big: [] }, c = pool[k].pop() ?? (k === 'dog' ? new Dog() : new Character(leanerOutfit(k === 'big' ? 2 : m.id, this.cfg.map))); c.zk = k; if (c.rag) c.revive(); c.dead = 0; c.hitK = 0; c.sp = 0; c.root.visible = true;
+    const k = m.ty === 4 ? 'dog' : m.ty === 3 ? 'big' : 'man', pool = this.zpool ??= { man: [], dog: [], big: [] }, c = pool[k].pop() ?? (k === 'dog' ? new Dog() : new Character(leanerOutfit(k === 'big' ? 2 : m.id, this.cfg.map))); c.zk = k; if (c.rag) c.revive(); c.dead = 0; c.hitK = 0; c.sp = 0; c.zm = c.za = 0; c.root.visible = true;
     if (k !== 'dog') { c.b[LHP].scale.setScalar(1); c.b[RHP].scale.setScalar(1); const boss = m.own === -1; m.big = k === 'big' ? boss ? 1.62 : 1.5 : 1; c.root.scale.setScalar(m.big); if (boss && !c.wound) { c.wound = wound(); c.b[CHEST].add(c.wound); } if (c.wound) c.wound.visible = boss; } else m.big = 1;
     this.scene.add(c.root); return c;
   },
@@ -27,7 +27,7 @@ Object.assign(Game.prototype, {
       this.glide(m, dt); let c = bag.get(m.id); if (!c) { c = this.zBody(m); bag.set(m.id, c); } m.ch = c; { let ld = 99; for (const q of this.locals) if (q) ld = Math.min(ld, Math.hypot(q.x - m.x, q.z - m.z)); c.lod?.(ld); this.zShade(c, m, ld, dt); }
       const sp = m.tx === undefined ? Math.hypot(m.x - (m.ox ?? m.x), m.z - (m.oz ?? m.z)) / dt : m.v; m.ox = m.x; m.oz = m.z;
       if (m.hp <= 0 && c.die && !c.rag && !m.crawl) { let q = null, bd = 1e9; for (const p of this.ps.values()) { const l = Math.hypot(p.x - m.x, p.z - m.z); if (l < bd) { bd = l; q = p; } } const l = bd || 1, s = Math.min(6, sp || 0); c.die(this.world, { dx: q ? (m.x - q.x) / l : 0, dz: q ? (m.z - q.z) / l : 1, vx: -Math.sin(m.yaw) * s, vz: -Math.cos(m.yaw) * s, power: m.bl ? 3 : 2.6, blast: !!m.bl }); }
-      if (!c.rag) { c.root.position.set(m.x, m.y, m.z); c.root.rotation.y = m.yaw; } const s = m.vs ??= { speed: 0, fwd: 1, alive: true, pose: 'zombie', run: false, attack: 0, leash: false }; s.speed = Math.min(9, sp || 0); s.alive = m.hp > 0; s.pose = m.crawl ? 'crawl' : 'zombie'; s.run = m.ty === 1 || m.ty === 2 || m.own === -1; s.attack = m.att; s.leash = m.ty === 2; c.update(dt, s);
+      if (!c.rag) { c.root.position.set(m.x, m.y, m.z); c.root.rotation.y = m.yaw; } const s = m.vs ??= { speed: 0, fwd: 1, alive: true, pose: 'zombie', run: false, attack: 0, leash: false }; s.speed = Math.min(9, sp || 0); s.alive = m.hp > 0; s.pose = m.crawl ? 'crawl' : 'zombie'; s.run = m.ty === 1 || m.ty === 2 || m.own === -1; s.attack = m.ty === 4 ? Math.min(1, m.att) : m.att; s.leash = m.ty === 2; c.update(dt, s); if (c.znew) { const [d, a] = this.hear(m), n = c.znew; if (d < 24) { if (n < 5 || n === 7 || n === 8) play('growl', (n === 7 ? 1.3 : 1) / (1 + d * .16), a); if (n < 5 || n === 8) play('swish', .35 / (1 + d * .2), a); } } if ((c.zm === 5 || c.zm === 6) && c.zt > .4) this.zl?.bd?.pull(m.x, m.z, .5 + .5 * Math.sin(c.zt * 13));
       if (m.hp > 0 && Math.random() < dt * .09) { const [d, a] = this.hear(m); if (d < 26) play(m.ty === 4 ? 'bark' : 'groan', .9 / (1 + d * .13), a); } if (m.ty === 4) this.zLeash(m, c);
     }
     for (const [id, c] of bag) if (!this.mobs.has(id)) { bag.delete(id); c.root.removeFromParent(); const p = this.zpool[c.zk]; if (p.length < 30) p.push(c); else c.dispose(); } for (const [id, l] of this.leash) if (!this.mobs.has(id)) { l.removeFromParent(); this.leash.delete(id); }

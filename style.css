@@ -97,3 +97,4 @@ body,button,#menu,#huds{user-select:none;-webkit-user-select:none}img,canvas{-we
 .phone .rk{top:46px;padding:4px 12px 4px 8px;gap:8px;max-width:46%}.phone .rk img{width:30px;height:30px}.phone .rk b{font-size:15px}.phone .rk span{font-size:11.5px}.phone .xp b{font-size:17px}.phone .xp span{font-size:11.5px}
 /* phone with a controller: screen buttons away, key names back */
 .phone.padon #touch{opacity:0}.phone.padon .st .on em{display:block;left:3px;bottom:0;font-size:11px;text-shadow:0 0 3px #000,0 0 3px #000}.phone.padon .pr{display:block!important}
+.rf{inset:0;opacity:0;background:#330000}
