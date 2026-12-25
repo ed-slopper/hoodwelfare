@@ -108,7 +108,7 @@ body,button,#menu,#huds{user-select:none;-webkit-user-select:none}img,canvas{-we
 .phone.padon #touch{opacity:0}.phone.padon .st .on em{display:block;left:3px;bottom:0;font-size:11px;text-shadow:0 0 3px #000,0 0 3px #000}.phone.padon .pr{display:block!important}
 .rf{inset:0;opacity:0;background:#330000}
 
-.phone .raid{top:44px}.phone .raid span{font-size:13px}.phone .raid b{font-size:38px}
+.phone .raid{top:44px}.phone .raid span{font-size:13px}.phone .raid b{font-size:38px}.phone .ctr.low{top:118px}.split .ctr.low{top:36%}
 
 /* kill messages: picture of what did it between the two names */
 #feed div{display:flex;align-items:center}#feed i{display:block;flex:none;margin:0 .45em}#feed i+i{margin-left:-.15em}.gi{width:4em;height:1.625em;background:url(assets/feed-guns.webp);filter:drop-shadow(0 0 1px #000) drop-shadow(0 1px 1px #000)}.si{width:1.6em;height:1.6em}.si svg{display:block;width:100%;height:100%;overflow:visible}

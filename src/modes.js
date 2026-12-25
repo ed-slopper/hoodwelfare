@@ -8,7 +8,8 @@ import { chainKit } from './chain.js';
 import { pack } from './pack.js';
 import { cloth, dress } from './bandana.js';
 
-const { sin, cos, abs, min } = Math, hyp = Math.hypot, r1 = v => +v.toFixed(1), FLAG = 3.6, SITE = 2.6, PLANT = 4, DEFUSE = 5, FUSE = 45, HEAD = 6, ROUND = 120, REST = { dead: 9.5, taken: 9.5, sold: 6.2, time: 5 }, SWITCH = 3; // metres and seconds. HEAD: how long bots leave the pack to the people on their side
+const { sin, cos, abs, min } = Math, hyp = Math.hypot, r1 = v => +v.toFixed(1), FLAG = 3.6, SITE = 2.6, PLANT = 4, DEFUSE = 5, FUSE = 45, HEAD = 6, ROUND = 120, REST = { dead: 8.4, taken: 8.4, sold: 6.2, time: 2.5 }, SWITCH = 3, PRE = 5; // PRE: the countdown before a round, everybody stands still
+// metres and seconds. HEAD: how long bots leave the pack to the people on their side
 export const ABC = ['A', 'B', 'C'];
 export const EMP = 30; // seconds the other side is without electronics
 
@@ -42,8 +43,8 @@ export const Modes = {
 
   /* ---- Search & Destroy: one life a round, one pack, two places to drop it off ---- */
   sndRound() {
-    const m = this.md; if (m.rn === SWITCH) m.atk ^= 1; m.rn++; m.st = 'live'; m.t = 0; m.act = null; m.site = -1; m.plan = Math.random() < .5 ? 0 : 1; this.time = ROUND; this.props.clear(); m.S = placeOf(this.world).sites[m.atk ? 0 : 1]; m.car = 0; { const P = placeOf(this.world).packs[m.atk]; this.lay(P[0], 1, P[1]); }
-    for (const p of [...this.ps.values()]) if (p.hm) this.remove(p.id); this.sendRoster(); for (const p of this.ps.values()) { p.rn = m.rn; p.eff = { pills: 0, garn: 0, rev: 0, emp: 0 }; this.spawn(p); p.safe = 2.5; }
+    const m = this.md; if (m.rn === SWITCH) m.atk ^= 1; m.rn++; m.st = 'pre'; m.t = PRE; m.act = null; m.site = -1; m.plan = Math.random() < .5 ? 0 : 1; this.time = ROUND; this.props.clear(); m.S = placeOf(this.world).sites[m.atk ? 0 : 1]; m.car = 0; { const P = placeOf(this.world).packs[m.atk]; this.lay(P[0], 1, P[1]); }
+    for (const p of [...this.ps.values()]) if (p.hm) this.remove(p.id); this.sendRoster(); for (const p of this.ps.values()) { p.rn = m.rn; p.eff = { pills: 0, garn: 0, rev: 0, emp: 0 }; this.spawn(p); p.safe = PRE + 2.5; }
     m.has = [0, 1].map(t => this.side(t).length); this.emit({ t: 'rnd', n: m.rn, a: m.atk, i: 0 });
   },
   // the pack goes down here, on whatever is under it
@@ -52,9 +53,10 @@ export const Modes = {
   // may p drop the pack off or take it back here and now
   mayAct(p) { const m = this.md; if (!this.snd || !m || !p.alive || m.st === 'end' || p.y > 1.6) return null; if (m.st === 'live') { if (m.car !== p.id) return null; const s = m.S.findIndex(q => hyp(q[0] - p.x, q[1] - p.z) < SITE); return s < 0 ? null : { k: 'plant', s, T: PLANT }; } return p.team !== m.atk && !p.hm && hyp(m.bx - p.x, m.bz - p.z) < 1.9 ? { k: 'defuse', T: DEFUSE } : null; },
   sndTick(dt) {
-    const m = this.md; if (m.st === 'end') { m.t -= dt; if (m.t <= 0) { if (Math.max(...this.score) >= 4) return this.end({ team: this.score[0] > this.score[1] ? 0 : 1 }); this.sndRound(); } return; } this.time -= dt;
+    const m = this.md; if (m.st === 'end') { m.t -= dt; if (m.t <= 0) { if (Math.max(...this.score) >= 4) return this.end({ team: this.score[0] > this.score[1] ? 0 : 1 }); this.sndRound(); } return; } if (m.st !== 'pre') this.time -= dt; else if ((m.t -= dt) <= 0) m.st = 'live';
     // whoever joined, late: into this round while it is young, else the next one
-    for (const p of this.ps.values()) if (!p.alive && !p.hm && p.rn !== m.rn && m.st === 'live' && this.time > ROUND - 12) { p.rn = m.rn; this.spawn(p); m.has[p.team]++; }
+    for (const p of this.ps.values()) if (!p.alive && !p.hm && p.rn !== m.rn && (m.st === 'live' || m.st === 'pre') && this.time > ROUND - 12) { p.rn = m.rn; this.spawn(p); m.has[p.team]++; }
+    if (m.st === 'pre') return;
     // the pack: with somebody, on the ground, or waiting for the pickup
     if (m.st === 'live') { const c = this.ps.get(m.car); if (m.car && !c?.alive) { m.car = 0; if (c) this.lay(c.x, c.y, c.z); else this.lay(m.bx, m.by, m.bz); this.emit({ t: 'bomb', k: 'drop' }); } else if (c) { m.bx = c.x; m.by = c.y; m.bz = c.z; } const wait = this.time > ROUND - HEAD && this.side(m.atk, true).some(p => !p.bot); if (!m.car) for (const p of this.ps.values()) if (p.alive && !p.hm && !(p.bot && wait) && p.team === m.atk && hyp(p.x - m.bx, p.z - m.bz) < 1.4 && abs(p.y - m.by) < 1.7) { m.car = p.id; this.emit({ t: 'bomb', k: 'get', i: p.id }); break; } }
     const A = m.act, a = A && this.ps.get(A.i), can = a && a.using && this.mayAct(a); if (A && (!can || can.k !== A.k || hyp(a.x - A.x, a.z - A.z) > .9)) m.act = null; else if (A) { A.t += dt; if (A.t >= A.T) { m.act = null; a.score += 200; if (A.k === 'plant') { m.st = 'plant'; m.site = can.s; m.car = 0; this.lay(a.x - sin(a.yaw) * .5, a.y, a.z - cos(a.yaw) * .5); this.time = FUSE; this.emit({ t: 'bomb', k: 'plant', i: a.id }); } else return this.sndWin(m.atk ^ 1, 'taken', a); } }
@@ -70,8 +72,10 @@ export const Modes = {
   watching(p) { if (!this.snd || p.alive || this.over) return null; const q = this.ps.get(p.wt); if (q?.alive) return q; const L = this.mates(p); p.wt = L[0]?.id; return L[0] || null; },
 
   /* ---- snapshots ---- */
-  mdSnap() { const m = this.md; return !m ? 0 : this.dom ? m.F.map(f => [r1(f.x), r1(f.z), f.o, +f.h.toFixed(2), f.n[0], f.n[1]]) : [m.rn, m.atk, m.st, m.car, r1(m.bx), r1(m.bz), m.S.flat().map(r1), m.act ? [m.act.i, m.act.k, r1(m.act.t), m.act.T] : 0, m.site, r1(m.by)]; },
-  mdApply(s) { if (!Array.isArray(s)) return; if (this.dom) this.md = { F: s.slice(0, 3).map((a, i) => ({ i, x: +a[0] || 0, z: +a[1] || 0, r: FLAG, o: a[2] | 0, h: clamp(+a[3] || 0, -1, 1), n: [a[4] | 0, a[5] | 0] })) }; else if (this.snd) this.md = { rn: s[0] | 0, atk: s[1] ? 1 : 0, st: String(s[2]), car: s[3] | 0, bx: +s[4] || 0, bz: +s[5] || 0, S: Array.isArray(s[6]) && s[6].length === 4 ? [[+s[6][0], +s[6][1]], [+s[6][2], +s[6][3]]] : [], act: s[7] ? { i: s[7][0], k: s[7][1], t: +s[7][2], T: +s[7][3] || 1 } : null, site: s[8] | 0, by: +s[9] || 0 }; },
+  mdSnap() { const m = this.md; return !m ? 0 : this.dom ? m.F.map(f => [r1(f.x), r1(f.z), f.o, +f.h.toFixed(2), f.n[0], f.n[1]]) : [m.rn, m.atk, m.st, m.car, r1(m.bx), r1(m.bz), m.S.flat().map(r1), m.act ? [m.act.i, m.act.k, r1(m.act.t), m.act.T] : 0, m.site, r1(m.by), m.st === 'pre' ? r1(m.t) : 0]; },
+  // seconds until the round starts, 0 once it runs
+  preT() { const m = this.snd && !this.over && this.md; return m && m.st === 'pre' ? Math.max(.1, m.t || 0) : 0; },
+  mdApply(s) { if (!Array.isArray(s)) return; if (this.dom) this.md = { F: s.slice(0, 3).map((a, i) => ({ i, x: +a[0] || 0, z: +a[1] || 0, r: FLAG, o: a[2] | 0, h: clamp(+a[3] || 0, -1, 1), n: [a[4] | 0, a[5] | 0] })) }; else if (this.snd) this.md = { rn: s[0] | 0, atk: s[1] ? 1 : 0, st: String(s[2]), car: s[3] | 0, bx: +s[4] || 0, bz: +s[5] || 0, S: Array.isArray(s[6]) && s[6].length === 4 ? [[+s[6][0], +s[6][1]], [+s[6][2], +s[6][3]]] : [], act: s[7] ? { i: s[7][0], k: s[7][1], t: +s[7][2], T: +s[7][3] || 1 } : null, site: s[8] | 0, by: +s[9] || 0, t: +s[10] || 0 }; },
 
   /* ---- what the person playing is told. Returns true when this event is one of ours ---- */
   onMode(e, p) {
@@ -79,7 +83,7 @@ export const Modes = {
     switch (e.t) {
       case 'flag': { const n = ABC[e.f] || ''; if (e.n) { all((l, m) => [m ? '' : `LOSING ${n}`, m ? '' : 'Get back there']); return true; } all((l, m) => [`${n} ${m ? 'CAPTURED' : 'LOST'}`, p === l ? '+150' : m ? 'Your team holds it' : 'The other team holds it']); play(e.s === us ? 'streak' : 'dry', e.s === us ? .45 : .9); if (e.s === us) say('flag_got'); else say('flag_lost'); return true; }
       case 'tag': { const l = p?.local >= 0 ? p : null; if (l) { H.center(l.local, e.d ? 'KILL DENIED' : 'KILL CONFIRMED', e.d ? '+50' : '+100'); play('tag', 1); } else { const [d, a] = this.hear(e); play('tag', .8 / (1 + d * .2), a); } return true; }
-      case 'rnd': { this.killcam?.clear(); if (this.mv) this.mv.bl = 0; for (const l of this.locals) if (l) H.center(l.local, `ROUND ${e.n}`, l.team === e.a ? 'Grab the pack and drop it off at A or B' : 'Keep the pack away from A and B'); say((us === e.a ? 'snd_atk' : 'snd_def') + (e.n % 2 ? 1 : 2)); return true; }
+      case 'rnd': { this.killcam?.clear(); if (this.mv) this.mv.bl = 0; for (const l of this.locals) if (l) H.center(l.local, `ROUND ${e.n}`, l.team === e.a ? 'Grab the pack and drop it off at A or B' : 'Keep the pack away from A and B'); for (const l of this.locals) if (l && H.v[l.local]) H.v[l.local].ct = PRE; say((us === e.a ? 'snd_atk' : 'snd_def') + (e.n % 2 ? 1 : 2)); return true; }
       case 'bomb': { const m = us === this.md?.atk; if (e.k === 'get' && p) { const [d, a] = this.hear(p); if (p.local >= 0) play('pack', 1); else if (d < 22) play('pack', .7 / (1 + d * .18), a); } if (e.k === 'plant') { for (const l of this.locals) if (l) H.center(l.local, 'PACK DROPPED OFF', m ? 'Guard it until it blows' : 'Take it before it blows'); play('siren', .5); say('bomb_set'); } else if (m) for (const l of this.locals) if (l) H.center(l.local, e.k === 'drop' ? 'PACK DROPPED' : p === l ? 'YOU HAVE THE PACK' : '', e.k === 'drop' ? 'Somebody pick it up' : p === l ? 'Drop it off at A or B' : ''); return true; }
       case 'rwin': { this.killcam?.round(e); if (e.w === 'sold' && this.mv) this.mv.bl = 1.3; const why = { sold: 'The pack blew up', taken: 'The pack got taken', dead: 'Nobody left standing', time: 'Out of time' }[e.w] || ''; all((l, m) => [m ? 'ROUND WON' : 'ROUND LOST', why]); play(e.s === us ? 'streak' : 'dry', .6); return true; }
     } return false;
@@ -99,7 +103,7 @@ export const Modes = {
   showMode(dt) {
     const m = this.md; if (!m) return; const V = this.mv ??= {}, us = this.locals.find(Boolean)?.team ?? 0;
     if (this.dom) { V.F ??= m.F.map((f, i) => flag(this.scene, ABC[i])); m.F.forEach((f, i) => { const s = f.o >= 0 ? f.o : abs(f.h) > .02 ? f.h > 0 ? 1 : 0 : -1; V.F[i].tick(f, dt, s < 0 ? 2 : s === us ? 0 : 1, this.clock); }); for (const p of this.ps.values()) dress(p.ch, p.team === us ? 0 : 1); }
-    if (this.snd && m.S.length) { V.S ??= [0, 1].map(i => site(this.scene, ABC[i])); V.S.forEach((s, i) => s.g.position.set(m.S[i][0], 0, m.S[i][1])); const b = V.B ??= pack(this.scene), c = this.ps.get(m.car), on = m.st === 'plant' || m.st === 'live' && !m.car || V.bl > 0; b.g.visible = on; if (V.bl > 0 && (V.bl -= dt) <= 0) this.packBlast(m.bx, m.by || 0, m.bz); if (on) { b.g.position.set(m.bx, m.by || 0, m.bz); b.g.rotation.y = m.bx * 1.7 + m.bz; const left = m.st === 'plant' ? this.time : 99, w = left < 99 ? clamp(left / 40, .14, 1) : 0; V.tk = (V.tk || 0) - dt; if (m.st === 'plant' && V.tk <= 0) { V.tk = w; const [d, a] = this.hear({ x: m.bx, z: m.bz }); play('tick', 1 / (1 + d * .1), a); } }
+    if (this.snd && m.S.length) { V.S ??= [0, 1].map(i => site(this.scene, ABC[i])); V.S.forEach((s, i) => s.g.position.set(m.S[i][0], 0, m.S[i][1])); const b = V.B ??= pack(this.scene), c = this.ps.get(m.car), on = m.st === 'plant' || (m.st === 'live' || m.st === 'pre') && !m.car || V.bl > 0; b.g.visible = on; if (V.bl > 0 && (V.bl -= dt) <= 0) this.packBlast(m.bx, m.by || 0, m.bz); if (on) { b.g.position.set(m.bx, m.by || 0, m.bz); b.g.rotation.y = m.bx * 1.7 + m.bz; const left = m.st === 'plant' ? this.time : 99, w = left < 99 ? clamp(left / 40, .14, 1) : 0; V.tk = (V.tk || 0) - dt; if (m.st === 'plant' && V.tk <= 0) { V.tk = w; const [d, a] = this.hear({ x: m.bx, z: m.bz }); play('tick', 1 / (1 + d * .1), a); } }
       // whoever carries it wears it on the back, for everybody to see
       const k = V.K ??= pack(null); const to = c?.alive && c.local < 0 ? c.ch.b?.[3] || c.ch.root : null; if (k.g.parent !== to) { k.g.removeFromParent(); if (to) { to.add(k.g); k.g.position.set(0, to === c.ch.root ? 1.15 : -.13, to === c.ch.root ? .2 : .1); k.g.rotation.set(Math.PI / 2, 0, 0); k.g.scale.setScalar(.8); } } }
   },

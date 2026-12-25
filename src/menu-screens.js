@@ -37,6 +37,7 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Round countdown', 'Search & Destroy rounds start with a 5 second countdown. You can look around and swap guns, but nobody moves or shoots until it ends.'],
   ['Watching teammates', 'Out of a Search & Destroy round? Click to watch the next teammate, right click for the one before.'],
   ['Drone packages', 'They could not be opened in Search & Destroy at all. Now they can, and stealing one from the other side takes longer.'],
   ['Search & Destroy rounds', 'A short break after every round, with a replay of the kill that ended it, the player who took the pack, or the pack blowing up. The announcer tells you what to do at the start.'],
