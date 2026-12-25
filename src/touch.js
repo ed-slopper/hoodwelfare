@@ -17,8 +17,13 @@ function track(e, down, move, up) {
 }
 const look = (v, dx, dy) => { lx += dx; ly += dy; };
 function button(id, text, o = {}) { const e = B[id] = el('tb t-' + id, root, text); track(e, () => { held[id] = edge[id] = true; e.classList.add('dn'); navigator.vibrate?.(8); o.down?.(); }, o.look && look, () => { held[id] = false; e.classList.remove('dn'); o.up?.(); }); return e; }
+// a controller is in use: the buttons hide, and the next touch only brings them back
+let tap = false; export const tapped = () => { const v = tap; tap = false; return v; };
+export const padUI = v => { document.documentElement.classList.toggle('padon', v); if (v) reset(); tap = false; };
 export function mountTouch(onPause, onScore) {
-  if (!phone || root) return; root = el('', document.body); root.id = 'touch';
+  if (!phone || root) return; root = el('', document.body); root.id = 'touch'; root.addEventListener('pointerdown', v => { if (!document.documentElement.classList.contains('padon')) return; tap = true; v.stopPropagation(); v.preventDefault(); }, true);
+  // nobody touches the screen while holding a controller: keep it from going dark during a match
+  let lock = null, busy = false; setInterval(async () => { const want = document.body.classList.contains('playing') && !document.hidden; if (busy || !navigator.wakeLock || want === !!lock) return; busy = true; try { if (want) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => lock = null); } else { await lock.release(); lock = null; } } catch { } busy = false; }, 2000);
   // stick: appears under the thumb, pushing it all the way up runs
   const zone = el('tz', root), R = 52; stick = el('ts', root); knob = el('tk2', stick); let c = null, id = null;
   const put = () => { knob.style.transform = `translate(${st.x * R}px,${-st.y * R}px)`; stick.classList.toggle('run', st.run); };

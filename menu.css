@@ -111,3 +111,4 @@
 body:not(.phone) .zmb .m-left>.m-card{position:absolute;left:calc(100vw - 420 * var(--u));bottom:calc(100 * var(--u));margin:0!important}
 @media(orientation:portrait){.phone .zmb .m-left>.m-desc{top:calc(100% - 52px)}}
 .phone .m-log{right:max(14px,env(safe-area-inset-right,0px))}
+.phone #menu:not([data-in=touch]) .m-left>.m-desc{padding-left:18px}

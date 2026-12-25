@@ -1,5 +1,5 @@
 // One controller object per local player: keyboard+mouse, gamepad, or shared-keyboard fallback.
-import { phone, Touch } from './touch.js';
+import { phone, Touch, padUI, tapped } from './touch.js';
 export const settings = Object.assign({ sens: 1, pad: 1, touch: 1, quality: phone ? 'low' : 'med', look: 2, full: true, kc: true, invert: false }, (() => { try { return JSON.parse(localStorage.getItem('hw_set') || '{}'); } catch { return {}; } })());
 const keys = new Set(), pressed = new Set(); let mdx = 0, mdy = 0, wheel = 0, mb = [0, 0, 0];
 export let locked = false;
@@ -25,6 +25,17 @@ class Pad {
     o.fire = b(7); o.tap = h(7); o.jump = b(0); if (h(1)) { this.cr = !this.cr; this.bt = .35; } if (b(1) && this.bt > 0 && (this.bt -= dt) <= 0) { o.prone = true; this.cr = false; } /* tap crouches, hold goes prone */ if (o.jump) this.cr = false; o.crouch = this.cr; if (h(10)) this.sp = true; if (o.mz < .4) this.sp = false; o.sprint = this.sp; o.use = b(2); o.useHit = o.reload = h(2); o.swap = h(3); o.melee = h(11) || h(5); o.nade = h(4); o.streak = h(14) ? 0 : h(12) ? 1 : h(15) ? 2 : -1; o.score = b(8); return o;
   } get label() { return 'Gamepad ' + (this.i + 1); }
 }
+// a phone: the screen buttons, until a paired controller is used. Touching the screen brings the buttons back
+let padOn = false;
+class PhoneCtl extends Touch {
+  constructor() { super(blank, settings); this.use(padOn); }
+  use(v) { padOn = v; padUI(v); }
+  read(dt, all = []) { // all: everyone on this device, so a controller that belongs to another player is left alone
+    const o = super.read(dt), L = pads().filter(q => !all.some(c => c !== this && c.gi === q.index)), g = L.find(q => q.buttons.some(b => b.value > .35) || q.axes.slice(0, 4).some(a => Math.abs(a) > .3)); if (tapped() || padOn && !L.length) { if (padOn) this.use(false); return o; }
+    if (g && (!padOn || !this.pd || !L.some(q => q.index === this.pd.gi))) { this.pd = new Pad(0); this.pd.gi = g.index; if (!padOn) this.use(true); } return padOn && this.pd ? this.pd.read(dt) : o;
+  }
+  get label() { return padOn ? 'Gamepad 1' : super.label; }
+}
 // first player takes KB+M; others take pads in order; player two can fall back to the numpad
-export function controllers(n) { const a = [phone ? new Touch(blank, settings) : new KBM()], c = pads().length; for (let i = 1; i < n; i++) a.push(i - 1 < c || i > 1 ? new Pad(i - 1) : new KB2()); return a; }
+export function controllers(n) { const a = [phone ? new PhoneCtl() : new KBM()], c = pads().length; for (let i = 1; i < n; i++) a.push(i - 1 < c || i > 1 ? new Pad(i - 1) : new KB2()); return a; }
 export { blank };
