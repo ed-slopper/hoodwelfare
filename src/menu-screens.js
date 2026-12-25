@@ -36,7 +36,7 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
-  ['Vote for the map and the mode', 'Public lobbies show three maps and three gamemodes. Everybody votes, the ones in front get played, and a draw is settled at random. Nobody can change the map or the bots there, not even the host.'], ['Bots pull up one by one', 'In public matches bots join like people do, and a free place fills up after a few seconds.'], ['Quieter announcer', 'The announcer starts at 60% now. The slider is in Options, Sound.'],
+  ['Vote for the map and the mode', 'Public lobbies show three maps and three gamemodes. Everybody votes, the ones in front get played, and a draw is settled at random. Nobody can change the map or the bots there, not even the host.'], ['Bots pull up one by one', 'In public matches bots join like people do, and a free place fills up after a few seconds.'], ['Quieter announcer', 'The announcer starts at 45% now. The slider is in Options, Sound.'],
   ['Voice chat', 'Your microphone is live in online rooms, no button to hold. You hear your team in a match and everybody in the lobby and after the match. A speaker shows who talks. Press it in the lobby or on the scoreboard to mute somebody, or press your own to mute yourself.'],
   ['Look at your gun', 'Press F to turn your gun over. Press F again to get the knife out and flip it. On a phone or controller, press reload with a full mag.'],
   ['One-hand aim', 'Aiming turns pistols on their side and holds long guns out in one hand. The sight still sits where the shots go.'],
