@@ -37,11 +37,11 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Domination fix', 'Domination stopped working for a little while. It runs again. The screaming deaths are gone too.'],
   ['Killstreak setups', 'Killstreaks 1, 2 and 3 are now three separate setups. Pick all three streaks of a setup on one screen, and switch setups from the pause menu.'],
   ['Ghost Gun', 'It takes the place of Direct Deposit, which is gone. 12 kills now instead of 13, and it unlocks at level 31.'],
   ['Gore', 'Wounds soak through clothes, blood pools under bodies, and heavy guns and explosions take off heads and limbs. Options has a switch to turn it off.'],
   ['Raccoon', 'He replaces the Snitch: same 3 kills, better dressed, and he tells you where everybody is.'],
-  ['Screams', 'Now and then somebody goes out screaming like a little girl.'],
   ['Hands', 'Fingers close all the way around every grip.'],
   ['Closer aim', 'Aiming brings every gun in close and tightens the view, so the sights are easier to read.'],
   ['Range kill counter', 'Targets in the shooting range take real damage, and a red plate counts how many would have died. The button sets it back to 0.'],

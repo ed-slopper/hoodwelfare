@@ -32,7 +32,7 @@ export const Modes = {
       const L = [[], []]; for (const p of this.ps.values()) if (p.alive && !p.hm && Math.abs(p.y) < 1.6 && hyp(p.x - f.x, p.z - f.z) < f.r) L[p.team].push(p); f.n = [L[0].length, L[1].length]; const s = f.n[0] && f.n[1] ? -1 : f.n[0] ? 0 : f.n[1] ? 1 : -1;
       if (s >= 0 && f.o !== s) { const was = f.h, go = (s ? 1 : -1) * dt * (.75 + .25 * Math.min(3, f.n[s])) / 5; f.h = clamp(f.h + go, -1, 1); if (f.o >= 0 && was * f.h <= 0) { f.o = -1; this.emit({ t: 'flag', f: f.i, s, n: 1 }); } if (f.h * (s ? 1 : -1) >= 1) { f.o = s; for (const p of L[s]) p.score += 150; this.emit({ t: 'flag', f: f.i, s, i: L[s][0].id }); } }
       else if (!f.n[0] && !f.n[1] || s === f.o) { const to = f.o < 0 ? 0 : f.o ? 1 : -1; f.h += clamp(to - f.h, -dt / 5, dt / 5); }
-      if (f.o >= 0) this.score[f.o] += dt * .4 * (this.rich(f.o) ? 2 : 1);
+      if (f.o >= 0) this.score[f.o] += dt * .4;
     }
   },
 
