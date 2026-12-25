@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { kit, vol, play } from './audio.js';
 import { settings } from './input.js';
+import { phone } from './touch.js';
 const HOLD = 450, MAX = 8, now = () => performance.now(), list = v => Array.isArray(v) ? v : [], ids = v => list(v).slice(0, 24).filter(Number.isInteger);
 let net = null, G = null, room = [], sent = '', bus = null, mic = null, asking = 0, state = 'off', keep = () => { };
 const peers = new Map(), held = new Map(), quiet = new Set(); // quiet: who you muted, until you close the page
@@ -29,17 +30,17 @@ function setup() {
 }
 const loud = (an, d) => { an.getFloatTimeDomainData(d); let s = 0; for (const v of d) s += v * v; return Math.sqrt(s / d.length); };
 async function openMic() {
-  if (mic || asking || !bus) return; if (!navigator.mediaDevices?.getUserMedia) { state = 'none'; return; } const mine = asking = {}; state = 'ask';
+  if (mic || asking || !bus) return; if (!navigator.mediaDevices?.getUserMedia) { state = 'none'; return; } const mine = asking = {}; state = 'ask'; session('play-and-record'); // first this, then the question: an iPhone refuses the microphone while the page is set to playback only
   try {
     const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); if (asking !== mine) return s.getTracks().forEach(t => t.stop()); // left the room meanwhile
-    const src = bus.ctx.createMediaStreamSource(s); src.connect(bus.an); src.connect(bus.late); mic = { s, src }; state = 'on'; session('play-and-record'); s.getAudioTracks()[0].onended = () => { closeMic(); state = 'none'; };
-  } catch (e) { if (asking === mine) state = e?.name === 'NotAllowedError' ? 'no' : 'none'; } finally { if (asking === mine) asking = 0; }
+    const src = bus.ctx.createMediaStreamSource(s); src.connect(bus.an); src.connect(bus.late); mic = { s, src }; state = 'on'; if (bus.ctx.state !== 'running') bus.ctx.resume(); // the phone changes speakers now and stops the sound for that s.getAudioTracks()[0].onended = () => { closeMic(); state = 'none'; };
+  } catch (e) { if (asking === mine) { state = e?.name === 'NotAllowedError' ? 'no' : 'none'; session('playback'); console.info('microphone', e?.name, e?.message); } } finally { if (asking === mine) asking = 0; }
 }
 function closeMic() { asking = 0; if (mic) { mic.src.disconnect(); mic.s.getTracks().forEach(t => { t.onended = null; t.stop(); }); session('playback'); } mic = null; state = 'off'; if (bus) { bus.until = 0; bus.gate.gain.cancelScheduledValues(0); bus.gate.gain.value = 0; } }
 const session = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch { } };
 navigator.mediaDevices?.addEventListener?.('devicechange', () => { if (state === 'none') state = 'off'; }); // plugged in later
 function listen() { // opens the line while you talk
-  if (!mic) return; const v = loud(bus.an, bus.data), t = now(), b = bus; b.floor += (v - b.floor) * (v < b.floor ? .2 : .002); if (v > Math.max(.008, Math.min(.05, b.floor * 3)) || document.hidden) b.until = t + HOLD; const on = t < b.until; if (on !== b.on) { b.on = on; b.gate.gain.setTargetAtTime(on ? 1 : 0, b.ctx.currentTime, on ? .005 : .04); }
+  if (!mic) return; const v = loud(bus.an, bus.data), t = now(), b = bus; b.floor += (v - b.floor) * (v < b.floor ? .2 : .002); if (v > Math.max(phone ? .004 : .008, Math.min(phone ? .025 : .05, b.floor * 3)) || document.hidden) b.until = t + HOLD; const on = t < b.until; if (on !== b.on) { b.on = on; b.gate.gain.setTargetAtTime(on ? 1 : 0, b.ctx.currentTime, on ? .005 : .04); }
 }
 
 /* ---- the lines to the others ---- */
@@ -66,7 +67,7 @@ function hear() {
 /* ---- for the game ---- */
 export const talks = id => id !== undefined && (id === me() ? !!mic && now() < bus.until : !quiet.has(id) && hears(id) && now() < (peers.get(id)?.until || 0));
 export const isMuted = id => id === me() ? settings.mic === false : quiet.has(id);
-export function toggleMute(id) { if (id === undefined) return; if (id === me()) { settings.mic = settings.mic === false; keep(); } else if (!quiet.delete(id)) quiet.add(id); play('mag', .5); marks(); }
+export function toggleMute(id) { if (id === undefined) return; if (id === me()) { if (settings.mic !== false && !mic) { /* refused or failed before: ask again, now that a finger is on it */ asking = 0; state = 'off'; openMic(); } else { settings.mic = settings.mic === false; keep(); if (settings.mic) openMic(); } } else if (!quiet.delete(id)) quiet.add(id); play('mag', .5); marks(); }
 const HORN = '<path d="M2 9h5l6-5v16l-6-5H2z" fill="currentColor"/>', WAVE = '<path d="M16 8.500q3 3.500 0 7M18.800 5.500q5.200 6.500 0 13" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>', NOPE = '<path d="M16 8.500l6 7M22 8.500l-6 7" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/>', pic = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${HORN}${k === 'on' ? WAVE : k === 'off' ? NOPE : ''}</svg>`;
 // the little speaker in a row of the lobby or the scoreboard: bright with waves while they talk, crossed out while muted. Press it to mute
 export function mark(row, id, name) { if (id === undefined) return; const e = document.createElement('i'); e.className = 'vo'; e.dataset.v = id; e.setAttribute('role', 'button'); const own = id === me(); e.setAttribute('aria-label', own ? 'Your microphone' : 'Mute ' + name); e.title = own ? 'Your microphone' : 'Mute'; e.onpointerdown = v => { v.stopPropagation(); v.preventDefault(); toggleMute(id); }; row.append(e); paint(e); }
@@ -77,8 +78,10 @@ let tex = null; export function icon() {
   if (!tex) { const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'); g.scale(4, 4); g.lineJoin = g.lineCap = 'round'; const a = new Path2D('M2 9h5l6-5v16l-6-5H2z'), b = new Path2D('M16 8.5q3 3.5 0 7M18.8 5.5q5.2 6.5 0 13'); g.strokeStyle = 'rgba(0,0,0,.75)'; g.lineWidth = 3; g.stroke(a); g.lineWidth = 4.6; g.stroke(b); g.fillStyle = g.strokeStyle = '#fff'; g.fill(a); g.lineWidth = 2.2; g.stroke(b); tex = new THREE.CanvasTexture(c); }
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false, fog: false })); s.renderOrder = 61; return s;
 }
+// phones have no scoreboard key: your own microphone stands under the map all the time
+let mine_ = null; function mineOn() { const on = phone && !!G && !!net, id = on ? me() : undefined; if (mine_ && mine_.of !== id) { mine_.remove(); mine_ = null; } if (id !== undefined && !mine_) { mine_ = document.createElement('div'); mine_.id = 'mymic'; mine_.of = id; mark(mine_, id, ''); document.body.append(mine_); } }
 let said = ''; function talkers() { // who talks, under the map
-  const box = document.getElementById('talk'); if (!box) return; const L = G ? room.filter(r => talks(r[0])).map(r => G.ps.get(r[1][0])).filter(Boolean).map(p => [p.name, p.local >= 0]) : [], s = JSON.stringify(L); if (s === said) return; said = s; box.replaceChildren(...L.map(([n, own]) => { const d = document.createElement('div'); d.innerHTML = pic('on'); if (own) d.className = 'me'; d.append(n); return d; }));
+  mineOn();  const box = document.getElementById('talk'); if (!box) return; const L = G ? room.filter(r => talks(r[0])).map(r => G.ps.get(r[1][0])).filter(Boolean).map(p => [p.name, p.local >= 0]) : [], s = JSON.stringify(L); if (s === said) return; said = s; box.replaceChildren(...L.map(([n, own]) => { const d = document.createElement('div'); d.innerHTML = pic('on'); if (own) d.className = 'me'; d.append(n); return d; }));
 }
 // scoreboard: the wheel or the d-pad picks a player, click or X mutes. Returns nothing, takes the used buttons out of o
 export const picked = []; export function boardKeys(i, o, shown = []) {

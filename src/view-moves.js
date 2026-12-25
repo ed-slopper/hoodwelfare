@@ -48,12 +48,23 @@ const RACK_R = { switchy: [.5, -.55, -1.1], babyblue: [.5, -.55, -1.1], taco: [.
 const T = new THREE.Vector3(), E = new THREE.Euler(), V3 = a => new THREE.Vector3(...a);
 const NONE = {}, zero = () => [0, 0, 0, 0, 0, 0], mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 
+/* A grenade: the gun sinks, the right hand comes up with it, the left pulls the pin and is gone. Then it is held back beside the head until it goes.
+   down: how far the gun is away. r, l: [x, y, z, pitch, yaw, roll] of the hands from where the gun would be. pin: 0 in it, 1 pulled off with the left hand. have: still in the hand */
+const GH = { low: [.02, -.36, .08, .5, 0, 0], up: [-.075, .005, -.02, .55, .35, .1], back: [.05, .06, .1, 1, .1, -.2], out: [-.13, .07, -.34, .12, .3, -.15], end: [-.2, -.42, -.22, -.12, .5, .25], lLow: [-.34, -.36, .06, .6, -.3, .2], lOn: [-.115, .035, .0, .5, -.75, .5], lOff: [-.25, .0, .04, .5, -.4, .9] };
+function frag(q) {
+  const t = q.t, L = q.s === 0 ? t : 9, o = { down: q.s === 2 ? 1 - sm(t, .2, .4) : sm(L, 0, .13), have: !q.gone, pin: L > .33 ? 1 : 0, lv: 0, rv: 1 };
+  if (q.s === 0) { o.r = mix(mix(GH.low, GH.up, sm(t, .07, .22)), GH.back, sm(t, .35, .46)); o.l = mix(mix(mix(GH.lLow, GH.lOn, sm(t, .12, .26)), GH.lOff, hit(t, .3, .37)), GH.lLow, sm(t, .38, .5)); o.lv = t > .1 ? 1 : 0; const j = go(t, .3, .33) * (1 - sm(t, .33, .4)); o.r = o.r.map((x, i) => x + [.012, .006, 0, 0, .08, -.1][i] * j); }
+  else if (q.s === 1) { const w = Math.min(1, q.h * 2), n = q.h; o.r = GH.back.map((x, i) => x + [.004 * sin(n * 2.1), .004 * sin(n * 3.3) + .008 * w, .012 * w, .06 * w, 0, 0][i]); }
+  else { o.r = t < .11 ? mix(GH.back, GH.out, hit(t, 0, .11)) : mix(GH.out, GH.end, sm(t, .11, .3)); if (t < .11) o.r[1] += .05 * sin(PI * t / .11); o.rv = 1 - sm(t, .27, .36); }
+  return o;
+}
+
 /* Everything the hands do besides holding the gun. Fills and returns o:
    g: gun offset [x, y, z, pitch, yaw, roll], on/p/q: how far the left hand has left its place, and where it is, ron/rp/rq: the right hand,
    act: how far each moving part has gone, 0..1, mag: magazine offset and tip, shell: is the round in the hand to be seen.
    beat(n, [gun jolt]) is called once as each moment n goes by */
 export function hands(o, v, p, g, dt, jolt) {
-  const id = g.id, H = HAND[id] || HAND.repo, L = LD[id] || NONE, pis = g.slot === 2, A = o.act; let G = zero(), on = 0, r = null, P = null, ron = 0; o.shell = false; o.fast = 0; o.off = false; A.slide = A.bolt = A.handle = A.pump = A.lift = A.open = A.turn = 0; o.mag = null;
+  const id = g.id, H = HAND[id] || HAND.repo, L = LD[id] || NONE, pis = g.slot === 2, A = o.act; let G = zero(), on = 0, r = null, P = null, ron = 0; o.shell = false; o.fast = 0; o.gr = null; o.off = false; A.slide = A.bolt = A.handle = A.pump = A.lift = A.open = A.turn = 0; o.mag = null;
   let now = 0; const W0 = o.ph === (o.ph = p.toss > 0 ? 't' : p.call > 0 ? 'c' : p.rl > 0 ? 'r' : v.since < 60 / g.rpm ? 's' : v.first > 0 ? 'f' : p.ins?.k === 0 ? 'i' : '') ? o.now : 0, beat = (n, j, cam, snd) => { if (now >= n && !(W0 >= n)) jolt(j, cam, snd); }, place = (at, rot) => { P = at; r = rot; };
   // the action cycles by itself: back at once, forward again within a few frames. An empty pistol stays open
   const s = v.since, dry = pis && id !== 'deuce' && p.ammo?.[p.slot]?.[0] === 0; if (H.cyc) { const c = min(H.cyc, 48 / g.rpm); A.slide = A.bolt = s < c * .45 ? 1 : 1 - go(s, c * .45, c); } if (dry) A.slide = 1; if (id === 'deuce') { A.turn = sm(s, .05, .2) - 1; A.hammer = sm(s, .1, .24) * (1 - sm(s, .3, .4)); }
@@ -61,7 +72,7 @@ export function hands(o, v, p, g, dt, jolt) {
   const rack = (u, back = .05, home = .195) => { const k = go(u, 0, back) * (1 - go(u, home - .035, home)), x = L.rack; ron = 0; const h = go(u, 0, back) * (1 - .25 * sm(u, home - .03, home + .1)); A.slide = max(dry ? 1 - go(u, home - .035, home) : 0, k); A.bolt = A.handle = k; return [x[0], x[1], x[2] + h * H.tr]; };
   // the long rifle's bolt, by the right hand: u runs 0..1 over up, back, forward, down
   const bolt = u => { A.lift = sm(u, .12, .24) * (1 - sm(u, .74, .86)); A.bolt = hit(u, .24, .44) * (1 - go(u, .54, .74)); ron = sm(u, 0, .11) * (1 - sm(u, .88, 1)); };
-  if (p.toss > 0) { const q = 1 - p.toss / .5, w = sm(q, 0, .22), t = go(q, .2, .42), e = sm(q, .6, 1); on = 1; o.fast = 1; /* the elbow stays low and to the left, or the sleeve would cross the whole view */ place([-.3 + .22 * t - .1 * e, -.34 + .21 * w + .16 * t - .5 * e, .04 * w - .42 * t + .3 * e], [.8 + .7 * w - .75 * t, -.15 - .3 * t, .35 - .5 * t]); G = [.03 * w * (1 - e), -.05 * w * (1 - e), .02 * w * (1 - e), -.1 * w * (1 - e), -.12 * t * (1 - e), -.18 * w * (1 - e)]; }
+  if (p.gr) o.gr = frag(p.gr); else if (p.toss > 0) { const q = 1 - p.toss / .5, w = sm(q, 0, .22), t = go(q, .2, .42), e = sm(q, .6, 1); on = 1; o.fast = 1; /* the elbow stays low and to the left, or the sleeve would cross the whole view */ place([-.3 + .22 * t - .1 * e, -.34 + .21 * w + .16 * t - .5 * e, .04 * w - .42 * t + .3 * e], [.8 + .7 * w - .75 * t, -.15 - .3 * t, .35 - .5 * t]); G = [.03 * w * (1 - e), -.05 * w * (1 - e), .02 * w * (1 - e), -.1 * w * (1 - e), -.12 * t * (1 - e), -.18 * w * (1 - e)]; }
   else if (p.call > 0) { const q = 1 - p.call / 1.15, u = sm(q, 0, .22) * (1 - sm(q, .84, 1)), tap = max(0, sin(q * 34)) * (q > .26 && q < .6 ? 1 : 0); on = 1; place([-.25, -.36 + .5 * u - tap * .003, -.05], [.62, .3, -.12]); G = [.02 * u, -.1 * u, 0, -.2 * u, 0, .12 * u]; }
   else if (p.rl > 0) {
     const R = g.rl, q = cl(1 - p.rl / R), t = q * R; now = q;

@@ -1,6 +1,7 @@
 // Killcams. Every machine keeps its own rolling recording of the match and plays back the last moments from the killer's eyes:
 // a beat on your own body, the run-up, then a little of what happened after. Grenades are followed in flight, streaks from behind.
 // The match itself never stops while one plays. When it is over everybody gets the winning side's last kill.
+import { palm } from './game.js';
 import * as THREE from 'three';
 import { Character } from './models.js';
 import { Spring } from './feel.js';
@@ -40,7 +41,7 @@ class Show {
     const c0 = first.p.get(s.a), near = [...first.p].filter(([id, q]) => id !== s.a && G.ps.has(id) && (id === s.b || c0 && Math.hypot(q[0] - c0[0], q[2] - c0[2]) < NEAR)).sort((x, y) => (y[0] === s.b) - (x[0] === s.b)).slice(0, phone ? 5 : 9);
     if (this.kind !== 'gun') near.push([s.a]); for (const [id] of near) { const p = G.ps.get(id), c = new Character(p.ch.o); c.root.visible = false; G.scene.add(c.root); this.g.set(id, { c, p, gk: -1 }); }
     // a stand-in for the killer, driven by the recording, so the normal first-person view can draw them
-    if (A) { const P = this.P = { ch: { o: A.ch.o }, pk: { x: new Spring(18), y: new Spring(18) }, id: A.id, name: A.name, team: A.team, guns: [0, 0], slot: 0, ammo: [[1, 1], [1, 1]], am: { ...A.am }, perks: A.perks, picks: A.picks, fin: A.fin, cl: A.cl, eff: { pills: 0, garn: 0, rev: 0, first: 0 }, shots: 0, cq: -1, hp: 100, alive: true, kick: 0, bloom: 0 }; this.pose(this.t); this.v = new K.View(P, i, K.n, G); this.wasGun = P.guns[0]; }
+    if (A) { const P = this.P = { perks: A.perks, ch: { o: A.ch.o }, pk: { x: new Spring(18), y: new Spring(18) }, id: A.id, name: A.name, team: A.team, guns: [0, 0], slot: 0, ammo: [[1, 1], [1, 1]], am: { ...A.am }, perks: A.perks, picks: A.picks, fin: A.fin, cl: A.cl, eff: { pills: 0, garn: 0, rev: 0, first: 0 }, shots: 0, cq: -1, hp: 100, alive: true, kick: 0, bloom: 0 }; this.pose(this.t); this.v = new K.View(P, i, K.n, G); this.wasGun = P.guns[0]; }
     this.cam = new THREE.PerspectiveCamera(66, 1, .03, 500); this.cam.layers.enable(1 + i); if (this.kind === 'nade') { const f = this.nade = new THREE.Mesh(new THREE.SphereGeometry(.05, 16, 12), new THREE.MeshStandardMaterial({ color: '#3b4030', roughness: .55, metalness: .4 })); f.visible = false; f.castShadow = true; G.scene.add(f); }
     this.nid = this.find(); this.fly = false; this.set(this.t); 
   }
@@ -64,7 +65,7 @@ class Show {
       else if (e.k === 'kill') { const q = this.g.get(e.b), r = this.a.p.get(e.b); if (q && r && !q.c.rag) { q.c.root.position.set(r[0], r[1], r[2]); q.c.root.rotation.y = r[3]; q.c.die(G.world, { vx: Math.max(-7, Math.min(7, r[6])), vz: Math.max(-7, Math.min(7, r[7])), ...e.dh }); q.dead = 1; if (solo) G.fx.blood(new THREE.Vector3(r[0], r[1] + (e.head ? 1.62 : 1.2), r[2])); } if (e.a === s.a && e.b === s.b) { G.hud.kill(this.i, e.head); this.hitT = 1; } } }
     for (const [id, q] of this.g) { const r = this.row(id), c = q.c; q.on = !!r && (!!(r[9] & 1) || q.dead) && !(id === s.a && !this.fly && this.kind === 'nade'); if (!q.on) continue; const f = r[9];
       if (!c.rag) { c.root.position.set(r[0], r[1], r[2]); c.root.rotation.y = r[3]; } const mel = r[13] > 0 || f & 64, gk = r[11] * 2 + (mel ? 1 : 0); if (q.gk !== gk) { q.gk = gk; c.hold(this.K.gun(r[11], q.p.fin, q.p.am?.[r[11]] || 0, mel)); }
-      c.update(d, { speed: Math.hypot(r[6], r[7]), fwd: -(r[6] * Math.sin(r[3]) + r[7] * Math.cos(r[3])), pitch: r[4], crouch: !!(f & 2), slide: r[18] > 0, prone: !!(f & 32), lean: r[10], sprint: !!(f & 4), alive: !q.dead, air: !(f & 16), reload: r[12] > 0, melee: r[13] > 0 && r[13], oneHand: GUNS[r[11]]?.id === 'switchy', call: r[15], toss: r[14] }); }
+      c.update(d, { speed: Math.hypot(r[6], r[7]), fwd: -(r[6] * Math.sin(r[3]) + r[7] * Math.cos(r[3])), pitch: r[4], crouch: !!(f & 2), slide: r[18] > 0, prone: !!(f & 32), lean: r[10], sprint: !!(f & 4), alive: !q.dead, air: !(f & 16), reload: r[12] > 0, melee: r[13] > 0 && r[13], palm: palm(this.K.G.ps.get(id) || {}), ads: !!(f & 8), oneHand: GUNS[r[11]]?.id === 'switchy', call: r[15], toss: r[14] }); }
     if (this.P) this.P.kick *= Math.exp(-d * 11);
     // which camera: the killer's eyes, or riding behind the thing that did it
     const o = this.nid !== null && this.a.o.get(this.nid), n = this.nid !== null && this.b.o.get(this.nid) || o; if (o) { const w = this.o = [mix(o[0], n[0], this.k), mix(o[1], n[1], this.k), mix(o[2], n[2], this.k), o[3]]; if (!this.fly) { this.fly = true; const y = this.kind === 'nade' ? this.P.yaw : o[3]; this.dir = [Math.sin(y), Math.cos(y)]; this.cp = null; } if (this.nade) { this.nade.position.set(w[0], w[1], w[2]); this.nade.rotation.set(this.t * 9, this.t * 4, 0); } } if (this.nade) this.nadeOn = !!o;

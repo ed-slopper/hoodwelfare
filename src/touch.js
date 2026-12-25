@@ -47,7 +47,7 @@ export class Touch {
   read(dt) {
     const o = this.blank(), e = k => { const v = !!edge[k]; edge[k] = false; return v; }, k = .0064 * (this.s.touch || 1); o.pad = o.auto = true; o.mx = st.x; o.mz = st.y; o.sprint = st.run; if (st.run) cr = false;
     o.lx = -lx * k; o.ly = -ly * k * .8 * (this.s.invert ? -1 : 1); lx = ly = 0; const f = e('fire') | e('fire2'); o.fire = !!(held.fire || held.fire2); o.tap = !!f; o.ads = ads; o.jump = !!(e('jump') | held.jump); if (o.jump) cr = false;
-    if (held0 && !sliding && performance.now() - held0 > 330) { held0 = 0; cr = false; o.prone = true; } pulse -= dt; o.crouch = pulse > 0 || cr; o.reload = e('reload'); o.swap = e('swap'); o.nade = e('nade'); o.melee = e('melee'); o.useHit = e('use'); o.use = !!held.use; e('aim'); e('slide'); e('pause'); o.streak = streak; streak = -1; return o;
+    if (held0 && !sliding && performance.now() - held0 > 330) { held0 = 0; cr = false; o.prone = true; } pulse -= dt; o.crouch = pulse > 0 || cr; o.reload = e('reload'); o.swap = e('swap'); o.nade = e('nade'); o.cook = !!held.nade; o.melee = e('melee'); o.useHit = e('use'); o.use = !!held.use; e('aim'); e('slide'); e('pause'); o.streak = streak; streak = -1; return o;
   }
   get label() { return 'Touch screen'; }
 }

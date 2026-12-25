@@ -58,7 +58,7 @@ export function play(n, g = 1, pan = 0) {
     case 'streak': [392, 494, 587, 784].forEach((f, i) => tone(o, t + i * .07, .3, f, f, 'sawtooth', .13)); break; case 'cash': tone(o, t, .09, 1568, 1568, 'square', .13); tone(o, t + .08, .32, 2093, 2093, 'square', .13); break;
     case 'swish': burst(o, t, .16, 900, 'bandpass', .9, 1.4, 4200); break;
     case 'stab': burst(o, t, .035, 5200, 'highpass', .5); burst(o, t + .012, .13, 1500, 'lowpass', 1.3, 1, 220); tone(o, t + .01, .09, 150, 55, 'sine', .9); break;
-    case 'slap': burst(o, t, .09, 2200, 'bandpass', 1.6, .8); tone(o, t, .06, 260, 90, 'sine', .8); break; case 'splat': burst(o, t, .16, 900, 'lowpass', 1, 2, 160); tone(o, t, .12, 260, 70, 'sine', .4); break;
+    case 'slap': burst(o, t, .008, 6200, 'highpass', 1.7); burst(o, t + .003, .055, 1900, 'bandpass', 2.4, .9); burst(o, t + .012, .16, 900, 'lowpass', .6, .6, 200); tone(o, t, .05, 420, 120, 'sine', 1); break; case 'splat': burst(o, t, .16, 900, 'lowpass', 1, 2, 160); tone(o, t, .12, 260, 70, 'sine', .4); break;
     case 'horn': tone(o, t, .5, 392, 392, 'sawtooth', .2); tone(o, t, .5, 494, 494, 'sawtooth', .2); break; case 'coo': tone(o, t, .22, 520, 420, 'sine', .3); tone(o, t + .25, .3, 480, 380, 'sine', .3); break;
     case 'boom': burst(o, t, .7, 900, 'lowpass', 1.8, .7, 60); tone(o, t, .6, 110, 28, 'sine', 1.6); break; case 'train': burst(o, t, 2.9, 260, 'lowpass', 1.3, 1, 200); for (let i = 0; i < 12; i++) burst(o, t + i * .23, .06, 1300, 'bandpass', .3, 3); break;
     case 'cry': for (let i = 0; i < 3; i++) { tone(o, t + i * .42, .34, 640, 430, 'sawtooth', .07); tone(o, t + i * .42, .34, 960, 700, 'sine', .1); } break; case 'heart': tone(o, t, .13, 62, 38, 'sine', .9); tone(o, t + .2, .12, 54, 34, 'sine', .65); break; case 'growl': { const f = 82 + Math.random() * 46; tone(o, t, .42, f * 1.7, f * .8, 'sawtooth', .2); tone(o, t + .02, .36, f * 1.13, f * .6, 'square', .07); burst(o, t, .4, 720, 'bandpass', .42, 2.2, 300); break; } case 'groan': tone(o, t, .7, 120 + Math.random() * 50, 75, 'sawtooth', .13); burst(o, t, .6, 500, 'bandpass', .14, 3, 260); break;
@@ -70,6 +70,10 @@ export function play(n, g = 1, pan = 0) {
     case 'ignite': burst(o, t, .75, 380, 'lowpass', 1.3, .8, 1100); burst(o, t + .1, 1.1, 900, 'bandpass', .35, .6, 260); break;
     case 'chain': if (BUF.repo0) clip('repo0', o, .85, { rate: .7 + Math.random() * .05 }); burst(o, t, .1, 1500, 'lowpass', 1, .8, 200); tone(o, t, .09, 120, 45, 'sine', .8); break;
     case 'unwrap': for (let i = 0; i < 3; i++) { burst(o, t + i * .16, .13, 2300 + i * 500, 'bandpass', 1, 1.4, 5200); burst(o, t + i * .16 + .1, .03, 5200, 'highpass', .5); } break;
+    case 'pin': burst(o, t, .014, 3800, 'highpass', .8); tone(o, t + .008, .09, 4200, 3900, 'triangle', .16); tone(o, t + .05, .16, 5600, 5300, 'sine', .1); burst(o, t + .07, .02, 2400, 'bandpass', .5); break;
+    case 'tag': for (let i = 0; i < 5; i++) { const f = 3300 + Math.random() * 2600; tone(o, t + i * .035 + Math.random() * .02, .12, f, f * .99, 'triangle', .13); burst(o, t + i * .035, .012, 7000, 'highpass', .4); } tone(o, t + .1, .22, 1318, 1318, 'triangle', .16); break;
+    case 'tick': tone(o, t, .06, 1860, 1840, 'square', .16); burst(o, t, .01, 5000, 'highpass', .4); break;
+    case 'emp': burst(o, t, .5, 5200, 'bandpass', 1.1, .8, 240); tone(o, t, .9, 1900, 38, 'sawtooth', .3); tone(o, t + .06, 1.1, 90, 24, 'sine', 1.4); for (const q of [.95, 1.2]) tone(o, t + q, .17, 311, 311, 'square', .16); break;
     case 'count': tone(o, t, .16, 740, 740, 'square', .16); tone(o, t, .16, 370, 370, 'sine', .3); break;
     case 'clear': [220, 207.6, 164.8, 110].forEach((f, i) => tone(o, t + i * .24, .8, f, f, 'triangle', .22)); break;
     case 'spray': burst(o, t, .3, 5200, 'highpass', .4); break; case 'siren': { const os = ctx.createOscillator(), v = ctx.createGain(); os.type = 'triangle'; os.frequency.setValueAtTime(620, t); for (let i = 0; i < 4; i++) { os.frequency.linearRampToValueAtTime(1050, t + i * .7 + .35); os.frequency.linearRampToValueAtTime(620, t + i * .7 + .7); } v.gain.value = .1; os.connect(v); v.connect(o); os.start(t); os.stop(t + 2.8); break; }
@@ -138,5 +142,5 @@ function sched() {
 export function ring() {
   if (!ctx || !vol.all) return; if (ctx.state !== 'running') ctx.resume(); const t = ctx.currentTime + .02, o = ctx.createGain(); o.gain.value = .5 * Math.max(.6, vol.all); o.connect(ctx.destination);
   if (tune) { const g = tune.v.gain, v = vol.music * 1.1; g.cancelScheduledValues(t); g.setValueAtTime(v, t); g.linearRampToValueAtTime(v * .2, t + .05); g.setValueAtTime(v * .2, t + 1.1); g.linearRampToValueAtTime(v, t + 1.8); }
-  for (const [at, f] of [[0, 784], [.2, 1047], [.4, 1568]]) for (const [k, g] of [[1, .6], [2.01, .22], [3.02, .1]]) tone(o, t + at, at === .4 ? .95 : .5, f * k, f * k, 'sine', g); setTimeout(() => o.disconnect(), 2500);
+  /* somebody came in: one shot down the block */ o.gain.value *= .8; if (!clip('switchy0', o, 1.1)) { burst(o, t, .2, 1500, 'lowpass', 1.6); tone(o, t, .16, 150, 45, 'sine', 1.4); } clip('switchy_far', o, .8, { at: .03 }); setTimeout(() => o.disconnect(), 2500);
 }

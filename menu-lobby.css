@@ -40,3 +40,4 @@
 @media(max-width:760px){#talk{top:158px}}.phone #talk{left:calc(124px + var(--sl));top:calc(72px + var(--st));font-size:11px}.phone #talk svg{width:14px;height:14px}
 .lb-r .rd{color:#17130a;background:var(--m-green);padding:0 calc(6 * var(--u));line-height:1.35}.lb-r .rd.no{color:var(--m-grey);background:rgba(0,0,0,.35)}
 .lb-far span{color:var(--m-gold)}
+#mymic{position:fixed;left:calc(8px + var(--sl));top:calc(120px + var(--st));z-index:30}#mymic .vo{display:grid;place-items:center;width:40px;height:40px;background:rgba(10,14,15,.5);border-radius:50%;color:#fff}#mymic .vo svg{width:22px;height:22px}#mymic .vo.off{color:#ff7a6c}

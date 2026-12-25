@@ -11,7 +11,7 @@ const EYE = new THREE.Vector3();
 export const OPEN = [.9, 2.2]; // seconds to open your own, and somebody else's
 const FLY = 2.8, UP = 17, FAR = 42; // seconds of flight, how high it comes in, how far out it starts
 // what can be inside and how often. Never SWAT: that one is earned
-const LOOT = { snitch: 6, homies: 16, pig: 18, bomber: 12, pigeon: 13, driveby: 13, support: 10, first: 8, patrol: 9, gunner: 5 };
+const LOOT = { snitch: 6, homies: 16, pig: 18, bomber: 12, pigeon: 13, driveby: 13, support: 10, first: 8, patrol: 9, gunner: 5, scam: 4 };
 const SUM = Object.values(LOOT).reduce((a, b) => a + b), roll = () => { let r = rand(SUM); for (const k in LOOT) if ((r -= LOOT[k]) <= 0) return STREAKS.findIndex(s => s.id === k); return 0; };
 
 export const Drops = {

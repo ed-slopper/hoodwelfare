@@ -39,6 +39,14 @@ const LOG = [
   ['Voice chat', 'Your microphone is live in online rooms, no button to hold. You hear your team in a match and everybody in the lobby and after the match. A speaker shows who talks. Press it in the lobby or on the scoreboard to mute somebody, or press your own to mute yourself.'],
   ['Look at your gun', 'Press F to turn your gun over. Press F again to get the knife out and flip it. On a phone or controller, press reload with a full mag.'],
   ['One-hand aim', 'Aiming turns pistols on their side and holds long guns out in one hand. The sight still sits where the shots go.'],
+  ['New modes', 'Domination, Kill Confirmed and Search & Destroy. King of the Hill is called Hardpoint now.'],
+  ['Host leaves', 'Somebody else takes over and the match goes on.'],
+  ['Move my profile', 'In Options. 12 words or a link bring your level to another phone or computer.'],
+  ['Aiming', 'One arm up and out, gun rolled over.'],
+  ['Grenades', 'Hold the button to burn the fuse down, let go to throw. Hold a frag too long and it goes off in your hand.'],
+  ['Pimp Slap', 'A new perk: a longer rush and one open hand.'],
+  ['VPN', 'Cannot join or host? On Proton VPN, set NAT type to Moderate and reconnect. On others, turn it off.'],
+  ['Scam Method', '15 kills. The other team loses its map, sights, screen and killstreaks for 30 seconds.'],
   ['Knife lunge', 'Press knife with somebody a few steps ahead and you rush in and stab them.'],
   ['Things break', 'Windows shatter. Shoot a car enough and it burns, then blows up. Red gas bottles go off at once.'],
   ['Choppers', 'Pig Patrol flies and shoots by itself. In the Pig Copter you are on the gun. Both can be shot down.'],
@@ -83,13 +91,28 @@ S.sound = {
 S.settings = {
   title: 'Options', cls: 'set', items: () => {
     const s = A().settings, v = A().vol, sl = (t, desc, o, k, a, b, x = {}) => ({ t, desc, bar: () => (o[k] - a) / (b - a), val: () => o === v ? Math.round(o[k] * 100) + '%' : o[k].toFixed(2), step: d => { o[k] = +Math.max(a, Math.min(b, o[k] + d * .05)).toFixed(2); A().saved(); }, ...x }), sw = (t, desc, o, k, x = {}) => ({ t, desc, val: () => onoff(o[k]), step: () => { o[k] = !o[k]; A().saved(); }, ...x });
-    return [{ t: 'Name', desc: 'What other players see.', input: { get: () => M.prof.name, max: 16, set: n => A().rename(n) } },
+    return [{ t: 'Name', desc: 'What other players see.', input: { get: () => M.prof.name, max: 16, set: n => A().rename(n) } }, !M.over && { t: 'Move my profile', desc: 'Play as yourself on another phone or computer. No account and no server, only a code.', on: () => M.go('move') },
       A().phone ? sl('Look speed', 'How far the view turns when you drag.', s, 'touch', .3, 2.5, { sep: true }) : sl('Mouse sensitivity', 'How far the view turns when you move the mouse.', s, 'sens', .2, 3, { sep: true }), (!A().phone || A().pads().length > 0) && sl('Gamepad sensitivity', 'How fast the right stick turns the view.', s, 'pad', .3, 2), sw('Invert look', 'Up looks down and down looks up.', s, 'invert'),
       sl('Volume', 'Everything at once.', v, 'all', 0, 1, { sep: true }), { t: 'Sound', desc: 'Guns, voices, music and more, each on its own.', on: () => M.go('sound') },
       { t: 'Microphone', desc: 'Voice chat in online rooms. Always on, no button to hold. Your team hears you in a match, everybody hears you in the lobby.', val: () => onoff(s.mic !== false), step: () => { s.mic = s.mic === false; A().saved(); } },
       { t: 'Graphics', sep: true, desc: 'Low is for phones and old laptops.', val: () => ({ low: 'Low', med: 'Medium', high: 'High' })[s.quality] || 'Medium', step: d => { s.quality = turn(['low', 'med', 'high'], s.quality, d); A().saved('q'); } },
       { t: 'Moving background', desc: 'The picture behind the menus moves.', val: () => onoff(s.splash !== false), step: () => { s.splash = s.splash === false; A().saved(); M.moving(); } }, sw('Killcams', 'Shows how you got killed.', s, 'kc'), sw('Full screen in matches', 'Goes full screen when a match starts.', s, 'full')];
   },
+};
+// the profile as words or as a code, and back. mv: what is on this screen now
+const mv = { pw: '', in: '', out: '', kind: '', say: '', busy: false };
+async function work(f) { if (mv.busy) return; mv.busy = true; mv.say = 'One moment...'; mv.out = ''; M.refresh(); try { await f(await import('./passport.js')); } catch (e) { console.info(e); mv.say = e?.message || 'That did not work.'; } mv.busy = false; if (M.cur?.id === 'move') M.refresh(); }
+const copy = async t => { try { await navigator.clipboard.writeText(t); return true; } catch { return false; } };
+S.move = {
+  title: 'Move my profile', cls: 'set mv', open(a) { Object.assign(mv, { pw: '', in: a?.code || '', out: '', kind: '', say: a?.code ? 'A profile came with that link. Type its password if it has one, then load it.' : '' }); },
+  items: () => [
+    { t: 'Password', desc: 'Locks your words or code. Pick any, or leave it empty. Nobody can look it up for you.', input: { get: () => mv.pw, max: 64, ph: 'optional', live: v => { mv.pw = v; }, set: v => { if (v !== mv.pw || mv.out) { mv.pw = v; mv.out = ''; setTimeout(M.refresh); } } } },
+    { t: 'Show my 12 words', sep: true, off: mv.busy, desc: 'Short enough to type. Brings your level, prestige, guns, attachments and skins.', on: () => work(async P => { mv.out = await P.toWords(M.prof, mv.pw); mv.kind = 'words'; mv.say = await copy(mv.out) ? 'Copied. Or write them down.' : 'Write them down.'; }) },
+    { t: 'Copy my save link', off: mv.busy, desc: 'Brings everything, your classes, name and numbers too. Send it to yourself and open it on the other device.', on: () => work(async P => { mv.out = location.origin + location.pathname + '#p=' + await P.toCode(M.prof, mv.pw); mv.kind = 'link'; mv.say = await copy(mv.out) ? 'Copied. Send it to yourself.' : 'Select it and copy it.'; }) },
+    { t: 'Words or link', sep: true, desc: 'From your other device. Set the same password first.', input: { get: () => mv.in, max: 60000, ph: 'type or paste', live: v => { mv.in = v; }, set: v => { mv.in = v; } } },
+    { t: 'Load it here', off: mv.busy, desc: 'Words keep whatever is further along. A link replaces the profile on this device.', on: () => work(async P => { const g = await P.read(mv.in, mv.pw); mv.say = 'Loaded.'; A().take(g, P); }) },
+    A().hasOld() && { t: 'Undo the last load', desc: 'Puts back the profile this device had before.', on: () => A().untake() }],
+  side(R) { const b = el('div', 'm-mv', R); if (mv.say) el('p', 'say', b, mv.say); if (mv.kind === 'words' && mv.out) { const o = el('ol', '', b); for (const w of mv.out.split(' ')) el('li', '', o, w); el('p', '', b, 'They change as you level up, so make new ones when you switch devices.'); } else if (mv.out) el('code', '', b, mv.out); else el('p', '', b, 'Your progress is saved by itself in this browser, whatever wifi or network you are on. You only need this for another device or another browser.'); },
 };
 S.controls = { cls: 'how', mount(p) { const L = el('div', 'm-left', p); el('h2', 'm-h', L, 'Controls'); const R = el('div', 'm-how', p); R.append(document.getElementById('how').content.cloneNode(true)); }, key(k) { if (k !== 'u' && k !== 'd') return false; document.querySelector('.m-how')?.scrollBy({ top: k === 'd' ? 80 : -80 }); return true; } };
 const kits = () => { const T = A().match(); return !!T && !T.G.gg && !T.G.dad; };

@@ -112,3 +112,6 @@ body:not(.phone) .zmb .m-left>.m-card{position:absolute;left:calc(100vw - 420 * 
 @media(orientation:portrait){.phone .zmb .m-left>.m-desc{top:calc(100% - 52px)}}
 .phone .m-log{right:max(14px,env(safe-area-inset-right,0px))}
 .phone #menu:not([data-in=touch]) .m-left>.m-desc{padding-left:18px}
+
+.m-mv{position:absolute;right:calc(96 * var(--u));top:calc(120 * var(--u));width:calc(440 * var(--u));font-size:calc(20 * var(--u));line-height:1.3;color:var(--m-grey)}.m-mv p{margin:0 0 calc(16 * var(--u))}.m-mv .say{color:var(--m-gold)}.m-mv ol{columns:2;margin:0 0 calc(18 * var(--u));padding:0 0 0 calc(34 * var(--u));color:#fff;font-size:calc(28 * var(--u));line-height:1.5}.m-mv li::marker{color:var(--m-grey);font-size:.6em}.m-mv code{display:block;max-height:calc(300 * var(--u));overflow:auto;word-break:break-all;font-size:calc(14 * var(--u));color:#fff}.m-mv ol,.m-mv code{user-select:text;-webkit-user-select:text}
+.phone .m-mv{right:16px;top:44px;width:calc(100vw - 484px);font-size:12px}.phone .m-mv ol{font-size:16px;line-height:1.45;padding-left:22px}.phone .m-mv code{font-size:9px;max-height:190px}

@@ -9,7 +9,10 @@ An original game, not affiliated with any other game. The maps, guns, cars, menu
 ## Modes
 
 - **Team Deathmatch**: two teams, first to 50 kills
-- **King of the Hill**: hold the marked zone, and the zone moves
+- **Hardpoint**: hold the marked zone, and the zone moves
+- **Domination**: three flags, A, B and C. Stand by one to take it, first to 200
+- **Kill Confirmed**: the dead drop tags. Grab theirs to score, grab your team's to deny it, first to 40
+- **Search & Destroy**: one life a round. Plant the bomb at A or B, or stop it. First to four rounds
 - **Free for All**: no teams, first to 25 kills
 - **Gun Game**: every kill moves you to the next of 9 weapons. Win with the knife. A knife kill knocks the victim back one
 - **Zombies**: co-op zombie survival with your sick kid strapped to your chest. Endless rounds, boarded windows and doors, roadblocks to buy, wall guns, a mystery car trunk, a rare wonder weapon, runners, leashed pitbulls, crawlers and grenades. Three maps, each with its own quest to finish and secrets to find
@@ -27,14 +30,15 @@ The Courts, Payday Plaza, Suburbs, The Hood, The Corner Stoe, The Parking Lot, D
 | 3 | Snitch | Shows enemies on the map, 20s | Crouch |
 | 4 | Prison Drone Drop | A drone flies in a package: random killstreak, health, armor, ammo. Hold E to open | Steal it |
 | 5 | Homies | Three AI friends fight beside you, 60s | Shoot them |
-| 5 | Pig | A cop guards the spot you put him, 60s | 260 HP, or the Ghost perk |
+| 6 | Pig | A cop guards the spot you put him, 60s | 260 HP, or the Ghost perk |
 | 7 | Suicide Bomber | Runs at the closest enemy and blows up | 160 HP, shoot him first |
 | 8 | Pigeon Strike | Area damage and blinding poop | Get under a roof |
 | 9 | Drive-By | An SUV with three shooters works the street, 45s | 800 HP, stays on the road |
 | 10 | Child Support | Takes 40 HP (never lethal), slows, marks | Hide and heal |
-| 10 | Pig Patrol | A police chopper circles and shoots by itself, 50s | 900 HP, get inside, or the Ghost perk |
-| 11 | Direct Deposit | 18s of free ammo, healing, double points | Run |
+| 11 | Pig Patrol | A police chopper circles and shoots by itself, 50s | 900 HP, get inside, or the Ghost perk |
+| 12 | Direct Deposit | 18s of free ammo, healing, double points | Run |
 | 14 | Pig Copter | You are on the gun of a police chopper, 40s | 1100 HP, or find the body the gunner left behind |
+| 15 | Scam Method | The other team loses its map, sights, screen and killstreaks, 30s. Their choppers crash | Wait it out |
 | 25 | SWAT | Ten second countdown, then every enemy dies and you win | Kill them before they get to 25 |
 
 Kills made by a streak do not count toward the next one. In Team Deathmatch, a team that is 10 behind gets streaks one kill cheaper.
@@ -47,6 +51,9 @@ Kills made by a streak do not count toward the next one. In Team Deathmatch, a t
 
 Online play is peer to peer over WebRTC. One player's browser hosts, up to 8 humans. Find game searches for real players for up to a minute, then bots fill the empty places. Bots are always marked BOT. The free public [PeerJS](https://peerjs.com) broker introduces players to each other, and there is no game server.
 
+- **Can't connect?** Players connect straight to each other, and most VPNs block that. On Proton VPN, set **NAT type** to **Moderate** in the advanced connection settings and reconnect. On any other VPN, turn it off, or keep your browser out of it with split tunneling. On mobile data, try wifi.
+- If the host leaves, somebody else in the room takes over. In a match the score, clock, kills and streaks carry on.
+- Your level and classes are saved in your browser. **Options, Move my profile** gives you 12 words or a link to play as yourself on another device. There is no account and no database, and a password can lock it.
 - Voice chat is always on in online rooms, after the browser asks for the microphone. In a match only your team hears you. In the lobby, in free-for-all, in zombies and after a match everybody does. Turn your microphone off in Options, or mute somebody from the lobby or the scoreboard.
 - Voice goes straight between players, so everybody in your room can see your IP address.
 - Some strict networks cannot connect directly.
