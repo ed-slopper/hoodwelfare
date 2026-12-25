@@ -37,6 +37,9 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Attachment pictures', 'Every attachment in Create a Class now has its own close-up, big enough to see.'],
+  ['Trap Drone', 'Replaces the Pigeon Strike at 8 kills. You fly it yourself, with three grenades to drop.'],
+  ['Pig Copter gun', 'The gun overheats after about three seconds of holding it down, then has to cool off.'],
   ['Bots and the pack', 'In Search & Destroy the closest bot now goes straight for a loose pack and carries it to a drop off. You get the first 3 seconds to take it yourself.'],
   ['Round countdown', 'Search & Destroy rounds start with a 5 second countdown. You can look around and swap guns, but nobody moves or shoots until it ends.'],
   ['Watching teammates', 'Out of a Search & Destroy round? Click to watch the next teammate, right click for the one before.'],

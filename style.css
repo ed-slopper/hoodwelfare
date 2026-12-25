@@ -21,7 +21,7 @@ button,input,select{font:inherit;color:inherit}
 .vg{inset:0;opacity:0;background:radial-gradient(ellipse,transparent 45%,rgba(170,8,8,.75))}.pl{inset:0;opacity:0;background:radial-gradient(ellipse,transparent 40%,rgba(80,220,255,.35));mix-blend-mode:screen}
 .di{left:50%;top:50%;width:0;height:0;opacity:0}.di::after{content:"";position:absolute;left:-34px;top:-138px;border:34px solid transparent;border-top:0;border-bottom:16px solid var(--bad)}
 .sc{inset:0;display:none;background:radial-gradient(circle at center,transparent 0 31vh,#000 31.4vh)}.sc::before,.sc::after{content:"";position:absolute;background:#000}.sc::before{left:50%;top:0;bottom:0;width:1px}.sc::after{top:50%;left:0;right:0;height:1px}
-.pp{border-radius:47% 53% 60% 40%;background:radial-gradient(circle at 40% 35%,#fdfdf4,#dcdcc4 60%,#8d8f6a 78%,#f4f4e6 80%);filter:drop-shadow(0 6px 3px rgba(0,0,0,.4));animation:drip 5s ease-in forwards}@keyframes drip{60%{opacity:1}to{opacity:0;transform:translateY(130px) scaleY(1.5)}}
+
 #feed{position:fixed;top:14px;right:18px;display:flex;flex-direction:column;gap:4px;align-items:flex-end;pointer-events:none;font-size:14px;z-index:3}#feed div{background:rgba(0,0,0,.6);padding:3px 10px}#feed .us{color:#5cb2ff}#feed .them{color:#ff5a4c}#feed em{color:var(--dim);font-style:normal;margin:0 5px}
 #board{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--panel);padding:18px 24px;z-index:8;min-width:min(520px,92vw)}
 .sb{width:100%;font-variant-numeric:tabular-nums}.sb .c0 td:first-child{color:var(--ebt)}.sb .c1 td:first-child{color:var(--wic)}.sb .me{background:rgba(255,194,46,.14)}
@@ -114,6 +114,7 @@ body,button,#menu,#huds{user-select:none;-webkit-user-select:none}img,canvas{-we
 #feed div{display:flex;align-items:center}#feed i{display:block;flex:none;margin:0 .45em}#feed i+i{margin-left:-.15em}.gi{width:4em;height:1.625em;background:url(assets/feed-guns.webp);filter:drop-shadow(0 0 1px #000) drop-shadow(0 1px 1px #000)}.si{width:1.6em;height:1.6em}.si svg{display:block;width:100%;height:100%;overflow:visible}
 /* the painted words when you die */
 .oe{display:block;height:100%;width:auto}.dd b{height:clamp(110px,25vh,260px);margin:0 auto}.dd span{display:flex;align-items:center;justify-content:center;gap:10px;font:700 clamp(15px,2.4vh,23px) var(--hud);text-shadow:0 1px 3px #000}.dd span i{display:block;flex:none}.phone .dd{padding-top:64px}.phone .dd b{height:clamp(76px,26vh,120px)}.split .dd b{height:clamp(76px,15vh,150px)}.kc header b{height:108%;flex:none}.kc header{overflow:visible}
+.phone body.fly2 .t-use{top:auto!important;bottom:12px!important}.phone body.fly2 .tb.t-jump,.phone body.fly2 .tb.t-slide{display:grid!important}.phone body.fly2 .tb.t-aim{display:none}
 .phone body.fly .tb:not(.t-fire):not(.t-fire2):not(.t-aim):not(.t-pause):not(.t-use){display:none}
 
 /* drawn icons in the streak slots and the big message */

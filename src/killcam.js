@@ -12,7 +12,7 @@ import { phone } from './touch.js';
 import { play, gun as gunSnd } from './audio.js';
 import { GUNS } from './models.js';
 const KEEP = 9, RATE = 1 / 30, WAIT = 1, BEFORE = { gun: 2.6, nade: 4.1, streak: 3.4, last: 4 }, AFTER = 1.7, NEAR = 45;
-const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), mix = (a, b, k) => a + (b - a) * k, STREAK = { 'SUICIDE BOMBER': 'bomber', 'DRIVE-BY': 'driveby', 'PIGEON STRIKE': 'pigeon', PIG: 'pig', SWAT: 'swat', 'PIG PATROL': 'heli', 'PIG COPTER': 'gunner' };
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), mix = (a, b, k) => a + (b - a) * k, STREAK = { 'SUICIDE BOMBER': 'bomber', 'DRIVE-BY': 'driveby', 'TRAP DRONE': 'fpv', PIG: 'pig', SWAT: 'swat', 'PIG PATROL': 'heli', 'PIG COPTER': 'gunner' };
 
 export class Reel {
   constructor(G) { this.G = G; this.f = []; this.ev = []; this.t = 0; this.best = new Map(); }

@@ -40,14 +40,14 @@ export function mountTouch(onPause, onScore) {
 }
 // keeps the buttons honest about what they do right now
 export function syncTouch(p, G) {
-  if (!root || !p) return; if (!p.alive || p.slip) ads = false; if (!p.alive) cr = false; B.aim.classList.toggle('lit', ads); B.slide.classList.toggle('lit', cr || p.prone); const s = p.prone ? 'GET UP' : st.run ? 'SLIDE' : cr ? 'STAND' : 'CROUCH'; if (B.slide.textContent !== s) B.slide.textContent = s; const t = (p.alive || G.snd && !p.kc) && p.prompt ? p.prompt.replace(/^(HOLD )?USE:?\s*/, (_, h) => h ? 'HOLD: ' : '') : ''; use.style.display = t ? '' : 'none'; if (use.textContent !== t) use.textContent = t; const n = p.nades > 0 ? 'NADE ' + p.nades : 'NADE'; if (B.nade.textContent !== n) B.nade.textContent = n; B.nade.classList.toggle('off', !(p.nades > 0)); const k = !G.dad && !G.gg; L.forEach((e, i) => e.style.display = k && (i < 3 || p.avail[3]) ? '' : 'none');
+  if (!root || !p) return; if (!p.alive || p.slip) ads = false; if (!p.alive) cr = false; B.aim.classList.toggle('lit', ads); B.slide.classList.toggle('lit', cr || p.prone); const fp = G.pilot(p)?.kind === 'fpv'; if (fp) cr = false; for (const [k, a, b] of [['fire', 'DROP', 'FIRE'], ['fire2', 'DROP', 'FIRE'], ['jump', 'UP', 'JUMP']]) { const w = fp ? a : b; if (B[k].textContent !== w) B[k].textContent = w; } const s = fp ? 'DOWN' : p.prone ? 'GET UP' : st.run ? 'SLIDE' : cr ? 'STAND' : 'CROUCH'; if (B.slide.textContent !== s) B.slide.textContent = s; const t = (p.alive || G.snd && !p.kc) && p.prompt ? p.prompt.replace(/^(HOLD )?USE:?\s*/, (_, h) => h ? 'HOLD: ' : '') : ''; use.style.display = t ? '' : 'none'; if (use.textContent !== t) use.textContent = t; const n = p.nades > 0 ? 'NADE ' + p.nades : 'NADE'; if (B.nade.textContent !== n) B.nade.textContent = n; B.nade.classList.toggle('off', !(p.nades > 0)); const k = !G.dad && !G.gg; L.forEach((e, i) => e.style.display = k && (i < 3 || p.avail[3]) ? '' : 'none');
 }
 export class Touch {
   constructor(blank, settings) { this.blank = blank; this.s = settings; reset(); }
   read(dt) {
     const o = this.blank(), e = k => { const v = !!edge[k]; edge[k] = false; return v; }, k = .0064 * (this.s.touch || 1); o.pad = o.auto = o.touch = true; o.mx = st.x; o.mz = st.y; o.sprint = st.run; if (st.run) cr = false;
     o.lx = -lx * k; o.ly = -ly * k * .8 * (this.s.invert ? -1 : 1); lx = ly = 0; const f = e('fire') | e('fire2'); o.fire = !!(held.fire || held.fire2); o.tap = !!f; o.ads = ads; o.jump = !!(e('jump') | held.jump); if (o.jump) cr = false;
-    if (held0 && !sliding && performance.now() - held0 > 330) { held0 = 0; cr = false; o.prone = true; } pulse -= dt; o.crouch = pulse > 0 || cr; o.reload = e('reload'); o.swap = e('swap'); o.nade = e('nade'); o.cook = !!held.nade; o.melee = e('melee'); o.useHit = e('use'); o.use = !!held.use; e('aim'); e('slide'); e('pause'); o.streak = streak; streak = -1; return o;
+    if (held0 && !sliding && performance.now() - held0 > 330) { held0 = 0; cr = false; o.prone = true; } pulse -= dt; o.crouch = pulse > 0 || cr; o.low = !!held.slide; o.reload = e('reload'); o.swap = e('swap'); o.nade = e('nade'); o.cook = !!held.nade; o.melee = e('melee'); o.useHit = e('use'); o.use = !!held.use; e('aim'); e('slide'); e('pause'); o.streak = streak; streak = -1; return o;
   }
   get label() { return 'Touch screen'; }
 }

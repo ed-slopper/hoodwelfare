@@ -51,7 +51,7 @@ const fresh = () => ({ sc: rand(.15), tg: null, vis: 0, nt: new Map(), ex: 0, ey
 function see(W, p, q) { const lx = Math.cos(q.yaw) * (q.lx || 0), lz = -Math.sin(q.yaw) * (q.lx || 0), y = p.y + p.eye, body = q.kind ? .9 : q.prone ? .3 : q.crouch ? .9 : 1.3; if (W.clear(p.x, y, p.z, q.x + lx, q.y + body, q.z + lz)) return 1; return !q.kind && !q.prone && W.clear(p.x, y, p.z, q.x + lx, q.y + (q.crouch ? 1.17 : 1.66), q.z + lz) ? 2 : 0; }
 function scan(G, p, a, me, B, st) {
   const W = G.world, c = G.clock, L = []; for (const q of G.targets(p)) {
-    if (q.safe > 0) continue; const d = hyp(q.x - p.x, q.z - p.z); if (d > 75) continue; if (q.kind && !foeProp(G, p, q)) continue; const bomb = q.kind === 'bomber', car = q.kind === 'driveby'; const air = q.kind === 'heli' || q.kind === 'gunner'; if ((car || air) && !a.dsh) continue; const f = Math.abs(wrap(bearing(p, q.x, q.z) - p.yaw));
+    if (q.safe > 0) continue; const d = hyp(q.x - p.x, q.z - p.z); if (d > 75) continue; if (q.kind && !foeProp(G, p, q)) continue; const bomb = q.kind === 'bomber', car = q.kind === 'driveby'; const air = q.kind === 'heli' || q.kind === 'gunner' || q.kind === 'fpv'; if ((car || air) && !a.dsh) continue; const f = Math.abs(wrap(bearing(p, q.x, q.z) - p.yaw));
     if (f > 1.12 && d > (bomb ? 13 : 2.6) && a.tg !== q) { if (!q.kind && d < 13 && q.sprint && !(q.perks & QUIET) && chance(.25 + me.sk * .3)) { B.report(p, q, 1.5); if (!a.tg && !(a.heed?.t > c)) a.heed = { x: q.x, z: q.z, t: c + rand(.7, 1.4), at: c + rand(.15, .4) }; } continue; }
     L.push([d * (q === a.tg ? .55 : 1) * (1 + f * .5) * (bomb ? d < 25 ? .15 : 1 : car ? 2.2 : air ? 2.6 : q.kind ? 1.7 : 1) * (a.from === q ? .7 : 1), q, d, f]);
   }
@@ -160,7 +160,7 @@ function streaks(G, p, a, B) {
   for (let i = 0; i < 4; i++) { if (!p.avail[i]) continue; const s = STREAKS[G.streakAt(p, i)]?.id, foes = [...G.ps.values()].filter(q => q.alive && G.enemy(p, q)), k = B.news(p, 80, 3); let pt = [p.x, p.z];
     if (a.tg) continue;
     if (s === 'snitch' && foes.some(q => q.eff.rev > 3)) continue; if ((s === 'patrol' || s === 'gunner') && G.skyFull()) continue; if (['homies', 'bomber', 'driveby', 'support', 'patrol', 'gunner'].includes(s) && foes.length < Math.min(2, G.ffa ? 2 : 1)) continue; if (s === 'crate' && a.mode !== 'hold' && a.mode !== 'cover' && p.hp > 60 && chance(.7)) continue; if (s === 'pig' && (!foes.length || a.mode !== 'hold' && a.mode !== 'cover' && chance(.6))) continue;
-    if (s === 'pigeon') { let b = null, bn = 0; for (const o of B.known(p).values()) if (G.clock - o.t < 4 && o.q.alive && G.world.clear(o.x, 1.9, o.z, o.x, 11, o.z)) { let n = 1; for (const r of B.known(p).values()) if (r !== o && G.clock - r.t < 4 && hyp(r.x - o.x, r.z - o.z) < 8) n++; if (n > bn) { bn = n; b = o; } } if (!b) continue; pt = [b.x + rand(-2, 2), b.z + rand(-2, 2)]; }
+    if (s === 'fpv') { let b = null, bn = 0; for (const o of B.known(p).values()) if (G.clock - o.t < 4 && o.q.alive && G.world.clear(o.x, 1.9, o.z, o.x, 11, o.z)) { let n = 1; for (const r of B.known(p).values()) if (r !== o && G.clock - r.t < 4 && hyp(r.x - o.x, r.z - o.z) < 8) n++; if (n > bn) { bn = n; b = o; } } if (!b) continue; pt = [b.x + rand(-2, 2), b.z + rand(-2, 2)]; }
     G.useStreak(p, i, pt); return true; }
 }
 

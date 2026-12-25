@@ -36,7 +36,7 @@ In the multiplayer menu. Paper targets at 10, 100 and 1000 meters show an orange
 | 5 | Homies | Three AI friends fight beside you, 60s | Shoot them |
 | 6 | Pig | A cop guards the spot you put him, 60s | 260 HP, or the Ghost perk |
 | 7 | Suicide Bomber | Runs at the closest enemy and blows up | 160 HP, shoot him first |
-| 8 | Pigeon Strike | Area damage and blinding poop | Get under a roof |
+| 8 | Trap Drone | A drone you fly, with three grenades to drop | Shoot it down, or get under a roof |
 | 9 | Drive-By | An SUV with three shooters works the street, 45s | 800 HP, stays on the road |
 | 10 | Child Support | Takes 40 HP (never lethal), slows, marks | Hide and heal |
 | 11 | Pig Patrol | A police chopper circles and shoots by itself, 50s | 900 HP, get inside, or the Ghost perk |

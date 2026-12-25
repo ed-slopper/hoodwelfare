@@ -51,7 +51,7 @@ const STREAK = {
   crate: k => k.p('M6 14H40V19H6ZM60 14H94V19H60Z', M).p('M21 19H25V28H21ZM75 19H79V28H75Z', W).p('M18 27H82V33H64L60 42H40L36 33H18Z', W).p('M50 27H82V33H64L60 42H50Z', M).p('M42 42L32 62M58 42L68 62', 0, W, 2.6).p('M24 61H76V96H24Z', W).p('M24 88H76V96H24ZM68 61H76V96H68Z', M).x('M46 61H54V96H46ZM24 75H76V81H24Z'),
   homies: k => { const man = (x, y, s, a, b) => k.at(x, y, 0, s, () => k.p('M-19 46V20Q-19 6-7 3H7Q19 6 19 20V46Z', a).p('M4 3H7Q19 6 19 20V46H8Z', b).p('M-12-8Q-12-25 0-25T12-8Q12 5 0 6T-12-8Z', a).p('M3-25Q12-23 12-8T3 6Z', b).x('M-7-9Q-7-19 0-19T7-9Q7 0 0 1T-7-9Z').p('M-5-9Q-5-15 0-15T5-9Q5-2 0-1T-5-9Z', D)); man(22, 50, .9, M, D); man(78, 50, .9, M, D); man(50, 48, 1.08, W, M); },
   bomber: k => { for (let i = 0; i < 4; i++) k.r(14 + i * 18.500, 36, 16, 56, 4, i === 3 ? M : W).p(`M${25 + i * 18.500} 37H${28.500 + i * 18.500}V91H${25 + i * 18.500}Z`, D); k.p('M10 50H92V58H10ZM10 72H92V80H10Z', D).p('M22 36Q22 20 40 22T62 12', 0, M, 3.600).p('M68 0L71 8 80 5 75 12 83 17 74 18 74 27 67 21 60 26 61 17 53 14 62 11 61 3 67 7Z', W); },
-  pigeon: k => dive(k, W, M, '#26292b'),
+  fpv: k => { k.p('M4 20H42V26H4ZM58 20H96V26H58Z', M).p('M20 26H27V38H20ZM73 26H80V38H73Z', W).p('M16 36H84V44H62L58 54H42L38 44H16Z', W).p('M50 36H84V44H62L58 54H50Z', M); for (const x of [28, 50, 72]) k.p(`M${x - 4} 58H${x + 4}V64H${x - 4}ZM${x - 9} 74Q${x - 9} 63 ${x} 63T${x + 9} 74V84Q${x + 9} 95 ${x} 95T${x - 9} 84Z`, W).p(`M${x} 63Q${x + 9} 63 ${x + 9} 74V84Q${x + 9} 95 ${x} 95Z`, M); },
   pig: k => k.p('M14 97Q15 74 36 70H64Q85 74 86 97Z', M).p('M50 70H64Q85 74 86 97H50Z', D).x('M44 70H56L52 78 54 97H46L48 78Z').p('M31 36H69V54Q67 72 50 74 33 72 31 54Z', W).p('M50 36H69V54Q67 72 50 74Z', M).p('M50 3Q79 5 90 18L74 30H26L10 18Q21 5 50 3Z', W).p('M50 3Q79 5 90 18L74 30H50Z', M).p('M26 32H74V38H26Z', D).p('M21 45Q50 32 79 45 50 40 21 45Z', W).x('M50 9L53 14 59 13 57 19 60 23 54 24 50 28 46 24 40 23 43 19 41 13 47 14Z').p('M63 80L67 82 72 80 72 87Q71 92 67 94 63 92 62 87Z', W),
   patrol: k => bird(k).p('M30 72L8 98H64L42 72Z', M),
   gunner: k => bird(k).c(70, 78, 15, 0, W, 4).p('M68 58H72V74H68ZM68 82H72V98H68ZM50 76H66V80H50ZM74 76H90V80H74Z', W),
@@ -79,7 +79,7 @@ function sticker(key, draw, size, steel) {
   }), size, size);
 }
 export const emblem = (id, size = 32) => { const e = EMBLEMS.find(e => e.id === id) || EMBLEMS[0]; return sticker('e' + e.id, e.d, size); };
-export const streakPic = (id, size = 48) => sticker('s' + id, STREAK[id] || STREAK.pigeon, size, true);
+export const streakPic = (id, size = 48) => sticker('s' + id, STREAK[id] || STREAK.fpv, size, true);
 // the same picture as a piece of html, for screens built from strings; '' for anything that is not a killstreak
 export const streakMark = id => id === 'knife' || id === 'lethal' || !STREAK[id] ? '' : `<svg viewBox="0 0 48 48" aria-hidden="true"><image width="48" height="48" href="${keep('u' + id, () => streakPic(id, 96).toDataURL())}"/></svg>`;
 

@@ -9,9 +9,9 @@ import { roofed } from './ambience.js';
 import { streakPic } from './menu-info-art.js';
 const EYE = new THREE.Vector3();
 export const OPEN = [.9, 2.2, 3.5]; // seconds to open your own, a friend's, and to steal one
-const FLY = 2.8, UP = 17, FAR = 42; // seconds of flight, how high it comes in, how far out it starts
+const FLY = 2.8, UP = 34, FAR = 42; // seconds of flight, how high it comes in, how far out it starts
 // what can be inside and how often. Never SWAT: that one is earned
-const LOOT = { snitch: 6, homies: 16, pig: 18, bomber: 12, pigeon: 13, driveby: 13, support: 10, patrol: 9, gunner: 5, scam: 4, ghost: 8 };
+const LOOT = { snitch: 6, homies: 16, pig: 18, bomber: 12, fpv: 13, driveby: 13, support: 10, patrol: 9, gunner: 5, scam: 4, ghost: 8 };
 const SUM = Object.values(LOOT).reduce((a, b) => a + b), roll = () => { let r = rand(SUM); for (const k in LOOT) if ((r -= LOOT[k]) <= 0) return STREAKS.findIndex(s => s.id === k); return 0; };
 
 export const Drops = {
@@ -29,7 +29,7 @@ export const Drops = {
   mayOpen(p, o) { const own = this.ps.get(o.by); return !p.hm && (o.by === p.id || !own || this.enemy(p, own)); },
   tickCrate(o, dt) {
     if (o.a < FLY) { o.a += dt; const k = 1 - Math.min(1, o.a / FLY), d = o.gd * k * k; o.x = o.gx + Math.sin(o.yaw) * d; o.z = o.gz + Math.cos(o.yaw) * d; return; }
-    if (o.y > 0) { o.y = Math.max(0, o.y - dt * clamp(o.y * 1.6, 1.6, 7.5)); return; }
+    if (o.y > 0) { o.y = Math.max(0, o.y - dt * clamp(o.y * 1.6, 1.6, 10)); return; }
     for (const p of this.ps.values()) if (p.bot) { const w = o.w ??= {}; if (!p.alive || Math.hypot(p.x - o.x, p.z - o.z) > 1.7 || p.y > 1.2 || !this.mayOpen(p, o)) w[p.id] = 0; else if ((w[p.id] = (w[p.id] || 0) + dt) > OPEN[o.by === p.id ? 0 : 2] + .3) return this.open(p, o.id); }
   },
   // host: somebody held the button long enough
