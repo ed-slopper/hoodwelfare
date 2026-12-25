@@ -8,10 +8,10 @@ async function fill() { const list = [...Object.entries(SHOTS).flatMap(([g, n]) 
 function clip(n, dst, g = 1, { rate = 1, lp = 0, pan = 0, at = 0 } = {}) { const b = BUF[n]; if (!b) return null; const s = ctx.createBufferSource(), v = ctx.createGain(); s.buffer = b; s.playbackRate.value = rate; v.gain.value = g; let o = s; if (lp) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; o.connect(f); o = f; } o.connect(v); o = v; if (pan) { const p = ctx.createStereoPanner(); p.pan.value = pan; o.connect(p); o = p; } o.connect(dst); s.onended = () => o.disconnect(); s.start(ctx.currentTime + at); return s; }
 function dip(to, back) { const t = ctx.currentTime; duck.gain.cancelScheduledValues(t); duck.gain.setTargetAtTime(to, t, .008); duck.gain.setTargetAtTime(1, t + .07, back); }
 // one number for every slider in Options, Sound
-export const vol = { all: 1, guns: .8, hits: .8, steps: .8, sfx: .8, amb: .8, call: .8, voices: .8, voip: .9, music: .45, menu: .8 };
+export const vol = { all: 1, guns: .8, hits: .8, steps: .8, sfx: .8, amb: .8, call: .6, voices: .8, voip: .9, music: .45, menu: .8 };
 export const VOL0 = { ...vol };
 // takes saved settings; from before there were this many sliders, everything follows the old Sound effects one
-export function loadVol(o) { if (!o || typeof o !== 'object') return; const old = o.all === undefined; for (const k in vol) { const v = o[k] ?? (old && k !== 'all' ? k === 'call' && o.voice === false ? 0 : o.sfx : undefined); if (Number.isFinite(v)) vol[k] = Math.min(1, Math.max(0, v)); } }
+export function loadVol(o) { let once = false; try { once = !localStorage.hw_call6; localStorage.hw_call6 = 1; } catch { } if (!o || typeof o !== 'object') return; if (once && o.call === .8) o = { ...o, call: .6 }; /* the announcer used to start at 80%: whoever never moved it gets the new 60% */ const old = o.all === undefined; for (const k in vol) { const v = o[k] ?? (old && k !== 'all' ? k === 'call' && o.voice === false ? 0 : o.sfx : undefined); if (Number.isFinite(v)) vol[k] = Math.min(1, Math.max(0, v)); } }
 export function initAudio() {
   if (ctx) { if (ctx.state !== 'running') ctx.resume(); return; } try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { } // iPhone: the silent switch does not mute the game
   ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createDynamicsCompressor(); master.threshold.value = -14; master.ratio.value = 5; top = ctx.createGain(); top.connect(ctx.destination); master.connect(top);

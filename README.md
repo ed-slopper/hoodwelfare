@@ -54,6 +54,7 @@ Online play is peer to peer over WebRTC. One player's browser hosts, up to 8 hum
 - **Can't connect?** Players connect straight to each other, and most VPNs block that. On Proton VPN, set **NAT type** to **Moderate** in the advanced connection settings and reconnect. On any other VPN, turn it off, or keep your browser out of it with split tunneling. On mobile data, try wifi.
 - If the host leaves, somebody else in the room takes over. In a match the score, clock, kills and streaks carry on.
 - Your level and classes are saved in your browser. **Options, Move my profile** gives you 12 words or a link to play as yourself on another device. There is no account and no database, and a password can lock it.
+- Public lobbies vote on the next match: three maps and three gamemodes, and the ones with the most votes get played. Nobody can change the map, the mode or the bots there, not even the host.
 - Voice chat is always on in online rooms, after the browser asks for the microphone. In a match only your team hears you. In the lobby, in free-for-all, in zombies and after a match everybody does. Turn your microphone off in Options, or mute somebody from the lobby or the scoreboard.
 - Voice goes straight between players, so everybody in your room can see your IP address.
 - Some strict networks cannot connect directly.
