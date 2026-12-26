@@ -21,10 +21,13 @@ export const Streaks = {
   /* ---------- three friends for a minute ---------- */
   homies(p) {
     const n = Math.min(3, 30 - this.ps.size), L = []; for (let i = 0; i < n; i++) { const q = this.add({ name: `Homie ${i + 1}`, bot: true, hm: p.id, team: p.team, cl: hand(this, p.team).cl, picks: [0, 1, 2] }); q.team = p.team; q.hmT = 60; L.push(q); }
-    this.sendRoster(); L.forEach((q, i) => { const a = p.yaw + 2.1 * (i - 1) + Math.PI, [x, z] = this.world.pos(this.world.near(p.x + Math.sin(a) * 1.6, p.z + Math.cos(a) * 1.6)); this.emit({ t: 'spawn', k: q.picks, i: q.id, x, z, y: p.yaw }); q.hp = 100; q.armor = 0; q.hurtT = 9; q.safe = 1; });
+    this.sendRoster(); this.around(p, L);
+  },
+  around(p, L) {
+    L.forEach((q, i) => { const a = p.yaw + 2.1 * (i - 1) + Math.PI, [x, z] = this.world.pos(this.world.near(p.x + Math.sin(a) * 1.6, p.z + Math.cos(a) * 1.6)); this.emit({ t: 'spawn', k: q.picks, i: q.id, x, z, y: p.yaw }); q.hp = 100; q.armor = 0; q.hurtT = 9; q.safe = 1; });
   },
   tickHomies(dt) {
-    let gone = 0; for (const q of [...this.ps.values()]) { if (!q.hm) continue; q.hmT -= dt; if (!q.alive) q.hmT = Math.min(q.hmT, 6); else if (q.ai?.tg?.eff && q.ai.vis && !q.ai.tg.hm) q.ai.tg.eff.rev = Math.max(q.ai.tg.eff.rev, 2); /* whoever a homie looks at shows on the map */ if (q.hmT > 0 && this.ps.has(q.hm)) continue; if (q.alive) this.emit({ t: 'spray', k: 1, x: r1(q.x), y: r1(q.y), z: r1(q.z) }); q.alive = false; this.remove(q.id); gone = 1; } if (gone) this.sendRoster();
+    let gone = 0; for (const q of [...this.ps.values()]) { if (!q.hm) continue; if (!(q.alive && this.calm())) q.hmT -= dt; if (!q.alive) q.hmT = Math.min(q.hmT, 6); else if (q.ai?.tg?.eff && q.ai.vis && !q.ai.tg.hm) q.ai.tg.eff.rev = Math.max(q.ai.tg.eff.rev, 2); /* whoever a homie looks at shows on the map */ if (q.hmT > 0 && this.ps.has(q.hm)) continue; if (q.alive) this.emit({ t: 'spray', k: 1, x: r1(q.x), y: r1(q.y), z: r1(q.z) }); q.alive = false; this.remove(q.id); gone = 1; } if (gone) this.sendRoster();
   },
 
   /* ---------- the man with the vest ---------- */
@@ -61,7 +64,7 @@ export const Streaks = {
   streakBody(o) {
     const own = this.ps.get(o.by), look = i => outfit(o.team ? 1 : 0, (own?.seed ?? 5) + 31 * (i + 1), false);
     if (o.kind === 'bomber') { const c = new Character(look(0)), g = vest(), t = { b: 0 }; c.hold(null); c.b[2]?.add(g); let px = o.x, pz = o.z, end = c.dispose.bind(c);
-      c.tick = (q, dt) => { const v = Math.min(6, Math.hypot(q.x - px, q.z - pz) / Math.max(dt, .004)); px = q.x; pz = q.z; c.update(dt, { speed: Math.max(v, 3), fwd: 5, sprint: true, alive: true, pitch: 0, melee: false }); t.b -= dt; if (t.b <= 0) { t.b = .32; const [d, a] = this.hear(q); play('dry', 1.1 / (1 + d * .12), a); } g.lamp.visible = t.b > .16; }; c.dispose = () => { g.removeFromParent(); g.lamp.material.dispose(); end(); }; return c; }
+      c.tick = (q, dt) => { const v = Math.min(6, Math.hypot(q.x - px, q.z - pz) / Math.max(dt, .004)); px = q.x; pz = q.z; c.update(dt, { speed: this.calm() ? 0 : Math.max(v, 3), fwd: this.calm() ? 0 : 5, sprint: !this.calm(), alive: true, pitch: 0, melee: false }); t.b -= dt; if (t.b <= 0) { t.b = .32; const [d, a] = this.hear(q); play('dry', 1.1 / (1 + d * .12), a); } g.lamp.visible = t.b > .16; }; c.dispose = () => { g.removeFromParent(); g.lamp.material.dispose(); end(); }; return c; }
     const c = new THREE.Group(), car = meshFromParts(carParts('#0c0d10', false, 2, 3)); c.root = c; car.scale.set(SX, SY, SZ); c.add(car); c.sh = SEAT.map(([x, z, s], i) => { const ch = new Character(look(i)); /* feet inside, leaning out over the door */ ch.root.position.set(x * SX, .56, s * .5); ch.root.rotation.set(-.4, s > 0 ? Math.PI : 0, 0, 'YXZ'); ch.hold(gunMesh(i ? GI.switchy : GI.taco, 0)); c.add(ch.root); return { ch, s, yaw: 0, hot: 0, aim: null }; });
     c.tick = (q, dt) => { for (const s of c.sh) { s.hot -= dt; let y = 0, p = 0; if (s.hot > 0 && s.aim) { s.ch.root.getWorldPosition(PUT); const w = Math.atan2(PUT.x - s.aim.x, PUT.z - s.aim.z) - q.yaw - (s.s > 0 ? Math.PI : 0); y = clamp(wrap(w), -1.15, 1.15); p = Math.atan2(s.aim.y - 1.5, Math.hypot(PUT.x - s.aim.x, PUT.z - s.aim.z)); } s.yaw += (y - s.yaw) * (1 - Math.exp(-dt * 10)); s.ch.root.rotation.y = (s.s > 0 ? Math.PI : 0) + s.yaw; s.ch.update(dt, { speed: 0, fwd: 0, crouch: true, alive: true, pitch: p + .34 }); } };
     c.dispose = () => { for (const s of c.sh) s.ch.dispose(); car.traverse(m => m.geometry?.dispose()); }; return c;

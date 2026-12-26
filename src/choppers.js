@@ -12,7 +12,7 @@ const HIGH = 28, OUT = 4; // lowest flying height, seconds it needs to leave
 export const isBird = o => o.kind === 'heli' || o.kind === 'gunner' || o.kind === 'fpv';
 // how high above its own spot the middle of one is
 export const midOf = o => o.kind === 'crate' ? o.dy ?? 1.75 : o.kind === 'fpv' ? .1 : isBird(o) ? .2 : 1.1;
-const outOf = o => o.kind === 'fpv' ? FPV_OUT : OUT;
+export const outOf = o => o.kind === 'fpv' ? FPV_OUT : OUT;
 const NAME = { heli: 'PIG PATROL', gunner: 'PIG COPTER' };
 
 export const Choppers = {

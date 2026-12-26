@@ -38,6 +38,8 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Pistol grip', 'The hand closes all the way round every pistol: palm behind the grip, fingers round the front, thumb across them.'],
+  ['Search & Destroy', 'Packages, sentries, choppers, homies and dropped guns stay from one round to the next. A package waits until somebody opens it.'],
   ['Shoot through gaps', 'Fences, rails, windows and any hole you can see through let bullets pass. The minimap turns smoothly now.'],
   ['Phones', 'A lot less to draw while you move and fight. The picture is as sharp as before.'],
   ['Changing class', 'Pick another class before you move and you have it right away.'],

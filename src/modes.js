@@ -22,6 +22,8 @@ export function placeOf(W) {
   L = { packs: [front(0), front(1)], flags: [at(-.42, N.lanes[1], 6, 2.4), [mid.x, mid.z], at(.42, N.lanes[1], 6, 2.4)], sites: [-1, 1].map(s => [0, 2].map(i => at(s * .42, N.lanes[i], 5, 1.8))) }; spots.set(W, L); return L;
 }
 
+const STAY = new Set(['crate', 'pig', 'gun', 'heli', 'gunner', 'fpv', 'bomber', 'driveby']); // carried from one round to the next
+
 export const Modes = {
   mdInit() { const m = this.cfg.mode; this.dom = m === 'dom'; this.kc = m === 'kc'; this.snd = m === 'snd'; this.point = m === 'turf' || this.dom; if (!this.host) return; if (this.dom) this.md = { F: placeOf(this.world).flags.map(([x, z], i) => ({ i, x, z, r: FLAG, o: -1, h: 0, n: [0, 0] })), t: 5 }; if (this.snd) this.md = { rn: 0, atk: rand(1) < .5 ? 0 : 1, st: 'end', t: 0, S: [], car: 0, bx: 0, by: 0, bz: 0, site: 0, act: null }; },
   /* ---- host, every step. True: the match clock is not the usual one ---- */
@@ -43,10 +45,12 @@ export const Modes = {
 
   /* ---- Search & Destroy: one life a round, one pack, two places to drop it off ---- */
   sndRound() {
-    const m = this.md; if (m.rn === SWITCH) m.atk ^= 1; m.rn++; m.st = 'pre'; m.t = PRE; m.act = null; m.site = -1; m.plan = Math.random() < .5 ? 0 : 1; this.time = ROUND; this.props.clear(); m.S = placeOf(this.world).sites[m.atk ? 0 : 1]; m.car = 0; { const P = placeOf(this.world).packs[m.atk]; this.lay(P[0], 1, P[1]); }
-    for (const p of [...this.ps.values()]) if (p.hm) this.remove(p.id); this.sendRoster(); for (const p of this.ps.values()) { p.rn = m.rn; p.eff = { pills: 0, garn: 0, rev: 0, emp: 0 }; this.spawn(p); p.safe = PRE + 2.5; }
+    const m = this.md; if (m.rn === SWITCH) m.atk ^= 1; m.rn++; m.st = 'pre'; m.t = PRE; m.act = null; m.site = -1; m.plan = Math.random() < .5 ? 0 : 1; this.time = ROUND; for (const o of [...this.props.values()]) if (!STAY.has(o.kind)) this.props.delete(o.id); /* what was called in or dropped is still there, only what was in the air a moment ago is gone */ m.S = placeOf(this.world).sites[m.atk ? 0 : 1]; m.car = 0; { const P = placeOf(this.world).packs[m.atk]; this.lay(P[0], 1, P[1]); }
+    const H = new Map(); for (const p of [...this.ps.values()]) if (p.hm) { const b = p.alive && this.ps.get(p.hm); if (b) H.set(b, [...H.get(b) || [], p]); else this.remove(p.id); } this.sendRoster(); for (const p of [...this.ps.values()]) if (!p.hm) { p.rn = m.rn; p.eff.pills = 0; this.spawn(p); p.safe = PRE + 2.5; } for (const [p, L] of H) { this.around(p, L); for (const q of L) q.safe = PRE + 2.5; }
     m.has = [0, 1].map(t => this.side(t).length); this.emit({ t: 'rnd', n: m.rn, a: m.atk, i: 0 });
   },
+  // nothing runs out and nothing goes off between two rounds
+  calm() { return !!this.snd && !this.over && /end|pre/.test(this.md?.st); },
   // the pack goes down here, on whatever is under it
   lay(x, y, z) { const m = this.md, f = this.world.ray(x, y + .6, z, 0, -1, 0, 40); m.bx = x; m.bz = z; m.by = f ? Math.max(0, y + .6 - f.t) : 0; if (m.by > 1.2 && !this.side(m.atk, true).some(p => !p.bot)) m.by = 0; /* bots only look for it downstairs */ },
   // people get the first few seconds to take it themselves
