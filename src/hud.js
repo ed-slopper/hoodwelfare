@@ -66,7 +66,7 @@ export class Hud {
       else { const me = Math.floor(G.score[p.team]), o = Math.floor(G.score[p.team ^ 1]), L = Math.max(MODES[G.cfg.mode]?.goal || MODES[G.cfg.mode]?.to || 50, me, o); set(...st(me, o), me, o, me / L, o / L, this.w2 ? '' : TEAMS[p.team].short, this.w2 ? '' : TEAMS[p.team ^ 1].short); }
       { const s = Math.ceil(G.backIn(p)); if (v.rsn !== s) { v.rsn = s; v.rs.style.display = s > 0 ? 'block' : 'none'; put(v.rs2, Math.max(1, s)); } }
       { const on = p.eff.emp > 0 && p.alive; if (v.empd !== on) { const was = v.empd; v.empd = on; v.e.classList.toggle('emp', on); if (i === 0) $('feed').classList.toggle('jam', on); v.e.classList.toggle('back', !!was && !on && p.alive); v.bk = .8; } if (v.bk > 0 && (v.bk -= dt) <= 0) v.e.classList.remove('back'); } this.marker(v, p, G); gunSight(v, p, G, dt);
-      if (dm) this.radar(v, p, G);
+      this.radar(v, p, G); /* every frame: it turns with the view, and anything slower looks like stutter */
     });
   }
   // shield marker pinned to the objective, sliding along the screen edge when it is out of view

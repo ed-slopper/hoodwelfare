@@ -38,6 +38,7 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Shoot through gaps', 'Fences, rails, windows and any hole you can see through let bullets pass. The minimap turns smoothly now.'],
   ['Phones', 'A lot less to draw while you move and fight. The picture is as sharp as before.'],
   ['Changing class', 'Pick another class before you move and you have it right away.'],
   ['Smoke, stun and flash', 'A new non-lethal slot in Create a Class. Press X, RB or the button on a phone. Nobody sees through smoke, bots included.'],
