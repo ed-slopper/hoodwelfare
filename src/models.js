@@ -141,6 +141,7 @@ export class Character {
       const A = (.72 * v + .1 * run) * (1 - Math.abs(sd) * .45); R(LHP, st * .42 + v * .16 + w * A + cr * .95 + (s.air ? .5 : 0), .1 * st, -.1 * st - cr * .12 + sw); R(RHP, -st * .16 + v * .16 - w * A + cr * .55 + (s.air ? .2 : 0), -.3 * st, .16 * st + cr * .16 - sw);
       R(LKN, -st * .42 - v * .22 - Math.max(0, c) * 1.25 * v - cr * 1.05 - (s.air ? .7 : 0)); R(RKN, -st * .3 - v * .22 - Math.max(0, -c) * 1.25 * v - cr * 1.45 - (s.air ? .5 : 0));
       if (!s.melee && this.gid && this.gid !== 'knife') { held = this.aim(s, k, v, run); if (!held && !(s.call > 0) && !(s.toss > 0)) { if (lie) { R(LSH, 1.15, 0, .25); R(LEL, 1.3, 0, 0); R(LWR, 0); } /* the free forearm lies on the ground */ else { R(LSH, .12 - w * .55 * v, 0, -.16); R(LEL, .35 + v * .7); R(LWR, 0); } } }
+      if (s.mt) { /* one hand flat on the edge, knees coming up */ R(LSH, .95, 0, -.1); R(LEL, .25); R(LWR, -.9); R(CHEST, -.3); R(LHP, 1.5, 0, -.15); R(LKN, -1.7); R(RHP, .7, 0, .1); R(RKN, -1.3); }
       if (s.call > 0) { R(LSH, 1.05, 0, .3); R(LEL, 2.25); R(LWR, 0); R(HEAD, .02, .45, .12); } // phone to the ear
       else if (s.toss > 0) { const q = 1 - s.toss / .5; /* a jump shot: up by the forehead with the elbow under it, then straight up and the wrist over */ const kk = 1 - Math.exp(-dt * 26), T = q < .32 ? [2.15, 1.75, .6] : [2.6, .1, -.9]; [LSH, LEL, LWR].forEach((j, i) => b[j].rotation.x += (T[i] - b[j].rotation.x) * kk); R(CHEST, q < .32 ? -.02 : .1, -.12); }
     }

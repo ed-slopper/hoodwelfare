@@ -368,11 +368,11 @@ export class World {
 
   /* ---------- collision ---------- */
   // whole: every box counts as filled, for where somebody can walk. Otherwise shots and eyes pass through the open parts
-  ray(ox, oy, oz, dx, dy, dz, max = 200, see = false, whole = false) {
+  ray(ox, oy, oz, dx, dy, dz, max = 200, see = false, whole = false, shot = false) {
     let best = max, n = null; if (dy < 0) { const t = -oy / dy; if (t > 0 && t < best) { best = t; n = [0, 1, 0]; } }
     const ix = 1 / (dx || 1e-9), iy = 1 / (dy || 1e-9), iz = 1 / (dz || 1e-9);
     for (const c of this.col) {
-      if (!c.on || c.see) continue; let a = (c.x0 - ox) * ix, b = (c.x1 - ox) * ix, lo = Math.min(a, b), hi = Math.max(a, b), ax = 0;
+      if (!c.on || c.see || shot && c.soft) continue; let a = (c.x0 - ox) * ix, b = (c.x1 - ox) * ix, lo = Math.min(a, b), hi = Math.max(a, b), ax = 0;
       a = (c.y0 - oy) * iy; b = (c.y1 - oy) * iy; let l = Math.min(a, b); if (l > lo) { lo = l; ax = 1; } hi = Math.min(hi, Math.max(a, b)); a = (c.z0 - oz) * iz; b = (c.z1 - oz) * iz; l = Math.min(a, b); if (l > lo) { lo = l; ax = 2; } hi = Math.min(hi, Math.max(a, b));
       if (c.gap && !whole) { if (hi < lo || hi <= 0 || lo >= best) continue; const h = through(c, ox, oy, oz, dx, dy, dz, lo, Math.min(hi, best), ax); if (!h || h.t <= 0 || h.t >= best) continue; lo = h.t; ax = h.ax; }
       if (hi >= lo && lo > 0 && lo < best) { best = lo; if (see) return { t: lo }; n = ax === 0 ? [-Math.sign(dx), 0, 0] : ax === 1 ? [0, -Math.sign(dy), 0] : [0, 0, -Math.sign(dz)]; }

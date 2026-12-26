@@ -128,7 +128,7 @@ html.tall{height:auto;overflow:hidden scroll;scrollbar-width:none}html.tall::-we
 
 /* ---- the new match display (body.w2). --u: one pixel of a 756 high screen ---- */
 .ln,.mg,.pks{display:none}
-body.w2{--u:max(.9px,calc(100vh/756));--wd:"MW Head","Bank Gothic","Eurostile Extended",Bahnschrift,Arial,sans-serif;--nr:"MW List",Bahnschrift,"Arial Narrow",Arial,sans-serif}body.w2.split{--u:max(.62px,calc(100vh/1180))}.phone body.w2{--u:1.3px}
+body.w2{--u:max(.72px,calc(100vh/945));--wd:"MW Head","Bank Gothic","Eurostile Extended",Bahnschrift,Arial,sans-serif;--nr:"MW List",Bahnschrift,"Arial Narrow",Arial,sans-serif}body.w2.split{--u:max(.5px,calc(100vh/1475))}.phone body.w2{--u:1.04px}
 .w2 .hud{font-weight:400;font-family:var(--wd);text-shadow:0 1px 2px rgba(0,0,0,.85)}
 .w2 .sco small{font:400 calc(18*var(--u))/1 var(--wd);color:#f2f5f2;letter-spacing:.02em}.w2 .sco>b{font:400 calc(18*var(--u))/1 var(--wd);letter-spacing:.04em;transform:none}.w2 .sco .w{color:#7df07c}.w2 .sco .l{color:#ff5b4e}
 .w2 .sco div[class^=r]{height:calc(27*var(--u));gap:calc(3*var(--u))}.w2 .sco div span{font-size:calc(20*var(--u));min-width:calc(58*var(--u));color:#f4f6f3}.w2 .sco .r0::before,.w2 .sco .r1::before{display:none}.w2 .sco u{width:calc(156*var(--u));height:calc(7*var(--u));background:linear-gradient(rgba(255,255,255,.42),rgba(255,255,255,.42)) center/100% 1px no-repeat;border-right:calc(2*var(--u)) solid #f2f2ee}.w2 .sco u i{background:#6fe56d;box-shadow:0 1px 2px rgba(0,0,0,.6)}.w2 .sco .r1 u i{background:#e2392c}.w2 .sco em{font:400 calc(13*var(--u))/1 var(--nr);margin-left:calc(5*var(--u))}

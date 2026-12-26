@@ -38,6 +38,8 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Vaulting', 'Jump at a window, a crate or a car to vault through or climb up. SPACE, A or the JUMP button.'],
+  ['RPG', 'He holds the rocket properly while reloading and runs slower with the launcher.'],
   ['Killstreak pictures', 'All thirteen killstreaks have a real picture now, in the menus and in the match.'],
   ['New match display', 'Green map, thin numbers and your magazine next to your spare ammo. Options, Match display switches back to the old one.'],
   ['Sharper on phones', 'Phones draw a much sharper picture with smooth edges.'],

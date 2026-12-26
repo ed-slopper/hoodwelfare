@@ -24,7 +24,7 @@ function sights(G) {
 }
 const LEAN = -.17, SN = Math.sin(.17), CS = Math.cos(.17); export const at = (u, v) => [.0228 + u * CS + v * SN, -.0872 + u * SN - v * CS];        // magazine axis: u back, v down out of the grip
 export function pistol(G, { sl = BLK, frame, guard = frame, front, bar = 0, waves, rail, edge, drum }) {
-  slide(G, sl, front, edge); sights(G);
+  slide(G, sl, front, edge); G.irons(() => sights(G));
   G.lathe([[F - .0012 - bar, .0046], [F - .0014 - bar, .0062], [F - .0009 - bar, .0068], [F + .012, .0068]], 0, .0318, bar ? OIL : '#5b5e64', S.steel, 28); G.lathe([[F - .001 - bar, .0047], [F + .01, .0046], [F + .0101, 0]], 0, .0318, DK, S.plain, 20); if (bar) for (let i = 0; i < 6; i++) G.ring(.0071, .006, .0007, 0, .0318, F - .002 - i * .0011, OIL);
   G.lathe([[F - .0006, 0], [F - .0006, .0028], [F - .0002, .0034], [F + .003, .0034]], 0, .0236, PAR, S.steel, 18);
   G.box(.0215, .003, B - F - .006, 0, .0197, (F + B) / 2, DK, S.plain, 0, .0003);
