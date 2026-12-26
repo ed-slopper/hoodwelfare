@@ -75,7 +75,7 @@ export function armShape(s, id, mask = 0) { // id: a gun, or nothing for a close
     u.set(M.uv); for (let i = 0; i < S.P.length; i += 3) for (const [a, b, c, y] of [[S.P, p, H.w, L0], [S.N, q, null, 0]]) { const l = a[i + 1] + y; for (let e = 0; e < 3; e++) b[nh * 3 + i + e] = X.getComponent(e) * a[i] + d.getComponent(e) * l + Z.getComponent(e) * a[i + 2] + (c ? c.getComponent(e) : 0); } u.set(S.U, nh * 2); S.C.forEach((c, i) => { x[(nh + i) * 2] = c; x[(nh + i) * 2 + 1] = S.K[i]; });
     const I = new Uint16Array(M.I.length + S.I.length), flip = (a, at, off, f) => { for (let i = 0; i < a.length; i += 3) { I[at + i] = a[i] + off; I[at + i + 1] = a[i + (f ? 2 : 1)] + off; I[at + i + 2] = a[i + (f ? 1 : 2)] + off; } }; flip(M.I, 0, 0, s < 0); flip(S.I, M.I.length, nh, false);
     g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(q, 3)); g.setAttribute('uv', new THREE.BufferAttribute(u, 2)); g.setAttribute('ext', new THREE.BufferAttribute(x, 2)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.addGroup(0, M.I.length, 0); g.addGroup(M.I.length, S.I.length, 1);
-    g.translate(-F.at[0], -F.at[1], -F.at[2]); g.applyQuaternion(AX); if (h) { const r = new THREE.Quaternion(...h.q); g.userData = { p: V3(...F.at).sub(H.w).applyQuaternion(r).add(V3(...h.p)), q: r.multiply(AX.clone().invert()) }; } return g;
+    const at = h?.at || F.at; g.translate(-at[0], -at[1], -at[2]); g.applyQuaternion(AX); if (h) { const r = new THREE.Quaternion(...h.q); g.userData = { p: V3(...at).sub(H.w).applyQuaternion(r).add(V3(...h.p)), q: r.multiply(AX.clone().invert()) }; } return g;
   })();
 }
 

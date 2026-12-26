@@ -20,5 +20,7 @@ for (const id in SHUT) SHUT[id].forEach((b, i) => { if (b) GR[id].r.c[i + 1] = [
 // newer guns keep their grip and fore-end where one of these has them, so they share its hands
 for (const [id, as] of Object.entries({ mp5: 'repo', m249: 'repo', sks: 'sweeper', twin: 'sweeper', hipoint: 'babyblue', deagle: 'babyblue', mac10: 'babyblue', tec9: 'babyblue' })) GR[id] = GR[as];
 GR.ghost = { r: { ...GR.babyblue.r, p: [-.0011, -.0119, .0975] }, l: { ...GR.repo.g, p: [GR.repo.g.p[0], GR.repo.g.p[1] - 0, GR.repo.g.p[2] + .035] } }; // the Glock's own grip, and the printed one in front
-GR.rpg = { r: GR.taco.r, l: { ...GR.taco.l, p: [GR.taco.l.p[0] - .009, GR.taco.l.p[1] + .008, GR.taco.l.p[2] - .012] } };
+// the launcher: the left hand from below round the wooden sleeve, and the same round the thin shaft of a fresh rocket. at: the middle of what it holds. Solved with raw/rock.js, placed with raw/hold.mjs
+GR.rpg = { r: GR.taco.r, l: { at: [-.1371, .807, .0025], p: [-.0034, -.0694, -.1698], q: [.0163, .1461, .9514, .2706], c: [[.06, .66, .33, .03], [.39, .51, .45, 0], [.45, .36, .6, -.03], [.4, .5, .57, -.06]], th: [.668, .621, .135], dir: [[.285, .224, -.265], [.717, -.116, -.191], [.984, .711, .452]], arm: [.1889, 0, 0, .982] } };
+GR.rocket = { l: { at: [-.149, .807, .0019], p: [0, 0, 0], q: [0, 0, 0, 1], c: [[.21, 1.02, .4, .03], [.54, .96, .69, 0], [.54, .72, .9, -.03], [.5, .8, .8, -.06]], th: [.331, .721, .235], dir: [[-.026, .172, -.494], [1.31, .585, -.279], [.938, .586, -.014]], arm: [.2085, 0, 0, .978] } };
 export default GR;

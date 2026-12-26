@@ -214,7 +214,7 @@ export const GUNS = [
   { id: 'mac10', name: 'MAC-10', slot: 2, d: 17, rpm: 1150, mag: 32, res: 128, rl: 1.6, sp: .055, ads: .024, rec: .009, fall: [9, 26, .4], hs: 1.3, auto: 1, zoom: 1.15, mob: 1.06, desc: 'Empties itself in under two seconds. Get close.' },
   { id: 'tec9', name: 'TEC-9', slot: 2, d: 24, rpm: 460, mag: 32, res: 128, rl: 1.7, sp: .036, ads: .0095, rec: .0115, fall: [14, 34, .5], hs: 1.4, zoom: 1.2, mob: 1.05, desc: 'As fast as you can pull it, 32 in the stick.' },
   { id: 'ghost', name: 'GHOST GUN', strk: 1, d: 88, rpm: 720, mag: 150, res: 0, rl: 1, sp: .02, ads: .0022, rec: .011, fall: [60, 140, .8], hs: 1.6, auto: 1, zoom: 1.65, mob: .97, optic: 1, desc: 'No serial number. Killstreak only.' },
-  { id: 'rpg', name: 'RPG-7', slot: 2, d: 175, rpm: 60, mag: 1, res: 2, rl: 3.3, sp: .03, ads: .002, rec: .05, fall: [150, 160, 1], hs: 1, zoom: 1.45, mob: .9, rocket: 1, desc: 'Shoulder launcher, three rockets. Clears a room, a car or the sky.' },
+  { id: 'rpg', name: 'RPG-7', slot: 2, d: 175, rpm: 60, mag: 1, res: 2, rl: 3.3, sp: .03, ads: .002, rec: .05, fall: [150, 160, 1], hs: 1, zoom: 1.45, mob: .9, jog: .8, rocket: 1, desc: 'Shoulder launcher, three rockets. Clears a room, a car or the sky.' },
 ];
 export const GI = Object.fromEntries(GUNS.map((g, i) => [g.id, i]));
 export const FINISH = [{ n: 'Factory', c: '#ffffff' }, { n: 'Bodega Teal', k: 15, c: '#4fd8d0', p: 1 }, { n: 'Hot Pink Slip', hs: 10, c: '#ff5aa8', p: 1 }, { n: 'Government Cheese', k: 75, c: '#ffc22e', p: 1 }, { n: 'Iced Out', k: 250, c: '#e6f2ff', ice: 1 }, { n: 'Solid Gold', c: '#ffc247', ice: 1, all: 1 },

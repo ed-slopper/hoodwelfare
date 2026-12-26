@@ -73,8 +73,9 @@ function frag(q) {
    g: gun offset [x, y, z, pitch, yaw, roll], on/p/q: how far the left hand has left its place, and where it is, ron/rp/rq: the right hand,
    act: how far each moving part has gone, 0..1, mag: magazine offset and tip, shell: is the round in the hand to be seen.
    beat(n, [gun jolt]) is called once as each moment n goes by */
+const Q1 = new THREE.Quaternion(), SHAFT = new THREE.Quaternion(-.2861, -.5742, .7028, .3075); // the left fist on a rocket that lies along the gun
 export function hands(o, v, p, g, dt, jolt) {
-  const id = g.id, H = HAND[id] || HAND.repo, L = LD[id] || NONE, pis = g.slot === 2 && !g.rocket, A = o.act; let G = zero(), on = 0, r = null, P = null, ron = 0; o.shell = false; o.fast = 0; o.gr = null; o.off = false; A.slide = A.bolt = A.handle = A.pump = A.lift = A.open = A.turn = A.cover = 0; o.mag = null;
+  const id = g.id, H = HAND[id] || HAND.repo, L = LD[id] || NONE, pis = g.slot === 2 && !g.rocket, A = o.act; let G = zero(), on = 0, r = null, P = null, ron = 0; o.shell = false; o.fast = 0; o.gr = null; o.off = false; o.fist = null; A.slide = A.bolt = A.handle = A.pump = A.lift = A.open = A.turn = A.cover = 0; o.mag = null;
   let now = 0; const W0 = o.ph === (o.ph = p.toss > 0 ? 't' : p.call > 0 ? 'c' : p.rl > 0 ? 'r' : v.since < 60 / g.rpm ? 's' : v.first > 0 ? 'f' : p.ins?.k === 0 ? 'i' : '') ? o.now : 0, beat = (n, j, cam, snd) => { if (now >= n && !(W0 >= n)) jolt(j, cam, snd); }, place = (at, rot) => { P = at; r = rot; };
   // the action cycles by itself: back at once, forward again within a few frames. An empty pistol stays open
   const s = v.since, dry = pis && id !== 'deuce' && p.ammo?.[p.slot]?.[0] === 0; if (H.cyc) { const c = min(H.cyc, 48 / g.rpm); A.slide = A.bolt = s < c * .45 ? 1 : 1 - go(s, c * .45, c); } if (dry) A.slide = 1; if (id === 'deuce') { A.turn = sm(s, .05, .2) - 1; A.hammer = sm(s, .1, .24) * (1 - sm(s, .3, .4)); }
@@ -106,8 +107,8 @@ export function hands(o, v, p, g, dt, jolt) {
       beat(.13, [0, -.01, .012, .09, .02, -.05], .006); beat(.41, [0, .003, -.004, .03, 0, .02]); beat(.66, [0, .003, -.004, .03, 0, .02]); beat(shut, [0, .012, -.012, -.12, 0, .06], .009);
     } else if (id === 'rpg') { // muzzle up and across, a fresh round comes up from the hip, goes in and is pushed home
       const w = sm(q, .03, .2) * (1 - sm(q, .8, .97)), far = 1 - hit(q, .14, .4), out = 1 - sm(q, .44, .66), home = go(q, .64, .7); G = [-.07 * w, -.045 * w, .2 * w, .2 * w, .3 * w, -.1 * w];
-      const m = o.mag = { p: [-.16 * far, -.42 * far + .012 * out * (1 - far), -.2 * out + .22 * far], a: -.5 * far, top: [0, .028, -.45] }; o.off = q < .13; const s = q < .72 ? 1 : 1 - sm(q, .72, .76);
-      on = sm(q, .02, .12) * (1 - sm(q, .8, .93)); place([m.p[0] * s - .022, m.p[1] * s - .034 - .03 * (1 - s), -.47 + m.p[2] * s + .1 * (1 - s)], [1.0, -.35, -.25]);
+      const m = o.mag = { p: [-.16 * far, -.42 * far + .012 * out * (1 - far), -.2 * out + .22 * far], a: -.5 * far, top: [0, .028, -.45] }; o.off = q < .13; const s = 1 - sm(q, .75, .84);
+      /* the fist is closed round the shaft behind the green part and goes wherever the rocket goes, until it is home */ on = sm(q, .02, .12) * (1 - sm(q, .77, .93)); { const a = m.a, S = sin(a) * .05, C = cos(a) * .05, z = 1 - s; Q1.setFromEuler(E.set(a, 0, 0)).multiply(SHAFT); place([m.p[0] - .02 * z, .028 + m.p[1] - S - .035 * z, -.45 + m.p[2] + C + .03 * z], [Q1.x, Q1.y, Q1.z, Q1.w]); o.fist = 'rocket'; }
       beat(.42, [0, .004, 0, .02, 0, .02]); beat(.5, null, 0, 'mag'); beat(.7, [0, .004, .03, .05, 0, .03], .006, 'magin');
     } else if (L.pose) {
       const out = .19, in1 = .6, set = min(.6 + .235 / R, .705), r0 = .76, back = .05 / R, home = min(r0 + .195 / R, .925) - r0, far = go(q, out + .02, .35) - hit(q, .4, .585), pop = q < .4 ? hit(q, out - .005, out + .025) : key(q, [[.4, 1], [.575, .8], [in1, .42], [in1 + (set - in1) * .7, .3]]) * (1 - go(q, set - .025, set));
@@ -137,7 +138,7 @@ export function hands(o, v, p, g, dt, jolt) {
   o.hide = id === 'rpg' && !(p.rl > 0) && p.ammo?.[p.slot]?.[0] === 0; o.now = now;
   // the gun drifts to where this wants it, quickly; a cancelled reload eases out instead of jumping
   const k = 1 - exp(-dt * (p.rl > 0 ? 60 : p.ins ? 16 : 24)); for (let i = 0; i < 6; i++) o.g[i] += (G[i] - o.g[i]) * k;
-  o.on = on > o.on || P ? on : o.on * exp(-dt * 20); if (o.on < .015) o.on = 0; if (P) { o.p.set(...P); o.q.setFromEuler(E.set(...r)); }
+  o.on = on > o.on || P ? on : o.on * exp(-dt * 20); if (o.on < .015) o.on = 0; if (P) { o.p.set(...P); r.length > 3 ? o.q.set(...r) : o.q.setFromEuler(E.set(...r)); }
   o.ron = ron; if (ron > 0) { const a = A.lift * 1.02, x = .05, y = -.03, C = cos(a), S = sin(a); o.rp.set(x * C - y * S, .0245 + x * S + y * C, .037 + A.bolt * H.tr); o.rq.setFromEuler(E.set(.15, .25, -.35 + a * .55)); }
   return o;
 }
@@ -154,13 +155,13 @@ export function setParts(m, parts, mag, o, id) {
 }
 /* ---------- carrying it ---------- */
 // at a run [x, y, z, pitch, yaw, roll]: long guns across the chest, pistols up beside the shoulder
-const RUN = { long: [-.055, -.035, .02, -.16, .74, .3], pis: [-.015, -.035, .05, .5, .16, .1] }, SLIDE = [-.02, .012, .02, .05, .1, .34];
+const RUN = { rocket: [-.075, -.075, .05, .42, .62, .16], long: [-.055, -.035, .02, -.16, .74, .3], pis: [-.015, -.035, .05, .5, .16, .1] }, SLIDE = [-.02, .012, .02, .05, .1, .34];
 /* the walk is a flat figure of eight; the turn of the gun follows a little behind its place, like something with weight.
    s: { th: step angle, mv: 0..1 walking, run: 0..1, slide: 0..1, prone: 0..1 getting down, t, lx: lean, air } */
-export function carry(s, pis) {
-  const { th, mv, run, t } = s, R = pis ? RUN.pis : RUN.long, w = mv * (1 - run), x = cos(th), y = cos(2 * th), xl = cos(th - .55), yl = cos(2 * th - .7), rest = (1 - mv) * (1 - s.slide), o = zero();
+export function carry(s, pis, big) {
+  const { th, mv, run, t } = s, R = big ? RUN.rocket : pis ? RUN.pis : RUN.long, w = mv * (1 - run), x = cos(th), y = cos(2 * th), xl = cos(th - .55), yl = cos(2 * th - .7), rest = (1 - mv) * (1 - s.slide), o = zero();
   o[0] = x * .0085 * w + sin(t * .75) * .0012 * rest; o[1] = (y - 1) * .0052 * w + sin(t * 1.5) * .0022 * rest; o[2] = yl * .002 * w; o[3] = yl * .0075 * w + sin(t * 1.5 - .7) * .0045 * rest; o[4] = -xl * .012 * w + sin(t * .75 - .5) * .003 * rest; o[5] = xl * .016 * w;
-  if (run > 0) { const b = mv * run, k = pis ? 1 : .85; for (let i = 0; i < 6; i++) o[i] += R[i] * run; o[0] += x * .034 * k * b; o[1] += (y * .019 - .008 * x) * b; o[2] += xl * .014 * b; o[3] += yl * .055 * b; o[4] += xl * .1 * k * b; o[5] += xl * .085 * b; }
+  if (run > 0) { const b = mv * run, k = pis ? 1 : big ? .5 : .85, h = big ? .55 : 1; for (let i = 0; i < 6; i++) o[i] += R[i] * run; o[0] += x * .034 * k * b; o[1] += (y * .019 - .008 * x) * b; o[2] += xl * .014 * b * h; o[3] += yl * .055 * b * h; o[4] += xl * .1 * k * b; o[5] += xl * .085 * b * h; }
   if (s.slide > 0) for (let i = 0; i < 6; i++) o[i] += SLIDE[i] * s.slide; if (s.prone > 0) { o[1] -= .1 * s.prone; o[3] -= .22 * s.prone; o[5] += .25 * s.prone; } o[5] -= s.lx * .22; o[0] += s.lx * .02; return o;
 }
 // swapping: q 0..1 over the draw time, first the old gun drops away, then the new one swings up and settles
