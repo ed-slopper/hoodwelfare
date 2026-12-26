@@ -63,7 +63,7 @@ function looks(p, row, L, k, cols, pic) { const has = o => isOpen(M.prof, k, o.i
   const open = L.filter(has).length; strip(p, k === 'em' ? 'Emblems' : 'Banners', `${open} of ${L.length} unlocked`); const g = tiles(p, row, cols, L, (b, o) => { b.append(pic(o.id)); b.setAttribute('aria-label', o.n); if (o.id === cur) b.classList.add('sel'); lockTag(b, o); }, (o, i, b) => { if (!has(o)) return M.sfx('no'); M.prof[k] = o.id; M.save(); M.sfx('ok'); for (const q of grid.L) q.classList.toggle('sel', q === b); say(o); }, o => { show(o.id); say(o); }); g.classList.add('g-' + k);
   const t = el('p', 'mi-say', p), say = o => { t.replaceChildren(); el('b', '', t, o.n); el('span', '', t, !has(o) ? `Unlocks at level ${o.lv}` : lookOf(M.prof)[k] === o.id ? 'In use' : 'Unlocked'); }; say(L.find(o => o.id === cur));
 }
-const ic = id => { const e = el('em', 'ks-i'); e.innerHTML = flat(id); return e; };
+const ic = id => { const e = el('em', 'ks-i'); e.innerHTML = streakMark(id) || flat(id); return e; };
 function streaks(p, n) {
   let d = [...setups(M.prof).L[n]], full = 0; p.classList.add('ks'); const h = el('small', '', strip(p, 'Killstreaks ' + (n + 1))), top = el('div', 'mi-three', p), shut = i => !inPrivate() && !isOpen(M.prof, 's', STREAKS[i].id);
   const flip = i => {

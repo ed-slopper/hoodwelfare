@@ -79,9 +79,11 @@ function sticker(key, draw, size, steel) {
   }), size, size);
 }
 export const emblem = (id, size = 32) => { const e = EMBLEMS.find(e => e.id === id) || EMBLEMS[0]; return sticker('e' + e.id, e.d, size); };
-export const streakPic = (id, size = 48) => sticker('s' + id, STREAK[id] || STREAK.fpv, size, true);
+// killstreaks have a photo each, cut out: assets/ks-id.avif. The drawn one stands in until it has loaded
+const shots = {}, KS = ['snitch', 'crate', 'homies', 'pig', 'bomber', 'fpv', 'driveby', 'support', 'patrol', 'ghost', 'gunner', 'scam', 'swat']; for (const id of KS) { const i = shots[id] = new Image(); i.decoding = 'async'; i.src = `assets/ks-${id}.avif`; }
+export const streakPic = (id, size = 48) => { const i = shots[id]; if (!i?.naturalWidth) return sticker('s' + id, STREAK[id] || STREAK.fpv, size, true); return copy(keep('p' + id + size, () => { const c = cv(size, size), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(i, 0, 0, size, size); return c; }), size, size); };
 // the same picture as a piece of html, for screens built from strings; '' for anything that is not a killstreak
-export const streakMark = id => id === 'knife' || id === 'lethal' || !STREAK[id] ? '' : `<svg viewBox="0 0 48 48" aria-hidden="true"><image width="48" height="48" href="${keep('u' + id, () => streakPic(id, 96).toDataURL())}"/></svg>`;
+export const streakMark = id => shots[id] ? `<svg viewBox="0 0 48 48" aria-hidden="true"><image width="48" height="48" href="assets/ks-${id}.avif"/></svg>` : '';
 
 /* ---------- banners ---------- */
 let grain; const noise = () => { if (grain) return grain; grain = cv(256, 128); const g = grain.getContext('2d'), m = g.createImageData(256, 128), r = rng(77); for (let i = 0; i < m.data.length; i += 4) { m.data[i] = m.data[i + 1] = m.data[i + 2] = 128 + (r() - .5) * 150; m.data[i + 3] = 60; } g.putImageData(m, 0, 0); return grain; };

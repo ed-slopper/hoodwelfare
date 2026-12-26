@@ -38,6 +38,7 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Killstreak pictures', 'All thirteen killstreaks have a real picture now, in the menus and in the match.'],
   ['New match display', 'Green map, thin numbers and your magazine next to your spare ammo. Options, Match display switches back to the old one.'],
   ['Sharper on phones', 'Phones draw a much sharper picture with smooth edges.'],
   ['RPG-7', 'A shoulder launcher for your second slot. Three rockets, good against people, cars, drones and helicopters.'],
