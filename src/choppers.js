@@ -10,6 +10,8 @@ import { FPV_OUT, LOAD } from './fpv.js';
 const GHOST = pbit('ghost'), v3 = (x, y, z) => new THREE.Vector3(x, y, z), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), r1 = v => +v.toFixed(1), num = (v, a, b) => Number.isFinite(v) ? clamp(v, a, b) : 0;
 const HIGH = 28, OUT = 4; // lowest flying height, seconds it needs to leave
 export const isBird = o => o.kind === 'heli' || o.kind === 'gunner' || o.kind === 'fpv';
+// how high above its own spot the middle of one is
+export const midOf = o => o.kind === 'crate' ? o.dy ?? 1.75 : o.kind === 'fpv' ? .1 : isBird(o) ? .2 : 1.1;
 const outOf = o => o.kind === 'fpv' ? FPV_OUT : OUT;
 const NAME = { heli: 'PIG PATROL', gunner: 'PIG COPTER' };
 
@@ -34,7 +36,7 @@ export const Choppers = {
     const m = this.muzzleOf(o), hit = Math.random() < (man ? .36 : .3) * (q.prone ? .7 : q.crouch ? .85 : 1), e = hit ? .14 : 1.4; this.emit({ t: 'spray', id: o.id, x: r1(m.x), y: r1(m.y), z: r1(m.z), a: r1(q.x + rand(-e, e)), b: r1(hit ? q.y + 1 : q.y + .05), c: r1(q.z + rand(-e, e)) }); if (hit) this.damage(q, (man ? 20 : 17) * (this.ffa ? .75 : 1), own, NAME[o.kind], false, true, o);
   },
   shotDown(o, by) { o.hp = 0; o.vy = 1; if (by?.hm) by = this.ps.get(by.hm); if (by) by.score += o.kind === 'fpv' ? 75 : 200; this.emit({ t: 'crash', id: o.id, i: by?.id, k: o.kind === 'fpv' ? 2 : o.kind === 'gunner' ? 1 : 0, m: o.team }); },
-  crashed(e, p) { const s = ['Pig Patrol', 'Pig Copter', 'Trap Drone'][e.k] || 'Pig Patrol'; if (p) this.hud.feed({ a: this.nameOf(p), at: p.team, verb: 'shot down', b: s, bt: e.m, ic: ['patrol', 'gunner', 'fpv'][e.k] || 'patrol', w: s, ffa: this.ffa }); if (p?.local >= 0) this.hud.center(p.local, `${s.toUpperCase()} DOWN`, 'Good riddance'); play('boom', e.k === 2 ? .2 : .5); },
+  crashed(e, p) { if (e.k === 3) this.dropLost(e); const s = ['Pig Patrol', 'Pig Copter', 'Trap Drone', 'Prison Drone'][e.k] || 'Pig Patrol'; if (p) this.hud.feed({ a: this.nameOf(p), at: p.team, verb: 'shot down', b: s, bt: e.m, ic: ['patrol', 'gunner', 'fpv', 'crate'][e.k] || 'patrol', w: s, ffa: this.ffa }); if (p?.local >= 0) this.hud.center(p.local, `${s.toUpperCase()} DOWN`, e.k === 3 && !e.g ? 'The package is coming down' : 'Good riddance'); play('boom', e.k > 1 ? .2 : .5); },
 
   /* ---------- at the gun of the Pig Copter ---------- */
   pilot(p) { if (!p?.alive || this.over || !(p.local >= 0 || p.owner)) return null; for (const o of this.props.values()) if ((o.kind === 'gunner' || o.kind === 'fpv') && o.by === p.id && o.hp > 0 && o.t > outOf(o)) return o; return null; },
@@ -75,7 +77,7 @@ export const Choppers = {
     }; g.dispose = () => hum(n); return g;
   },
   // a chopper's outline for bullets: fat balls for the cabin, small ones for the tail
-  birdHit(o, d, e, max) { let best = null; for (const [f, y, r] of e.kind === 'fpv' ? [[0, .25, .75]] : [[-1.1, .1, 1.25], [.5, .2, 1.3], [3.2, .4, .5], [5, .8, .55]]) { const x = e.x + Math.sin(e.yaw) * f - o.x, Y = e.y + y - o.y, z = e.z + Math.cos(e.yaw) * f - o.z, b = x * d.x + Y * d.y + z * d.z; if (b > 0 && b < max && x * x + Y * Y + z * z - b * b < r * r && (!best || b < best[0])) best = [Math.max(.1, b - r * .7), false]; } return best; },
+  birdHit(o, d, e, max) { let best = null; for (const [f, y, r] of e.kind === 'crate' ? [[e.df || 0, e.dy ?? 1.75, .85]] : e.kind === 'fpv' ? [[0, .1, .85]] : [[-1.1, .1, 1.25], [.5, .2, 1.3], [3.2, .4, .5], [5, .8, .55]]) { const x = e.x + Math.sin(e.yaw) * f - o.x, Y = e.y + y - o.y, z = e.z + Math.cos(e.yaw) * f - o.z, b = x * d.x + Y * d.y + z * d.z; if (b > 0 && b < max && x * x + Y * Y + z * z - b * b < r * r && (!best || b < best[0])) best = [Math.max(.1, b - r * .7), false]; } return best; },
 };
 
 /* ---------- the gunner's screen: a sight, the time left, a red box round every enemy in the open and a blue mark over friends ---------- */

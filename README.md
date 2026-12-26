@@ -49,7 +49,7 @@ Kills made by a streak do not count toward the next one. In Team Deathmatch, a t
 
 ## Ranks
 
-15 guns, 30 attachments and 15 perks to build classes from. 70 ranks, each with its own badge, then 10 prestiges. Ranks open guns, perks, grenades, killstreaks, emblems and banners. Kills and headshots with a gun open its attachments and skins. Challenges pay extra XP. Everything is saved in the browser on your own phone or computer, so clearing browser data resets it.
+16 guns including an RPG, 30 attachments and 15 perks to build classes from. 70 ranks, each with its own badge, then 10 prestiges. Ranks open guns, perks, grenades, killstreaks, emblems and banners. Kills and headshots with a gun open its attachments and skins. Challenges pay extra XP. Everything is saved in the browser on your own phone or computer, so clearing browser data resets it.
 
 ## Multiplayer
 
@@ -76,7 +76,7 @@ There is no build step. Uses [three.js](https://threejs.org) and PeerJS, both MI
 
 ## Look
 
-One look: grimy streets under dirty clouds with a low sun breaking through, contact shading, weathered walls and lit haze on the versus maps, night on the zombies maps. OPTIONS has low, medium, high and ultra graphics. Guns, cars and buildings are generated in code.
+One look: grimy streets under dirty clouds with a low sun breaking through, contact shading, weathered walls and lit haze on the versus maps, night on the zombies maps. OPTIONS has low, medium, high and ultra graphics. Guns, cars and buildings are generated in code. If a match runs slow, the graphics go down one step by themselves (OPTIONS can turn that off).
 
 Walk over a gun dropped by a fallen player and press E (X on a pad) to swap it for yours, or to grab ammo if you already carry one.
 

@@ -34,7 +34,7 @@ export const HAND = {
   pastdue: { b: 1.15, u: 1.2, l: .16, r: 1.1, w: 12, z: .56, cam: .018, heft: 1.4, tr: .068 },
   defroster: { b: 1.2, u: 1.2, l: .15, r: 1.2, w: 17, z: .5, cam: .01, heft: 1.2 },
 };
-HAND.nasal = HAND.sweeper; HAND.ghost = { at: [-.012, -.012, .02, .02], b: 1.3, u: 1.2, l: .15, r: 1, w: 24, z: .5, cam: .006, heft: 1, cyc: .06, tr: .021 };
+HAND.rpg = { at: [-.005, .035, .03, .03], b: 1.2, u: 1.2, l: .2, r: 1.2, w: 9.5, z: .55, cam: .02, heft: 1.5 }; HAND.nasal = HAND.sweeper; HAND.ghost = { at: [-.012, -.012, .02, .02], b: 1.3, u: 1.2, l: .15, r: 1, w: 24, z: .5, cam: .006, heft: 1, cyc: .06, tr: .021 };
 /* reload, per gun. at/r: where the palm holds the magazine and how the wrist turns. top: what the magazine turns about. pop: how it breaks free, off: the way it leaves,
    rock: how far it tips. rack: where the palm lies on the slide or handle, pull: which way that goes. pose: gun while the magazine is out [x, y, z, pitch, yaw, roll], rp: while racking */
 export const PUMP = .085; // metres the fore-end slides
@@ -74,7 +74,7 @@ function frag(q) {
    act: how far each moving part has gone, 0..1, mag: magazine offset and tip, shell: is the round in the hand to be seen.
    beat(n, [gun jolt]) is called once as each moment n goes by */
 export function hands(o, v, p, g, dt, jolt) {
-  const id = g.id, H = HAND[id] || HAND.repo, L = LD[id] || NONE, pis = g.slot === 2, A = o.act; let G = zero(), on = 0, r = null, P = null, ron = 0; o.shell = false; o.fast = 0; o.gr = null; o.off = false; A.slide = A.bolt = A.handle = A.pump = A.lift = A.open = A.turn = A.cover = 0; o.mag = null;
+  const id = g.id, H = HAND[id] || HAND.repo, L = LD[id] || NONE, pis = g.slot === 2 && !g.rocket, A = o.act; let G = zero(), on = 0, r = null, P = null, ron = 0; o.shell = false; o.fast = 0; o.gr = null; o.off = false; A.slide = A.bolt = A.handle = A.pump = A.lift = A.open = A.turn = A.cover = 0; o.mag = null;
   let now = 0; const W0 = o.ph === (o.ph = p.toss > 0 ? 't' : p.call > 0 ? 'c' : p.rl > 0 ? 'r' : v.since < 60 / g.rpm ? 's' : v.first > 0 ? 'f' : p.ins?.k === 0 ? 'i' : '') ? o.now : 0, beat = (n, j, cam, snd) => { if (now >= n && !(W0 >= n)) jolt(j, cam, snd); }, place = (at, rot) => { P = at; r = rot; };
   // the action cycles by itself: back at once, forward again within a few frames. An empty pistol stays open
   const s = v.since, dry = pis && id !== 'deuce' && p.ammo?.[p.slot]?.[0] === 0; if (H.cyc) { const c = min(H.cyc, 48 / g.rpm); A.slide = A.bolt = s < c * .45 ? 1 : 1 - go(s, c * .45, c); } if (dry) A.slide = 1; if (id === 'deuce') { A.turn = sm(s, .05, .2) - 1; A.hammer = sm(s, .1, .24) * (1 - sm(s, .3, .4)); }
@@ -104,6 +104,11 @@ export function hands(o, v, p, g, dt, jolt) {
       const k = cl((q - .2) / .5) * 2, c = k % 1, n = min(1, Math.floor(k)), d = q >= .7 ? 0 : c < .72 ? 1 - hit(c, .2, .72) : sm(c, .8, 1) * (n ? .4 : .7), away = q < .2 ? 1 : d; on = sm(q, .02, .12) * (1 - sm(q, shut + .02, .96));
       place(q < shut - .06 ? [-.012 + (n ? .012 : -.012) - .07 * away, -.012 - .22 * away, -.03 + .12 * away] : [-.02, -.055 + .02 * cl_, -.2], [1.15, -.45, -.2]); o.shell = q > .2 && q < .7 && c < .76; o.nose = [.012, .033, -.018];
       beat(.13, [0, -.01, .012, .09, .02, -.05], .006); beat(.41, [0, .003, -.004, .03, 0, .02]); beat(.66, [0, .003, -.004, .03, 0, .02]); beat(shut, [0, .012, -.012, -.12, 0, .06], .009);
+    } else if (id === 'rpg') { // muzzle up and across, a fresh round comes up from the hip, goes in and is pushed home
+      const w = sm(q, .03, .2) * (1 - sm(q, .8, .97)), far = 1 - hit(q, .14, .4), out = 1 - sm(q, .44, .66), home = go(q, .64, .7); G = [-.07 * w, -.045 * w, .2 * w, .2 * w, .3 * w, -.1 * w];
+      const m = o.mag = { p: [-.16 * far, -.42 * far + .012 * out * (1 - far), -.2 * out + .22 * far], a: -.5 * far, top: [0, .028, -.45] }; o.off = q < .13; const s = q < .72 ? 1 : 1 - sm(q, .72, .76);
+      on = sm(q, .02, .12) * (1 - sm(q, .8, .93)); place([m.p[0] * s - .022, m.p[1] * s - .034 - .03 * (1 - s), -.47 + m.p[2] * s + .1 * (1 - s)], [1.0, -.35, -.25]);
+      beat(.42, [0, .004, 0, .02, 0, .02]); beat(.5, null, 0, 'mag'); beat(.7, [0, .004, .03, .05, 0, .03], .006, 'magin');
     } else if (L.pose) {
       const out = .19, in1 = .6, set = min(.6 + .235 / R, .705), r0 = .76, back = .05 / R, home = min(r0 + .195 / R, .925) - r0, far = go(q, out + .02, .35) - hit(q, .4, .585), pop = q < .4 ? hit(q, out - .005, out + .025) : key(q, [[.4, 1], [.575, .8], [in1, .42], [in1 + (set - in1) * .7, .3]]) * (1 - go(q, set - .025, set));
       const up = sm(q, 0, .1), over = sm(q, set + .005, r0 - .01), end = 1 - sm(q, .9, 1); G = mix(mix(zero(), L.pose, up), L.rp, over); G = G.map(x => x * end); { const w = sm(q, out + .02, .4) * (1 - sm(q, .42, set)); G[1] -= .012 * w; G[3] += .05 * w; G[5] += .08 * w; }
@@ -129,7 +134,7 @@ export function hands(o, v, p, g, dt, jolt) {
     else if (id === 'deuce') { const k = sm(u, .14, .28) * (1 - go(u, .62, .7)); A.open = k; A.turn = -3 * hit(u, .24, .72); G = [-.04 * w, .02 * w, 0, .16 * w, .2 * w, -.2 * w]; beat(.68, [.01, -.004, 0, .04, -.08, .14], .006); beat(.63, null, 0, 'rack'); }
     if (see !== null) { const Q = along(LOOKS[pis ? 'pis' : 'long'], see); G = G.map((x, i) => x + Q[i]); if (u < .1) { on = 0; P = null; } beat(-1.95, [0, .006, 0, .03, 0, .02]); }
   }
-  o.now = now;
+  o.hide = id === 'rpg' && !(p.rl > 0) && p.ammo?.[p.slot]?.[0] === 0; o.now = now;
   // the gun drifts to where this wants it, quickly; a cancelled reload eases out instead of jumping
   const k = 1 - exp(-dt * (p.rl > 0 ? 60 : p.ins ? 16 : 24)); for (let i = 0; i < 6; i++) o.g[i] += (G[i] - o.g[i]) * k;
   o.on = on > o.on || P ? on : o.on * exp(-dt * 20); if (o.on < .015) o.on = 0; if (P) { o.p.set(...P); o.q.setFromEuler(E.set(...r)); }
@@ -145,7 +150,7 @@ export function setParts(m, parts, mag, o, id) {
   if (parts.cyl) { const c = parts.cyl, a = A.turn * PI / 3, b = A.open * 1.75, Y = .016, px = -.008, py = -.009, x = Y * sin(a), y = Y - Y * cos(a); c.rotation.z = a + b; const C = cos(b), S = sin(b); c.position.set(px + (x - px) * C - (y - py) * S, py + (x - px) * S + (y - py) * C, 0); }
   for (const [n, a, y0, z0] of [['bar', -A.open * .78, -.006, -.066], ['cover', (A.cover || 0) * 1.15, .0445, .05]]) if (parts[n]) { const C = cos(a), S = sin(a); parts[n].rotation.x = a; parts[n].position.set(0, y0 - y0 * C + z0 * S, z0 - y0 * S - z0 * C); }
   if (parts.hammer) { const a = (A.hammer || 0) * .55, y = .013, z0 = .008; parts.hammer.rotation.x = a; parts.hammer.position.set(0, y - y * cos(a) + z0 * sin(a), z0 - y * sin(a) - z0 * cos(a)); }
-  if (mag) { const q = o.mag; if (q) { const C = cos(q.a), S = sin(q.a), [, y, zz] = q.top; mag.rotation.x = q.a; mag.position.set(q.p[0], y + q.p[1] - (y * C - zz * S), zz + q.p[2] - (y * S + zz * C)); mag.visible = !o.off; } else { mag.rotation.x = 0; mag.position.set(0, 0, 0); mag.visible = true; } }
+  if (mag) { const q = o.mag; if (q) { const C = cos(q.a), S = sin(q.a), [, y, zz] = q.top; mag.rotation.x = q.a; mag.position.set(q.p[0], y + q.p[1] - (y * C - zz * S), zz + q.p[2] - (y * S + zz * C)); mag.visible = !o.off; } else { mag.rotation.x = 0; mag.position.set(0, 0, 0); mag.visible = !o.hide; } }
 }
 /* ---------- carrying it ---------- */
 // at a run [x, y, z, pitch, yaw, roll]: long guns across the chest, pistols up beside the shoulder

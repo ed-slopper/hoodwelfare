@@ -9,7 +9,7 @@ import { navOf } from './bots-nav.js';
 import { upOf } from './bots-up.js';
 const QUIET = pbit('quiet'), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), hyp = Math.hypot, bearing = (p, x, z) => Math.atan2(p.x - x, p.z - z), chance = k => Math.random() < k;
 // distance each gun likes, and where it stops being any use
-const RANGE = { switchy: [8, 26], babyblue: [13, 40], deuce: [15, 42], taco: [16, 55], repo: [23, 70], sweeper: [4.5, 17], pastdue: [34, 120], mp5: [9, 32], sks: [24, 72], twin: [3.5, 12], m249: [18, 60], hipoint: [11, 34], deagle: [14, 40], mac10: [6, 20], tec9: [10, 30], ghost: [16, 60] };
+const RANGE = { switchy: [8, 26], babyblue: [13, 40], deuce: [15, 42], taco: [16, 55], repo: [23, 70], sweeper: [4.5, 17], pastdue: [34, 120], mp5: [9, 32], sks: [24, 72], twin: [3.5, 12], m249: [18, 60], hipoint: [11, 34], deagle: [14, 40], mac10: [6, 20], tec9: [10, 30], ghost: [16, 60], rpg: [16, 60] };
 
 /* ---- what a team knows together ---- */
 class Board {

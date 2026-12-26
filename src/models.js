@@ -39,7 +39,7 @@ const prints = {}; function print(text, col, V) { // chest and back graphics tha
   const g = new THREE.Group(); for (const a of [0, 1]) { const q = new THREE.CylinderGeometry(.192, .184, .2, 20, 1, true, (a ? 0 : Math.PI) - .72, 1.44); q.scale(1, 1, a ? .72 : .82); const m = new THREE.Mesh(q, prints[key]); m.position.y = -.035; g.add(m); } return g;
 }
 const Y = new THREE.Vector3(0, 1, 0), E = new THREE.Euler(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), qP = new THREE.Quaternion(), qG = new THREE.Quaternion(), qH = new THREE.Quaternion(), qU = new THREE.Quaternion(), qF = new THREE.Quaternion(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), vS = new THREE.Vector3(), vW = new THREE.Vector3(), vD = new THREE.Vector3(), vU = new THREE.Vector3(), vF = new THREE.Vector3(), vN = new THREE.Vector3(), vZ = new THREE.Vector3(), vA = new THREE.Vector3(), vG = new THREE.Vector3(), mB = new THREE.Matrix4(), OFF = { grip: new THREE.Vector3(0, .055, .014), hx: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2) };
-const PISTOL = new Set(['switchy', 'babyblue', 'deuce', 'hipoint', 'deagle', 'mac10', 'tec9']), FORE = { mp5: -.22, sks: -.25, twin: -.23, m249: -.22, taco: -.185, repo: -.23, sweeper: -.27, pastdue: -.23, defroster: -.2, ghost: -.24 };
+const PISTOL = new Set(['switchy', 'babyblue', 'deuce', 'hipoint', 'deagle', 'mac10', 'tec9']), FORE = { mp5: -.22, sks: -.25, twin: -.23, m249: -.22, taco: -.185, repo: -.23, sweeper: -.27, pastdue: -.23, defroster: -.2, ghost: -.24, rpg: -.19 };
 export class Character {
   constructor(o) {
     if (LOOK > 1 && o.ppl) return this.person(o);
@@ -214,6 +214,7 @@ export const GUNS = [
   { id: 'mac10', name: 'MAC-10', slot: 2, d: 17, rpm: 1150, mag: 32, res: 128, rl: 1.6, sp: .055, ads: .024, rec: .009, fall: [9, 26, .4], hs: 1.3, auto: 1, zoom: 1.15, mob: 1.06, desc: 'Empties itself in under two seconds. Get close.' },
   { id: 'tec9', name: 'TEC-9', slot: 2, d: 24, rpm: 460, mag: 32, res: 128, rl: 1.7, sp: .036, ads: .0095, rec: .0115, fall: [14, 34, .5], hs: 1.4, zoom: 1.2, mob: 1.05, desc: 'As fast as you can pull it, 32 in the stick.' },
   { id: 'ghost', name: 'GHOST GUN', strk: 1, d: 88, rpm: 720, mag: 150, res: 0, rl: 1, sp: .02, ads: .0022, rec: .011, fall: [60, 140, .8], hs: 1.6, auto: 1, zoom: 1.65, mob: .97, optic: 1, desc: 'No serial number. Killstreak only.' },
+  { id: 'rpg', name: 'RPG-7', slot: 2, d: 175, rpm: 60, mag: 1, res: 2, rl: 3.3, sp: .03, ads: .002, rec: .05, fall: [150, 160, 1], hs: 1, zoom: 1.45, mob: .9, rocket: 1, desc: 'Shoulder launcher, three rockets. Clears a room, a car or the sky.' },
 ];
 export const GI = Object.fromEntries(GUNS.map((g, i) => [g.id, i]));
 export const FINISH = [{ n: 'Factory', c: '#ffffff' }, { n: 'Bodega Teal', k: 15, c: '#4fd8d0', p: 1 }, { n: 'Hot Pink Slip', hs: 10, c: '#ff5aa8', p: 1 }, { n: 'Government Cheese', k: 75, c: '#ffc22e', p: 1 }, { n: 'Iced Out', k: 250, c: '#e6f2ff', ice: 1 }, { n: 'Solid Gold', c: '#ffc247', ice: 1, all: 1 },

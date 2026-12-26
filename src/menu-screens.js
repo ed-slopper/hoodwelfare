@@ -38,6 +38,9 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['RPG-7', 'A shoulder launcher for your second slot. Three rockets, good against people, cars, drones and helicopters.'],
+  ['Shoot down drones', 'Every enemy drone can be shot out of the air. Hit the package drone and its load drops right there.'],
+  ['Smoother by itself', 'If a match runs slow, the graphics go down one step. You can turn that off in Options.'],
   ['Sharper maps', 'New map pictures, big enough for a 4K TV.'],
   ['Man down', 'A skull floats over the spot where a teammate died.'],
   ['Whole screen on iPhone', 'Swipe up to tuck the browser bar away, or put the game on your Home Screen and never see it.'],
@@ -133,6 +136,7 @@ S.settings = {
       sl('Volume', 'Everything at once.', v, 'all', 0, 1, { sep: true }), { t: 'Sound', desc: 'Guns, voices, music and more, each on its own.', on: () => M.go('sound') },
       { t: 'Microphone', desc: 'Voice chat in online rooms. Always on, no button to hold. Your team hears you in a match, everybody hears you in the lobby.', val: () => onoff(s.mic !== false), step: () => { s.mic = s.mic === false; A().saved(); } },
       { t: 'Graphics', sep: true, desc: 'Low is for phones and old laptops. Ultra needs a strong graphics card.', val: () => ({ low: 'Low', med: 'Medium', high: 'High', ultra: 'Ultra' })[s.quality] || 'Medium', step: d => { s.quality = turn(['low', 'med', 'high', 'ultra'], s.quality, d); A().saved('q'); } },
+      { t: 'Lower graphics when slow', desc: 'If a match runs badly for a while, the graphics go down one step by themselves.', val: () => onoff(s.auto !== false), step: () => { s.auto = s.auto === false; A().saved(); } },
       { t: 'Moving background', desc: 'The picture behind the menus moves.', val: () => onoff(s.splash !== false), step: () => { s.splash = s.splash === false; A().saved(); M.moving(); } }, sw('Killcams', 'Shows how you got killed.', s, 'kc'), sw('Gore', 'Wounds, blood pools and lost limbs. Off keeps only a little blood.', s, 'gore'), iphone ? !inApp && { t: 'Hide the browser bar', desc: 'Two ways to play on the whole screen on an iPhone.', on: showCard } : sw('Full screen in matches', 'Goes full screen when a match starts.', s, 'full')];
   },
 };

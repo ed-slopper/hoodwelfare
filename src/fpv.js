@@ -11,7 +11,7 @@ export const LOAD = 3, FPV_OUT = 1.2; // grenades on board, seconds it needs to 
 const SKY = 26, SPAN = .5, BOOM = { id: 'frag', r: 6, dm: 135 }, G0 = 17; // highest it goes, half its width
 
 export const Fpv = {
-  fpvNew(p) { const s = this.dropSpot(p); return { kind: 'fpv', x: s.gx, z: s.gz, y: clamp(s.gy, .8, 6), yaw: p.yaw, hp: 120, t: 35 + FPV_OUT, n: 0, v: [0, 0, 0] }; },
+  fpvNew(p) { const s = this.dropSpot(p); return { kind: 'fpv', x: s.gx, z: s.gz, y: clamp(s.gy, .8, 6), yaw: p.yaw, hp: 60, t: 35 + FPV_OUT, n: 0, v: [0, 0, 0] }; },
   // one step through the air. Walls, floors and ceilings stop it, one direction at a time, so it slides along them
   fpvMove(o, v, dt) {
     const W = this.world, b = W.bounds; for (const [k, a, i] of [[0, 'x', 0], [1, 'y', 1], [2, 'z', 2]]) { const s = v[i] * dt; if (!s) continue; const g = Math.sign(s), h = W.ray(o.x, o.y, o.z, k === 0 ? g : 0, k === 1 ? g : 0, k === 2 ? g : 0, Math.abs(s) + SPAN), m = h ? Math.max(0, h.t - SPAN) : Math.abs(s); if (h && m < Math.abs(s)) v[i] = 0; o[a] += g * Math.min(m, Math.abs(s)); }

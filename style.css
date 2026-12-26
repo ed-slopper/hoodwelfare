@@ -125,3 +125,4 @@ html.tall{height:auto;overflow:hidden scroll;scrollbar-width:none}html.tall::-we
 .rng .sco{display:none}
 .getting{position:fixed;left:50%;bottom:9vh;transform:translateX(-50%);z-index:99;padding:.5em 1em;background:rgba(0,0,0,.75);color:#ddd;font:600 14px/1.2 sans-serif;letter-spacing:.08em;pointer-events:none}
 .prep{position:absolute;inset:0;opacity:.004;pointer-events:none;overflow:hidden}.prep>*{position:absolute;inset:0}
+.getting.low{bottom:16vh}

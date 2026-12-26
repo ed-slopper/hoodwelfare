@@ -20,4 +20,5 @@ for (const id in SHUT) SHUT[id].forEach((b, i) => { if (b) GR[id].r.c[i + 1] = [
 // newer guns keep their grip and fore-end where one of these has them, so they share its hands
 for (const [id, as] of Object.entries({ mp5: 'repo', m249: 'repo', sks: 'sweeper', twin: 'sweeper', hipoint: 'babyblue', deagle: 'babyblue', mac10: 'babyblue', tec9: 'babyblue' })) GR[id] = GR[as];
 GR.ghost = { r: { ...GR.babyblue.r, p: [-.0011, -.0119, .0975] }, l: { ...GR.repo.g, p: [GR.repo.g.p[0], GR.repo.g.p[1] - 0, GR.repo.g.p[2] + .035] } }; // the Glock's own grip, and the printed one in front
+GR.rpg = { r: GR.taco.r, l: { ...GR.taco.l, p: [GR.taco.l.p[0] - .009, GR.taco.l.p[1] + .008, GR.taco.l.p[2] - .012] } };
 export default GR;
