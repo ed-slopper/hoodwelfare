@@ -66,7 +66,7 @@ Online play is peer to peer over WebRTC. One player's browser hosts, up to 8 hum
 
 Couch play: up to 4 in split-screen, and couch players can join online rooms together. Player 1 uses keyboard and mouse or a controller, the rest use gamepads (player 2 can use arrows and numpad).
 
-Phones and tablets: open the same page and touch controls show up on their own. Left thumb moves, right thumb looks, buttons do the rest. Play it sideways. A Bluetooth controller paired with the phone works too: press a button on it and the screen buttons go away until you touch the screen. On iPhone, use Share, then Add to Home Screen, for full screen.
+Phones and tablets: open the same page and touch controls show up on their own. Left thumb moves, right thumb looks, buttons do the rest. Play it sideways. A Bluetooth controller paired with the phone works too: press a button on it and the screen buttons go away until you touch the screen. On iPhone, swipe up on the page to tuck the browser bar away. To never see it, use Share, then Add to Home Screen, and start the game from its icon. The icon has its own profile, so bring your level over with Options, Move my profile.
 
 ## Run it locally
 

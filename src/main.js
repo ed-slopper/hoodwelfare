@@ -18,6 +18,7 @@ import { newClasses, loadOf, packed, classes, picked, cleanClasses, isPrivate, u
 import { levelAt, code, migrate } from './ranks.js';
 import { Progress } from './progress.js';
 import { M } from './menu.js';
+import { skulls } from './skulls.js';
 import { settle, loader, mapInfo, mapPic } from './menu-maps.js';
 import { plainAfter } from './menu-screens.js';
 import './maps.js';
@@ -113,7 +114,7 @@ function aimAt(q, top, foe) { // teammates only count when they really stand in 
 function nameTags(i) {
   const G = S?.G, v = views[i], me = G?.locals[i]; if (!G || !v) return; const now = performance.now(), off = !me || !me.alive || me.kc || me.eff.emp > 0, L = []; let near = Infinity, hot = null; v.cam.getWorldPosition(nE); v.cam.getWorldDirection(nF);
   for (const q of G.ps.values()) { if (!q.tag) continue; const n = (q.tn ??= [])[i] ??= { on: 0, at: -1e9, see: false }; if (!q.alive || off || q === me) { n.at = -1e9; q.tag.visible = warming && q.alive; if (q.vo) q.vo.visible = false; continue; } const foe = G.enemy(me, q), top = q.prone ? .45 : q.crouch || q.slide > 0 ? 1.3 : 1.72; if ((frame + q.id) % 3 === 0 || n.at < 0) n.see = world.clear(nE.x, nE.y, nE.z, q.x, q.y + top, q.z); if (foe !== n.foe) { n.foe = foe; n.at = -1e9; } L.push([q, n, foe, top]); if (n.see) { const d = aimAt(q, top, foe); if (d < near) { near = d; hot = q; } } }
-  const px = innerHeight * v.rect[3], tan = Math.tan(v.cam.fov * .008727);
+  const px = innerHeight * v.rect[3], tan = Math.tan(v.cam.fov * .008727); skulls(G, me, nE, nF, px, tan, warming);
   for (const [q, n, foe, top] of L) {
     // the speaker over somebody on your side who talks, through walls too
     { const on = !foe && !!S.net && talks(ofPlayer(q.id)); if (on || q.vo) { const s = q.vo ??= icon(); if (s.parent !== q.ch.root) q.ch.root.add(s); s.visible = on; if (on) { nS.set(q.x - nE.x, q.y + top - nE.y, q.z - nE.z); const h = Math.max(phone ? 17 : 20, px * .03) / px * 2 * tan * Math.max(.3, nS.dot(nF)); s.scale.set(h, h, 1); s.position.y = top + .3 + h * 1.15; s.updateMatrixWorld(); } } }

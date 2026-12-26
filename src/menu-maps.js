@@ -7,6 +7,8 @@ const Q = new URL(import.meta.url).search, own = (o, k) => Object.hasOwn(o, k);
 export const mapIds = (dad = false) => Object.keys(MAPS).filter(k => !!MAPS[k].dad === !!dad);
 // a picture that quietly turns into a plain card when the file is not there
 export function mapPic(box, id) { box.replaceChildren(); box.classList.toggle('rnd', id === 'random'); if (id === 'random' || !own(MAPS, id)) return; const i = el('img', '', box); i.alt = ''; i.draggable = false; i.decoding = 'async'; i.onerror = () => i.remove(); i.src = new URL(`../assets/menu-map-${id}.avif${Q}`, import.meta.url).href; }
+// the loading screen: the small picture is there at once, a sharp one that fits the screen lies down over it when it has arrived
+function bigPic(box, id) { mapPic(box, id); if (id === 'random' || !own(MAPS, id)) return; const w = box.clientWidth * devicePixelRatio, i = new Image(); i.alt = ''; i.draggable = false; i.className = 'big'; i.src = new URL(`../assets/${w > 1500 ? 'map-xl' : 'map-l'}-${id}.avif${Q}`, import.meta.url).href; i.decode().then(() => box.dataset.id === id && box.append(i)).catch(() => { }); }
 export const mapInfo = id => id === 'random' ? { name: 'Random', desc: 'A different map every match.' } : own(MAPS, id) ? MAPS[id] : { name: '', desc: '' };
 export const known = (id, dad = false) => id === 'random' || own(MAPS, id) && !!MAPS[id].dad === !!dad ? id : mapIds(dad)[0];
 let last = '';
@@ -28,5 +30,5 @@ export function loader(root) {
   // two frames, so what we just wrote is on screen before the next long step; a hidden tab gets no frames
   const paint = () => new Promise(r => { const t = setTimeout(r, 120); requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(t); r(); })); });
   const to = (k, label) => { at = Math.max(at, Math.min(1, k)); bar.style.transform = `scaleX(${at})`; pc.textContent = Math.round(at * 100) + '%'; if (label) st.textContent = label; return paint(); };
-  return { to, open(cfg, label) { at = 0; const O = own(MODES, cfg.mode) ? MODES[cfg.mode] : { name: '', desc: '' }; mapPic(p, cfg.map); mapPic(bg, cfg.map); n.textContent = mapInfo(cfg.map).name; m.textContent = O.name; d.textContent = O.desc; root.hidden = false; return to(0, label); }, close() { root.hidden = true; } };
+  return { to, open(cfg, label) { at = 0; const O = own(MODES, cfg.mode) ? MODES[cfg.mode] : { name: '', desc: '' }; mapPic(bg, cfg.map); p.dataset.id = cfg.map; n.textContent = mapInfo(cfg.map).name; m.textContent = O.name; d.textContent = O.desc; root.hidden = false; bigPic(p, cfg.map); return to(0, label); }, close() { root.hidden = true; } };
 }

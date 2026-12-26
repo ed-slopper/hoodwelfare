@@ -1,4 +1,5 @@
 // The shell's own screens: title, multiplayer, zombies, game setup, settings, controls, pause.
+import { iphone, inApp, showCard } from './bar.js';
 import { MODES, STREAKS } from './game.js';
 import { M, el } from './menu.js';
 import { classCard, classes, picked, pick, setups, useSetup } from './cac.js';
@@ -37,6 +38,10 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Sharper maps', 'New map pictures, big enough for a 4K TV.'],
+  ['Man down', 'A skull floats over the spot where a teammate died.'],
+  ['Whole screen on iPhone', 'Swipe up to tuck the browser bar away, or put the game on your Home Screen and never see it.'],
+  ['Better grip', 'Pistols are held from behind, thumb wrapped round the grip and a finger at the trigger.'],
   ['Half the download', 'The game loads half as much, starts matches sooner, runs faster and no longer freezes at the first death.'],
   ['Attachment pictures', 'Every attachment in Create a Class now has its own close-up, big enough to see.'],
   ['New lighting', 'A low sun through dirty clouds, long shadows, cool shade and haze that lights up.'],
@@ -128,7 +133,7 @@ S.settings = {
       sl('Volume', 'Everything at once.', v, 'all', 0, 1, { sep: true }), { t: 'Sound', desc: 'Guns, voices, music and more, each on its own.', on: () => M.go('sound') },
       { t: 'Microphone', desc: 'Voice chat in online rooms. Always on, no button to hold. Your team hears you in a match, everybody hears you in the lobby.', val: () => onoff(s.mic !== false), step: () => { s.mic = s.mic === false; A().saved(); } },
       { t: 'Graphics', sep: true, desc: 'Low is for phones and old laptops. Ultra needs a strong graphics card.', val: () => ({ low: 'Low', med: 'Medium', high: 'High', ultra: 'Ultra' })[s.quality] || 'Medium', step: d => { s.quality = turn(['low', 'med', 'high', 'ultra'], s.quality, d); A().saved('q'); } },
-      { t: 'Moving background', desc: 'The picture behind the menus moves.', val: () => onoff(s.splash !== false), step: () => { s.splash = s.splash === false; A().saved(); M.moving(); } }, sw('Killcams', 'Shows how you got killed.', s, 'kc'), sw('Gore', 'Wounds, blood pools and lost limbs. Off keeps only a little blood.', s, 'gore'), sw('Full screen in matches', 'Goes full screen when a match starts.', s, 'full')];
+      { t: 'Moving background', desc: 'The picture behind the menus moves.', val: () => onoff(s.splash !== false), step: () => { s.splash = s.splash === false; A().saved(); M.moving(); } }, sw('Killcams', 'Shows how you got killed.', s, 'kc'), sw('Gore', 'Wounds, blood pools and lost limbs. Off keeps only a little blood.', s, 'gore'), iphone ? !inApp && { t: 'Hide the browser bar', desc: 'Two ways to play on the whole screen on an iPhone.', on: showCard } : sw('Full screen in matches', 'Goes full screen when a match starts.', s, 'full')];
   },
 };
 // the profile as words or as a code, and back. mv: what is on this screen now
