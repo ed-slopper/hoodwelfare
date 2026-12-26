@@ -9,8 +9,8 @@ const LAST = q => /^(Emblem|Banner)$/.test(q[0]) ? 1 : 0;
 export class Progress {
   constructor(G, hud, prof, save, play) {
     this.off = isPrivate(G.cfg); Object.assign(this, { G, prof, save, play, xp0: prof.xp, pr0: prof.pr, lv0: levelAt(prof.xp), earned: 0, news: [], q: [], sum: 0, rest: 0, dirty: 0, k: G.dad ? .25 : 1 }); G.prog = this; hud.G = G; const e = hud.v[0].e;
-    this.pop = el('div', 'xp', e); this.pn = el('b', '', this.pop); this.pl = el('span', '', this.pop); this.bar = el('div', 'xpb', e); this.bi = el('i', '', this.bar);
-    this.spl = el('div', 'rk', e); this.si = el('img', '', this.spl); this.si.alt = ''; const w = el('div', '', this.spl); this.s1 = el('b', '', w); this.s2 = el('span', '', w); this.open = new Map(); this.pay(true); this.fill(); if (this.off) this.bar.style.display = 'none';
+    this.pop = el('div', 'xp', e); this.pn = el('b', '', this.pop); this.pl = el('span', '', this.pop);
+    this.spl = el('div', 'rk', e); this.si = el('img', '', this.spl); this.si.alt = ''; const w = el('div', '', this.spl); this.s1 = el('b', '', w); this.s2 = el('span', '', w); this.open = new Map(); this.pay(true);
   }
   // guns are looked at when first used, so a kill can tell what it opened
   gun(i) { if (!this.open.has(i)) this.open.set(i, gunOpen(this.prof, i)); return this.open.get(i); }
@@ -23,9 +23,8 @@ export class Progress {
   // word: null adds quietly
   gain(n, word = null) {
     if (!(n > 0) || this.off) return; const P = this.prof, a = levelAt(P.xp); P.xp = Math.min(total(TOP), P.xp + n); this.earned += n; this.dirty ||= 8; if (word !== null) { this.pv = (this.pt > 0 ? this.pv || 0 : 0) + n; this.pt = 1.3; this.pn.textContent = '+' + this.pv; this.pl.textContent = word; this.pop.classList.remove('on'); void this.pop.offsetWidth; this.pop.classList.add('on'); }
-    for (let l = a + 1; l <= levelAt(P.xp); l++) { const g = gifts(l, looksAt()); this.news.push(...g); this.q.push([rankMark((P.pr | 0) * 100 + l), l >= TOP ? 'TOP RANK' : 'RANK UP', `${rankName(l)}, level ${l}` + (g.length ? `. New: ${g.slice(0, 2).map(q => q[1]).join(', ')}${g.length > 2 ? ` and ${g.length - 2} more` : ''}` : '')]); this.dirty = .01; } this.fill();
+    for (let l = a + 1; l <= levelAt(P.xp); l++) { const g = gifts(l, looksAt()); this.news.push(...g); this.q.push([rankMark((P.pr | 0) * 100 + l), l >= TOP ? 'TOP RANK' : 'RANK UP', `${rankName(l)}, level ${l}` + (g.length ? `. New: ${g.slice(0, 2).map(q => q[1]).join(', ')}${g.length > 2 ? ` and ${g.length - 2} more` : ''}` : '')]); this.dirty = .01; }
   }
-  fill() { const x = this.prof.xp, l = levelAt(x), a = total(l); this.bi.style.width = (l >= TOP ? 100 : (x - a) / (total(l + 1) - a) * 100) + '%'; }
   // called for every kill of this player, after the numbers were written down
   kill(e, gun) {
     if (e.h && !this.G.dad) this.gain(50, 'Headshot'); const i = GUNS.findIndex(g => g.id === gun); if (i >= 0 && GUNS[i].slot) { const was = this.gun(i), now = gunOpen(this.prof, i); if (now.size > was.size) for (const k of now) if (!was.has(k)) { this.news.push([k[0] === 'a' ? 'Attachment' : 'Skin', `${keyName(k)}, ${GUNS[i].name}`]); this.q.push([null, k[0] === 'a' ? 'NEW ATTACHMENT' : 'NEW SKIN', `${keyName(k)} for ${GUNS[i].name}`]); } this.open.set(i, now); } this.pay(); this.dirty ||= 8;
