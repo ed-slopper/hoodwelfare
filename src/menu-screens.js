@@ -52,7 +52,7 @@ const LOG = [
   ['Shoot down drones', 'Every enemy drone can be shot out of the air. Hit the package drone and its load drops right there.'],
   ['Smoother by itself', 'If a match runs slow, the graphics go down one step. You can turn that off in Options.'],
   ['Sharper maps', 'New map pictures, big enough for a 4K TV.'],
-  ['Man down', 'A skull floats over the spot where a teammate died.'],
+  ['Man down', 'A small skull shows for a moment where a teammate died.'],
   ['Whole screen on iPhone', 'Swipe up to tuck the browser bar away, or put the game on your Home Screen and never see it.'],
   ['Better grip', 'Pistols are held from behind, thumb wrapped round the grip and a finger at the trigger.'],
   ['Half the download', 'The game loads half as much, starts matches sooner, runs faster and no longer freezes at the first death.'],
