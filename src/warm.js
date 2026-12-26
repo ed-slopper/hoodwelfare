@@ -11,9 +11,9 @@ const shade = m => {
 const first = [new THREE.Mesh(new THREE.RingGeometry(.3, .325, 40), new THREE.MeshBasicMaterial({ transparent: true, opacity: .55, depthWrite: false }))];
 const flat = new THREE.OrthographicCamera(), bare = new THREE.Scene(); // for the picture effects after the scene
 const texOf = (m, T) => { const add = t => { if (t?.isTexture && !t.isRenderTargetTexture && !t.isDepthTexture) T.add(t); }; for (const k in m) add(m[k]); if (m.uniforms) for (const k in m.uniforms) add(m.uniforms[k]?.value); if (m.userData?.tex) m.userData.tex.forEach(add); };
-// step(k): how much is done, 0..1
-export async function warm(R, scene, target, cam, passes, more, step, limit = 25000) {
-  const t0 = performance.now(), old = R.getRenderTarget(), L = [], casts = [], T = new Set(); scene.updateMatrixWorld();
+// hands all shaders over to the driver, which builds them on its own while the page goes on
+export function ask(R, scene, target, cam, passes, more) {
+  const old = R.getRenderTarget(), L = [], casts = [], T = new Set(); scene.updateMatrixWorld();
   // everything, also what is hidden for now (flashes, a second gun), but not the maps that rest
   for (const c of scene.children) if (c.visible || !c.userData.world) c.traverse(o => { if (!o.isMesh && !o.isPoints && !o.isLine && !o.isSprite) return; L.push(o); for (const m of [o.material].flat()) if (m) texOf(m, T); });
   for (const o of [...more, ...first]) { L.push(o); for (const m of [o.material].flat()) if (m) texOf(m, T); }
@@ -25,6 +25,11 @@ export async function warm(R, scene, target, cam, passes, more, step, limit = 25
     R.setRenderTarget(target); R.compile(list(L), cam, scene); scene.fog = null; /* shadows are drawn without */ R.compile(list(casts), cam, scene);
     if (quad) for (const p of passes) { R.setRenderTarget(p === ends ? null : target); R.compile(list(Object.values(p).flat().filter(m => m?.isMaterial).map(m => new THREE.Mesh(quad, m))), flat, bare); }
   } finally { scene.fog = fog; R.setRenderTarget(old); }
+  return [L, T];
+}
+// step(k): how much is done, 0..1
+export async function warm(R, scene, target, cam, passes, more, step, limit = 25000) {
+  const t0 = performance.now(), [L, T] = ask(R, scene, target, cam, passes, more);
   const P = R.info.programs, all = [...P]; for (;;) { const n = all.filter(p => p.isReady()).length; await step(all.length ? n / all.length * .6 : .6); if (n >= all.length || performance.now() - t0 > limit) break; await nap(30); }
   const U = [...T].filter(t => t.image && (t.image.complete !== false)); let t = performance.now(); for (let i = 0; i < U.length; i++) { R.initTexture(U[i]); if (performance.now() - t > 40) { await step(.6 + .1 * (i + 1) / U.length); t = performance.now(); } }
   await draw(R, L, scene, target, cam, k => step(.7 + .3 * k));

@@ -35,7 +35,7 @@ import { phone, mountTouch, syncTouch } from './touch.js';
 import { mountLobby } from './menu-lobby.js';
 import { record, lookOf, LOOKS } from './menu-info.js';
 import { order, early, tune, occluders, depthFirst, sharp } from './fast.js';
-import { warm, release } from './warm.js';
+import { warm, ask, release } from './warm.js';
 import { spare as goreSpare } from './gore.js';
 import { gunReady } from './gunskin.js';
 import { viewShade, readyShade, undress } from './view-shade.js';
@@ -278,7 +278,7 @@ class View {
   }
 }
 // wait for the scanned characters, but never hold a match hostage to a slow download
-const people = z => LOOK > 1 ? Promise.race([preload(z).catch(() => {}), new Promise(r => setTimeout(r, 9000))]) : null; people(false);
+const people = z => LOOK > 1 ? Promise.race([preload(z).catch(() => {}), new Promise(r => setTimeout(r, 9000))]) : null, PEOPLE = people(false);
 const ld = loader($('load'));
 // what arrives while the map is being built waits in q: a host keeps the knocks on the door, a guest keeps everything
 const meAgain = (m, c) => { if (!c.ready || !c.m) return; const r = LB.rec(m, c.m.tm); r.n = Math.min(r.n, c.m.n); c.m = r; }; // somebody in the lobby changed class while we load, or their second player left
@@ -292,6 +292,12 @@ function spare({ G, v }) {
 }
 // the first zombies are made while we load and wait in the pool: one of each kind of body, the big one and a dog
 function firstDead(G) { const L = G.dad ? [0, 1, 3, 4, 5, 6, 7, 8].map(id => ({ ty: 0, id })).concat({ ty: 3, id: 2 }, { ty: 4, id: 0 }).map(m => G.zBody(m)) : []; return () => { for (const c of L.reverse()) { c.root.removeFromParent(); G.zpool?.[c.zk].push(c); } }; }
+// people, guns, arms and effects look the same on every map: their shaders are built while somebody is still in the menu
+Promise.all([PEOPLE, gunReady]).then(() => setTimeout(() => {
+  if (S || warming || world) return; const L = [], take = o => o.traverse(m => { if (m.isMesh || m.isSprite) L.push(m); }), seen = [...pool, flash, ...cop].map(l => [l, l.visible]), env = scene.environment, C = [];
+  try { for (const l of pool) l.visible = true; flash.visible = false; for (const l of cop) l.visible = false; scene.environment = envs.day; for (let i = 0; i < GUNS.length; i++) take(gunMesh(i, 0, 0)); take(knifeMesh()); for (let i = 0; i < 6; i++) { const o = outfit(i & 1, i * 7 + 1, false), c = new Character(o); C.push(c); take(c.root); if (!i) for (const s of [1, -1]) take(viewArm(o, s)); } L.push(...goreSpare()); ask(R, scene, comp.readBuffer, new THREE.PerspectiveCamera(), comp.passes, L); }
+  catch (e) { console.warn('early shaders skipped', e); } finally { for (const [l, v] of seen) l.visible = v; scene.environment = env; early.keep = C; }
+}, 1200)).catch(() => { });
 async function begin(cfg, { net = null, wel = null, nLocal, ctrls, hi = [], keep = null }) {
   usePrivate(isPrivate(cfg));  if (!Object.hasOwn(MAPS, cfg.map)) throw new Error('This room plays a map you do not have yet. Reload the page.'); initAudio(); const q = [...hi]; let gone = false; if (net) { net.onMsg = (m, c) => { if (wel || m.k === 'hi') q.push([m, c]); else if (m.k === 'me') meAgain(m, c); }; net.onLeave = () => { }; net.onDown = () => gone = true; }
   const shown = ld.open(cfg, 'Loading the crew...'); stop(true); M.hide(); $('pause').hidden = true; await shown; await Promise.all([people(cfg.mode === 'dad'), gunReady, fetchMap(cfg.map)]); await ld.to(.05, 'Pouring concrete...'); const w = useWorld(cfg.map); slots(cfg.mode === 'dad'); early(R, scene, comp.readBuffer, new THREE.PerspectiveCamera(), w.group); await ld.to(.25, 'Handing out guns...'); const host = !wel, rects = RECTS(nLocal), hud = new Hud(nLocal, ctrls, rects, onEnd, onStat); hud.layout(rects); const G = new Game({ scene, world: w, fx, cfg, host, net, hud }); const names = i => cleanName(i ? `${prof.name.slice(0, 12)} #${i + 1}` : prof.name);
