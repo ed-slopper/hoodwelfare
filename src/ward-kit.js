@@ -82,7 +82,7 @@ const mat = (key, o, col, more = s => s) => {
 };
 let MM;
 export function wardMats(print) {
-  if (MM) return MM; const t = new THREE.TextureLoader().load(new URL('../assets/mall-dirt.webp' + Q, import.meta.url).href, shrink); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; U.tM.value = t;
+  if (MM) return MM; const t = new THREE.TextureLoader().load(new URL('../assets/mall-dirt.avif' + Q, import.meta.url).href, shrink); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; U.tM.value = t;
   const S = 'float st(float g){return g<.5?1.:g<1.5?uS.x:g<2.5?uS.x*uS.y:g<3.5?uS.z:g<4.5?1.-uS.x:uS.w;}';
   // light sources: aK.x = 0 always on, 1 needs power, 2 bad tube, 3 beacon, 4 only on the emergency supply, 5 the ringing phone
   const glow = new THREE.MeshBasicMaterial({ vertexColors: true }); glow.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aK;varying vec3 vK;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvK=aK;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vK;uniform vec4 uS;' + S).replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=.03+st(vK.x);'); }; glow.customProgramCacheKey = () => 'wardglow';

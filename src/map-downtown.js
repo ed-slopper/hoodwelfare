@@ -5,7 +5,6 @@ import { World, MAPS, materials, meshFromParts } from './world.js';
 import './maps.js';
 import { barrierParts } from './props.js';
 import { boxTruck, TRUCK, treeParts, bushParts, leafMat, wheelchair } from './downtown-parts.js';
-Object.assign(MAPS, { downtown: { name: 'Downtown', desc: 'A city avenue at dusk, its shops and its back alley.', time: 'dusk' } });
 const PI = Math.PI, pk = (R, a) => a[Math.floor(R() * a.length)], K = .14 /* kerb height */, STEEL = '#3d4043';
 
 Object.assign(World.prototype, {

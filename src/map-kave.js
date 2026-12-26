@@ -12,7 +12,6 @@ import { F, tidy } from './kave-parts.js';
 import { play } from './audio.js';
 import { dressKit, K, NOTE, BOARD } from './kave-dress.js';
 const PI = Math.PI, S = 8, OUT = 8.15;   // S: house fronts, OUT: middle of the front walls
-Object.assign(MAPS, { kave: { name: 'Kensington Ave', desc: 'Under the El. The hospital is at the far end.', dad: true, time: 'night' } });
 
 const ROOMS = {
   start: { name: 'Laundromat', rects: [[-34, 8.3, -24.15, 16.85]] },

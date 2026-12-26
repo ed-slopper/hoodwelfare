@@ -10,7 +10,6 @@ import { car, CAR, bogie, wheelset, rail, bx, cy, bar, tube, move, uvw } from '.
 import * as F from './yard-props.js';
 import { caster } from './yard-rooms.js';
 import { yardQuest } from './yard-quest.js';
-Object.assign(MAPS, { yard: { name: 'The Car Barn', desc: 'End of the line. One train still runs, if you can wake it up.', dad: true, time: 'night', indoor: true, cops: false, mood: { hemi: [0x8490a4, 0x4c463e, 1.35], sun: [0xa3b6d6, 1.15], env: .3, fog: [0x14171b, .0095], sky: [[.105, .082, .07], [.016, .019, .03]] } } });
 const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z), SOD = '#ffa552', HAL = '#dbe8ff', WARM = '#ffd9a0', TUBE = '#e2f2e6', RED = '#ff3a24';
 const ROOM = { crew: [-35.4, -5.4, -24.6, 5.4], plat: [-36.4, -16, -19.6, -5.6], fence: [-35.4, .6, -8.6, 14.4], signal: [-19.4, -12.4, -8.6, -3.6], hall: [-8.4, -17.4, 21.4, 6.4], wash: [-8.4, -25.4, 21.4, -17.6], power: [21.6, -27.4, 37.4, -12.6], shop: [21.6, -12.4, 37.4, -.6], yard: [-8.4, 6.6, 21.4, 27.4], lead: [21.6, -.4, 37.4, 12.4] };
 

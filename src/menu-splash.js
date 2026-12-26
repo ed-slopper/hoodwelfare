@@ -1,6 +1,6 @@
-// The moving menu picture: assets/menu-splash.webp cut into a few pieces (assets/menu-l-1.webp, made by raw/splash-cut.py) that sway very slightly on their own, and smoke that drifts.
+// The moving menu picture: assets/menu-splash.avif cut into a few pieces (assets/menu-l-1.avif, made by raw/splash-cut.py) that sway very slightly on their own, and smoke that drifts.
 // At rest the pieces add up to the still picture exactly, so everything drawn over it stays lined up.
-// splash(box) = the car, splash(box, 'zm') = the zombies street (menu-l-zm0/1.webp, packed by raw/splash-cut-zm.py; run that again when the zombies layers were remade).
+// splash(box) = the car, splash(box, 'zm') = the zombies street (menu-l-zm0/1.avif, packed by raw/splash-cut-zm.py; run that again when the zombies layers were remade).
 // Both give { start(), stop(), blur(px, dark), destroy() }   dark 0..1 takes that much light away. Throws when there is no WebGL 2; the still picture behind it then stays. Whether it runs at all with "reduce motion" is up to the shell (menu.js).
 const STRENGTH = 1;   // one number for all movement: 0 = still, 1 = quiet, 2 = twice as far
 const SMOKE = 1;      // the smoke alone: 0 = as painted
@@ -68,8 +68,8 @@ vec2 w;float n=smoothstep(.42,.8,puff(p/620.+vec2(.37,.11),w));n*=m*K*.42;o=vec4
 const VS_FOG = HEAD + PLACE + 'in vec2 a;out vec2 p;void main(){p=mix(vec2(0,400),vec2(1920,1080),a*.5+.5);gl_Position=at(p);}';
 const FS_FOG = () => { const h = ZBOX.haze; return HEAD + NOISE + GRAIN + `uniform sampler2D A;uniform float Q;in vec2 p;out vec4 o;void main(){vec2 w;float n=puff(p/(Q>.5?760.:640.)+Q*vec2(.31,.57),w);if(Q<.5){float a=smoothstep(.45,.85,n)*smoothstep(400.,640.,p.y)*smoothstep(1080.,900.,p.y)*K*.2;o=vec4(vec3(.32,.42,.52)*a,a);return;}
 vec2 q=clamp(p+w*K*34.,vec2(4.,${h[1] + 4}.),vec2(1916.,1076.));float c=texture(A,((q-vec2(${h[0]},${h[1]}))*${h[6]}+vec2(${h[4]},${h[5]}))/vec2(${ZAT})).r*.5;float a=clamp(c*(1.+(n-.5)*2.*K),0.,.9);o=vec4((vec3(${ZFOG})+grain())*a,a);}`; };
-const SCENES = { car: { still: 'assets/menu-splash.webp', base: 'assets/menu-splash.webp', atlas: 'assets/menu-l-1.webp', at: AT, box: BOX, layers: () => LAYERS, grain: 0 },
-  zm: { still: 'assets/menu-splash-zm.webp', base: 'assets/menu-l-zm0.webp', atlas: 'assets/menu-l-zm1.webp', at: ZAT, box: ZBOX, layers: ZLAYERS, grain: .028 } };
+const SCENES = { car: { still: 'assets/menu-splash.avif', base: 'assets/menu-splash.avif', atlas: 'assets/menu-l-1.avif', at: AT, box: BOX, layers: () => LAYERS, grain: 0 },
+  zm: { still: 'assets/menu-splash-zm.avif', base: 'assets/menu-l-zm0.avif', atlas: 'assets/menu-l-zm1.avif', at: ZAT, box: ZBOX, layers: ZLAYERS, grain: .028 } };
 
 let noise; function makeNoise() {   // soft cloud pattern that repeats, 128 x 128, two channels
   if (noise) return noise; const n = 128, o = new Uint8Array(n * n * 4); let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;

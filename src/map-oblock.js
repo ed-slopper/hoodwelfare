@@ -3,7 +3,6 @@ import * as THREE from 'three';
 import { World, MAPS, materials } from './world.js';
 import { weather } from './surface.js';
 import './maps.js';
-Object.assign(MAPS, { oblock: { name: 'O-Block', desc: 'Garden apartments. Short on garden, long on apartments.', time: 'day' } });
 const pk = (R, a) => a[Math.floor(R() * a.length)], V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), PI = Math.PI;
 const bright = (c, k) => new THREE.Color(c).multiplyScalar(k), BLUE = '#2f5b7e', RED = '#7e2f28', side = x => x < -9.5 ? BLUE : x > 9.5 ? RED : '#3d5648',
   // every block was laid from its own load of buff brick: [x0, z0, x1, z1, tint]

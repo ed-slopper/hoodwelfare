@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { shrink } from './touch.js';
 const Q = new URL(import.meta.url).search, TL = new THREE.TextureLoader(), dot = (...c) => { const t = new THREE.DataTexture(new Uint8Array(c), 1, 1); t.needsUpdate = true; return t; };
-const sheet = (f, u, srgb) => TL.loadAsync(new URL('../assets/' + f + '.webp' + Q, import.meta.url).href).then(t => { t.anisotropy = 4; shrink(t); if (srgb) t.colorSpace = THREE.SRGBColorSpace; u.value = t; }).catch(e => console.warn('texture not loaded', f, e));
+const sheet = (f, u, srgb) => TL.loadAsync(new URL('../assets/' + f + '.avif' + Q, import.meta.url).href).then(t => { t.anisotropy = 4; shrink(t); if (srgb) t.colorSpace = THREE.SRGBColorSpace; u.value = t; }).catch(e => console.warn('texture not loaded', f, e));
 /* Particles. Fields per particle: place, speed, then the names below. Sizes and fades are worked out from age, nothing is looked up. */
 export const F = { LIFE: 6, MAX: 7, S0: 8, S1: 9, R: 10, G: 11, B: 12, A: 13, GR: 14, DR: 15, ROT: 16, SP: 17, CELL: 18, HEAT: 19, LAY: 20, ST: 21, IN: 22, FP: 23, AX: 24, AY: 25, AZ: 26, FLO: 27 }, W = 28;
 export const LIT = { amb: new THREE.Vector3(.5, .5, .5), sun: new THREE.Vector3(), dir: new THREE.Vector3(0, 1, 0), f: [new THREE.Vector4(), new THREE.Vector4()], c: [new THREE.Color(), new THREE.Color()] };

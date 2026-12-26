@@ -41,7 +41,7 @@ const mat = (key, o, { col = '', rough = '', floor = false, spec = 1, age = .8, 
 };
 let MM;
 export function mallMats() {
-  if (MM) return MM; const M = materials(), P = o => ({ polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, ...o }); U.tM.value = pic('mall-dirt.webp');
+  if (MM) return MM; const M = materials(), P = o => ({ polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, ...o }); U.tM.value = pic('mall-dirt.avif');
   // old polished tiles. uv = metres / tile size, so every room can pick its own tile
   const tile = `{vec2 g=vQ,f=fract(g),c=floor(g);vec2 w=fwidth(g)*.6+.003;vec2 e=min(f,1.-f);float j=1.-min(smoothstep(w.x*.4,w.x*1.5,e.x),smoothstep(w.y*.4,w.y*1.5,e.y));j*=1.-smoothstep(.12,.5,max(w.x,w.y));
     float k=fract(sin(dot(c,vec2(12.98,78.23)))*43758.5),k2=fract(k*91.7);vec2 q=vW.xz*.23+k*7.;float a=texture2D(tG,q).b,b=texture2D(tG,q.yx*2.7+a*.12).b,n=texture2D(tG,vW.xz*.061).b,n2=texture2D(tG,vW.zx*.37+.3).b;
@@ -82,7 +82,7 @@ export function mallMats() {
     // worn seat leather: creases, shiny where people sat, cracks
     leather: mat('leather', { roughness: .5 }, { floor: true, spec: 1.1, age: .5, col: '{' + facing + 'float a=texture2D(tG,q*.9).b,b=texture2D(tG,q*9.).b,c=smoothstep(.1,.5,texture2D(tG,q*1.7).r),l=smoothstep(.02,0.,abs(texture2D(tG,q*2.1+.4).b-.5));diffuseColor.rgb*=(.72+.4*a)*(.9+.16*b)*(1.-.28*l);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.29,.23),c*.45);mRg=(b-.5)*.2-(a-.4)*.3+c*.3;}' }),
     glass: mat('glass', { roughness: .16, transparent: true, depthWrite: false, premultipliedAlpha: true, side: 2 }, { age: 0, spec: .8, more: f => f.replace('#include <opaque_fragment>', 'float fr=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.),sm=texture2D(tG,(vW.xz+vW.yy)*.37).b*texture2D(tG,vec2(vW.x+vW.z,vW.y*.3)*.9).b,du=.05+.3*sm+.12*texture2D(tM,vec2(vW.x+vW.z,vW.y)*.4).g;gl_FragColor=vec4(totalSpecular+vec3(.5,.49,.45)*du*.5*mLit(vW),.06+.3*fr+du*.6);').replace('#include <premultiplied_alpha_fragment>', '') }),
-    signs: art('signs', signs(), .22), posters: art('posters', pic('mall-print.webp', true), .13), murals: art('murals', pic('mall-walls.webp', true), .13),
+    signs: art('signs', signs(), .22), posters: art('posters', pic('mall-print.avif', true), .13), murals: art('murals', pic('mall-walls.avif', true), .13),
   };
 }
 

@@ -9,7 +9,6 @@ import { plantTrees, plantHedges } from './burbs-tree.js';
 import { pk, PI, V } from './hood-kit.js';
 import { MENU } from './hood-skin.js';
 import { F } from './kave-parts.js';
-MAPS.plaza = { name: 'Payday Plaza', desc: 'Strip mall, gas station, chicken. All checks bounce.', time: 'day' };
 
 Object.assign(World.prototype, {
   plMall() {

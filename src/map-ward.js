@@ -12,7 +12,6 @@ import { printSheet } from './ward-print.js';
 import { P, SIZE } from './ward-props.js';
 import './ward-rooms.js';
 import './ward-quest.js';
-Object.assign(MAPS, { ward: { name: 'County General', desc: 'The hospital they were sent to. Nobody is left on shift.', dad: true, time: 'night', indoor: true, cops: false, mood: { hemi: ['#a9b4be', '#4d4c4c', 1.5], sun: ['#8ea6cc', .9], env: .3, fog: ['#0a0d10', .012], sky: [[.05, .06, .085], [.012, .016, .03]] } } });
 const PI = Math.PI, H = 3.05;
 // wall looks: upper paint, lower paint, material kinds
 const LOOK = {

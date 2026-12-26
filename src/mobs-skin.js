@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 const st = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, G = (x, c, w) => Math.exp(-(((x - c) / w) ** 2)), V = (x, y, z) => new THREE.Vector3(x, y, z);
 const rnd = s => () => (s = s * 16807 % 2147483647) / 2147483647;
-let grime; export const loadGrime = () => grime ??= new THREE.TextureLoader().load(new URL('../assets/mobs-grime.webp' + new URL(import.meta.url).search, import.meta.url).href, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; });
+let grime; export const loadGrime = () => grime ??= new THREE.TextureLoader().load(new URL('../assets/mobs-grime.avif' + new URL(import.meta.url).search, import.meta.url).href, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; });
 
 // smooth normals across texture seams after a shape has been bent
 export function weld(g) {

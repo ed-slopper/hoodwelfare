@@ -6,7 +6,7 @@ import { mapInfo, known, mapIds } from './menu-maps.js';
 const S = M.screens, A = () => M.api, Q = new URL(import.meta.url).search, versus = () => Object.keys(MODES).filter(k => k !== 'dad'), turn = (L, v, d) => L[(L.indexOf(v) + d + L.length) % L.length], has = id => !!S[id];
 const BOTS = [0, 3, 5, 7, 9, 11, 13], SKILL = ['Easy', 'Normal', 'Hard'], onoff = v => v ? 'On' : 'Off';
 // the title: the art file (svg or webp) when there is one, else drawn here
-let art = 0; const ART = ['menu-title.svg', 'menu-title.webp'];
+let art = 0; const ART = ['menu-title.svg', 'menu-title.avif'];
 export function logo(box) {
   const w = el('div', 'm-logo', box), text = () => { w.append(el('b', '', null, 'Modern Welfare 2')); }; if (!ART[art]) { text(); return w; }
   const i = el('img', '', w); i.alt = 'Modern Welfare 2'; i.draggable = false; i.onerror = () => { art++; if (ART[art]) i.src = src(); else { i.remove(); text(); } }; const src = () => new URL('../assets/' + ART[art] + Q, import.meta.url).href; i.src = src(); return w;
@@ -18,7 +18,7 @@ const tail = () => [{ t: 'Options', sep: true, desc: 'Name, aim, sound and graph
 S.title = {
   cls: 'title', start: 1, foot: null, mount(p) {
     logo(p); const band = el('div', 'm-band', p), d = el('p', 'm-tdesc', p); el('i', 'm-void', band);
-    for (const [id, name, line, sub] of [['zm', 'Zombies', MODES.dad?.desc, ''], ['mp', 'Multiplayer', 'Fight bots or real people, online or on one screen.', '']]) { const b = el('button', 'm-tile t-' + id, band); b.type = 'button'; b.dataset.nav = ''; b.dataset.d = line || ''; el('b', '', b, name); const t = el('span', 'm-tp', b), i = el('img', '', t); i.alt = ''; i.onerror = () => i.remove(); i.src = new URL(`../assets/menu-tile-${id}.webp${Q}`, import.meta.url).href; el('small', '', b, sub); b.onclick = () => M.go(id); }
+    for (const [id, name, line, sub] of [['zm', 'Zombies', MODES.dad?.desc, ''], ['mp', 'Multiplayer', 'Fight bots or real people, online or on one screen.', '']]) { const b = el('button', 'm-tile t-' + id, band); b.type = 'button'; b.dataset.nav = ''; b.dataset.d = line || ''; el('b', '', b, name); const t = el('span', 'm-tp', b), i = el('img', '', t); i.alt = ''; i.onerror = () => i.remove(); i.src = new URL(`../assets/menu-tile-${id}.avif${Q}`, import.meta.url).href; el('small', '', b, sub); b.onclick = () => M.go(id); }
     el('i', 'm-void', band); const pr = el('p', 'm-press', p, 'Press '); pr.append(M.glyph('A'), ' to select.');
     const f = el('div', 'm-tfoot', p); for (const [id, t, line] of [['settings', 'Options', 'Name, aim, sound and graphics.'], ['controls', 'Controls', 'What every button does.']]) { const b = el('button', '', f, t); b.type = 'button'; b.dataset.nav = ''; b.dataset.d = line; b.onclick = () => M.go(id); }
     el('p', 'm-legal', p, 'Fictional crews, fictional people, cartoon violence, dumb jokes. Online play connects players directly, so people in your room can see your IP address.');
@@ -37,6 +37,7 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Half the download', 'The game loads half as much, starts matches sooner, runs faster and no longer freezes at the first death.'],
   ['Attachment pictures', 'Every attachment in Create a Class now has its own close-up, big enough to see.'],
   ['New lighting', 'A low sun through dirty clouds, long shadows, cool shade and haze that lights up.'],
   ['Ultra graphics', 'Soft shadows, light that bounces off walls and the finest edges. For strong graphics cards.'],

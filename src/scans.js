@@ -1,13 +1,14 @@
 // Photo-scanned walls, ground and props (Poly Haven, CC0), shrunk to about 4 MB. They stream in after the menu shows.
 import * as THREE from 'three';
 import { shrink } from './touch.js';
+import { unpack } from './unpack.js';
 import { WEAR } from './surface.js';
 const Q = new URL(import.meta.url).search, at = f => new URL('../assets/' + f + Q, import.meta.url).href, TL = new THREE.TextureLoader();
 const load = async (f, srgb, flip = false) => { const t = await TL.loadAsync(at(f)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.flipY = flip; shrink(t); if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
 let props = null;
 function kinds() {
   return props ??= (async () => {
-    const [J, B] = await Promise.all([fetch(at('props.json')).then(r => r.json()), fetch(at('props.bin')).then(r => r.arrayBuffer())]), tx = {}, T = (f, s) => f && (tx[f] ??= load(f, s)), out = {};
+    const [J, B] = await Promise.all([fetch(at('props.json')).then(r => r.json()), fetch(at('props.bin')).then(r => r.arrayBuffer()).then(unpack)]), tx = {}, T = (f, s) => f && (tx[f] ??= load(f, s)), out = {};
     await Promise.all(Object.entries(J).map(async ([k, d]) => {
       out[k] = { size: d.size, parts: await Promise.all(d.parts.map(async p => {
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Int16Array(B, p.p, p.n * 3), 3, true)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(B, p.nr, p.n * 3), 3, true)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(B, p.u, p.n * 2), 2)); g.setIndex(new THREE.BufferAttribute(p.w === 4 ? new Uint32Array(B, p.i, p.c) : new Uint16Array(B, p.i, p.c), 1));
@@ -38,7 +39,7 @@ const slabs = (img, srgb) => { const [c, g, n] = cv(), h = n / 2; g.drawImage(im
   for (let i = 0; i < 26; i++) { const r = Math.sin(i * 91.7) * .5 + .5, q = Math.sin(i * 47.3) * .5 + .5; g.fillStyle = 'rgba(30,27,25,.36)'; g.beginPath(); g.ellipse(r * n, q * n, 3 + r * 5, 3 + q * 4, i, 0, 7); g.fill(); } return tx(c); };
 // last column: average colour (linear) the finished material should have
 export function reskin(m) {
-  load('world-wear.webp', false, true).then(t => { WEAR.value = t; }).catch(e => console.warn('texture not loaded', e));
-  const one = async (name, file, rep, ns, want, fn) => { try { const [a, b] = await Promise.all([load(file + '.webp', true, true), load(file + '_n.webp', false, true)]), old = want || px(m[name].map.image), t = fn ? fn(a.image, true) : a, n = fn ? fn(b.image, false) : b, now = px(t.image); t.repeat.set(rep, rep); n.repeat.set(rep, rep); const was = [m[name].map, m[name].normalMap]; m[name].map = t; m[name].normalMap = n; m[name].normalScale.set(ns, ns); m[name].color.setRGB(...old.map((v, i) => Math.min(3, v / Math.max(.01, now[i])))); for (const q of was) if (q && !Object.values(m).some(o => o?.isMaterial && Object.values(o).includes(q))) q.dispose(); } catch (e) { console.warn('texture not loaded', file, e); } };
+  load('world-wear.avif', false, true).then(t => { WEAR.value = t; }).catch(e => console.warn('texture not loaded', e));
+  const one = async (name, file, rep, ns, want, fn) => { try { const [a, b] = await Promise.all([load(file + '.avif', true, true), load(file + '_n.avif', false, true)]), old = want || px(m[name].map.image), t = fn ? fn(a.image, true) : a, n = fn ? fn(b.image, false) : b, now = px(t.image); t.repeat.set(rep, rep); n.repeat.set(rep, rep); const was = [m[name].map, m[name].normalMap]; m[name].map = t; m[name].normalMap = n; m[name].normalScale.set(ns, ns); m[name].color.setRGB(...old.map((v, i) => Math.min(3, v / Math.max(.01, now[i])))); for (const q of was) if (q && !Object.values(m).some(o => o?.isMaterial && Object.values(o).includes(q))) q.dispose(); } catch (e) { console.warn('texture not loaded', file, e); } };
   return Promise.all([one('brick', 'world-brick', 1.6, 1.15, [.225, .13, .088]), one('asphalt', 'asphalt', 1.4, .8, [.098, .087, .073], heal), one('conc', 'conc', 1, .8, [.3, .27, .225]), one('walk', 'conc', 1.25, 1, [.195, .172, .138], slabs), one('metal', 'metal', 1.5, 1), one('crate', 'crate', 1, 1)]);
 }

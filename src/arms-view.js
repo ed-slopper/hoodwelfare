@@ -80,7 +80,7 @@ export function armShape(s, id, mask = 0) { // id: a gun, or nothing for a close
 }
 
 /* ---------- materials ---------- */
-const Q = new URL(import.meta.url).search, url = f => new URL('../assets/arms-' + f + '.webp' + Q, import.meta.url).href, blank = c => { const t = new THREE.DataTexture(new Uint8Array(c), 1, 1); t.needsUpdate = true; return t; };
+const Q = new URL(import.meta.url).search, url = f => new URL('../assets/arms-' + f + '.avif' + Q, import.meta.url).href, blank = c => { const t = new THREE.DataTexture(new Uint8Array(c), 1, 1); t.needsUpdate = true; return t; };
 const tN = { value: blank([128, 128, 150, 255]) }, tC = { value: blank([92, 58, 42, 255]) }, tW = { value: null };
 let going; const fetchAll = () => going ??= (async () => {
   const pic = async f => { const i = new Image(); i.src = url(f); await i.decode(); return i; }, [c, b] = await Promise.all([pic('skin'), pic('skin_n')]), n = phone ? 512 : 1024;

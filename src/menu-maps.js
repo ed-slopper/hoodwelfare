@@ -6,7 +6,7 @@ const Q = new URL(import.meta.url).search, own = (o, k) => Object.hasOwn(o, k);
 // dad: the zombies maps (dad: true in MAPS), else the multiplayer ones
 export const mapIds = (dad = false) => Object.keys(MAPS).filter(k => !!MAPS[k].dad === !!dad);
 // a picture that quietly turns into a plain card when the file is not there
-export function mapPic(box, id) { box.replaceChildren(); box.classList.toggle('rnd', id === 'random'); if (id === 'random' || !own(MAPS, id)) return; const i = el('img', '', box); i.alt = ''; i.draggable = false; i.decoding = 'async'; i.onerror = () => i.remove(); i.src = new URL(`../assets/menu-map-${id}.webp${Q}`, import.meta.url).href; }
+export function mapPic(box, id) { box.replaceChildren(); box.classList.toggle('rnd', id === 'random'); if (id === 'random' || !own(MAPS, id)) return; const i = el('img', '', box); i.alt = ''; i.draggable = false; i.decoding = 'async'; i.onerror = () => i.remove(); i.src = new URL(`../assets/menu-map-${id}.avif${Q}`, import.meta.url).href; }
 export const mapInfo = id => id === 'random' ? { name: 'Random', desc: 'A different map every match.' } : own(MAPS, id) ? MAPS[id] : { name: '', desc: '' };
 export const known = (id, dad = false) => id === 'random' || own(MAPS, id) && !!MAPS[id].dad === !!dad ? id : mapIds(dad)[0];
 let last = '';

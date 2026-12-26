@@ -1,6 +1,7 @@
 // Real people: Microsoft Rocketbox avatars (MIT), rebuilt on the game's own skeleton. See assets/people/LICENSE.
 import * as THREE from 'three';
 import GR from './grips.js';
+import { unpack } from './unpack.js';
 import { shrink } from './touch.js';
 import { gaunt, strands, bigBody, bigHead, gownSkirt, deadMaterial, loadGrime, BIGX, BIGL } from './mobs-skin.js';
 import { npcParts } from './mobs-npc.js';
@@ -10,10 +11,10 @@ import { crewMaterial } from './crew-skin.js';
 import { copKit, copWord } from './cops.js';
 const Q = new URL(import.meta.url).search, at = f => new URL('../assets/people/' + f + Q, import.meta.url).href, TL = new THREE.TextureLoader();
 let meta; const geos = {}, texs = {}, ready = {};
-const tex = (f, srgb) => texs[f] ??= TL.loadAsync(at(f + '.webp')).then(t => { if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return shrink(t); });
+const tex = (f, srgb) => texs[f] ??= TL.loadAsync(at(f + '.avif')).then(t => { if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return shrink(t); });
 const geo = (B, d) => { const g = new THREE.BufferGeometry(), p = new Float32Array(d.n * 3), q = new Int16Array(B, d.p, d.n * 3); for (let i = 0; i < p.length; i++) p[i] = q[i] / 14000; g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const nr = new Int8Array(B, d.nr, d.n * 4), n = new Float32Array(d.n * 3); for (let i = 0; i < d.n; i++) for (let k = 0; k < 3; k++) n[i * 3 + k] = nr[i * 4 + k] / 127; g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(B, d.u, d.n * 2), 2)); g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(B, d.si, d.n * 4), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(new Uint8Array(B, d.sw, d.n * 4), 4, true)); g.setAttribute('reg', new THREE.BufferAttribute(Float32Array.from(new Uint8Array(B, d.rg, d.n)), 1)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(B, d.i, d.c), 1)); if (d.rig) g.userData = { rig: d.rig, fi: new Uint8Array(B, d.fi, d.n * 4), fw: new Uint8Array(B, d.fw, d.n * 4) }; return g; };
 export const load = id => ready[id] ??= (async () => { if (id[0] === 'z') loadGrime();
-  meta ??= fetch(at('people.json')).then(r => r.json()); const [M, B, b, h, bn, hn] = await Promise.all([meta, fetch(at(id + '.bin')).then(r => r.arrayBuffer()), tex(id + '_b', true), tex(id + '_h', true), tex(id + '_bn'), tex(id + '_hn')]);
+  meta ??= fetch(at('people.json')).then(r => r.json()); const [M, B, b, h, bn, hn] = await Promise.all([meta, fetch(at(id + '.bin')).then(r => r.arrayBuffer()).then(unpack), tex(id + '_b', true), tex(id + '_h', true), tex(id + '_bn'), tex(id + '_hn')]);
   return geos[id] = { body: geo(B, M[id].body), head: geo(B, M[id].head), b, h, bn, hn };
 })();
 export const got = id => geos[id];

@@ -5,7 +5,6 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { World, MAPS, materials } from './world.js';
 import { mallMats, bake, puddles } from './mall-kit.js';
 import './maps.js';
-Object.assign(MAPS, { mall: { name: 'Chicago Mall', desc: 'Three floors of sales tax. The escalator works, nobody else does.', time: 'day', indoor: true } });
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI, pk = (R, a) => a[Math.floor(R() * a.length)];
 const GY = 4.2, UC = 3.85, SC = 3.5, RT = 7.8, WHITE = '#e9e9e6', GREY = '#8d9398', DARK = '#2b2f34', STEEL = '#b4babf', BULB = '#fff6e8', COOL = '#f2f7ff';
 

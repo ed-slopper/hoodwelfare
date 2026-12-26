@@ -7,7 +7,6 @@ import './maps.js';
 import { barrierParts } from './props.js';
 import { corner } from './stoe-corner.js';
 import { kit, ROOM, A, B, rng, goodsMeshes } from './stoe-kit.js';
-Object.assign(MAPS, { stoe: { name: 'The Corner Stoe', desc: 'Four corners. One stoe. No loitering, allegedly.' } });
 const PI = Math.PI, K = .14 /* kerb height */, pk = (R, a) => a[Math.floor(R() * a.length)], V = (x, y, z) => new THREE.Vector3(x, y, z), IRON = '#26282a', STEEL = '#8b8e8c';
 /* the rooms, shared with the shiny floors */
 const AISLES = [17, 19.95, 22.9, 25.85], GZ = [-15.5, -11.6], CEIL = 3.05;

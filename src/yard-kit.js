@@ -8,7 +8,7 @@ export const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imu
 export const pk = (R, a) => a[Math.floor(R() * a.length)];
 const Q = new URL(import.meta.url).search, TL = new THREE.TextureLoader(), cv = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
 const dot = (...c) => { const t = new THREE.DataTexture(new Uint8Array([...c, 255]), 1, 1); t.needsUpdate = true; return t; };
-const load = async (f, srgb) => { const t = await TL.loadAsync(new URL('../assets/' + f + '.webp' + Q, import.meta.url).href); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; shrink(t); if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+const load = async (f, srgb) => { const t = await TL.loadAsync(new URL('../assets/' + f + '.avif' + Q, import.meta.url).href); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; shrink(t); if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
 
 /* ---------- baked lamp light: two small pictures of the floor plan, how much light arrives and from where. five banks: 0 always on, 1-4 come with the power ---------- */
 export const LB = [-46, -36, 46, 36], RES = phone ? 1.5 : 2, NB = 6, NW = (LB[2] - LB[0]) * RES, NH = (LB[3] - LB[1]) * RES;

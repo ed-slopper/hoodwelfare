@@ -7,7 +7,6 @@ import { carParts } from './street.js';
 import { carBox } from './cars.js';
 import { vanParts } from './vans.js';
 import { kit, rng, Cards, treeGeo } from './trenches-kit.js';
-Object.assign(MAPS, { trenches: { name: 'The Trenches', desc: 'Half the block moved out. The other half is why.', time: 'dusk', mood: { hemi: [0x8791d8, 0x5e5058, 1.95], sun: [0xa6b1f7, 2.2], haze: .26, env: .3, fog: [0x4b4b70, .0125], sky: [[.235, .225, .36], [.075, .095, .215]] } } });
 const pk = (R, a) => a[Math.floor(R() * a.length)], V = (x, y, z) => new THREE.Vector3(x, y, z), WOOD = ['#a59c8e', '#8f867a', '#b3a896', '#7d756b'], DRY = ['#c2ae78', '#a99a68', '#8f9060', '#b8a06a', '#75794f'], WEED = ['#7f8a58', '#69764a', '#8c8f5c'], PLANK = i => WOOD[i & 3];
 
 // a box as loose triangles, copied from one box: thousands of boards are made this way

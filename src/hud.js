@@ -36,6 +36,11 @@ export class Hud {
   kcTick(i, sc) { const v = this.v[i]; if (v) { v.ksc = sc; v.sc.style.display = sc ? 'block' : 'none'; } }
   // killer, what it was done with, victim. ic: a killstreak by id, those also say what happened (verb)
   feed({ a, at, verb, b, bt, w, h, ic, ffa }) { const d = el('div', '', $('feed')), mine = this.G?.locals.find(Boolean)?.team, s = (t, c) => { const e = el(c === null ? 'em' : 'span', c === null || ffa || this.G?.dad ? '' : c === mine ? 'us' : 'them', d); e.textContent = t; }; if (a !== b || ic) s(a, at); if (ic) s(verb, null); d.append(howIcon(w, ic)); if (h) d.append(headIcon()); s(b, bt); while ($('feed').children.length > 5) $('feed').firstChild.remove(); setTimeout(() => d.remove(), 6000); }
+  // draws what only shows up later (hurt, a kill, the killcam, big words) once under the loading screen: the browser needs a moment for its first shadow, glow or tilt of each kind
+  prep(host) {
+    const box = el('div', 'prep', host), v = this.v[0]; for (const kc of [0, 1]) { const c = v.e.cloneNode(true); c.classList.toggle('kcon', !!kc); box.append(c); for (const [q, on] of [['.vg'], ['.pl'], ['.rf'], ['.hm', 'kl'], ['.di'], ['.ctr'], ['.x'], ['.xp', 'on'], ['.rk', 'on'], ['.dd', 'on'], ['.raid'], ['.pr'], ['.nosig']]) for (const e of c.querySelectorAll(q)) { e.style.display = 'block'; e.style.opacity = .9; if (on) e.classList.add(on); } const t = c.querySelector('.ctr'); if (t) { t.children[0].textContent = 'READY'; t.children[1].textContent = 'READY'; } }
+    const f = el('div', '', box); f.id = 'feed'; const d = el('div', '', f); el('span', 'us', d).textContent = 'A'; d.append(howIcon('repo'), headIcon()); el('span', 'them', d).textContent = 'B'; return box;
+  }
   bakeMap(w) { const k = 4, c = document.createElement('canvas'), [x0, z0, x1, z1] = w.bounds; c.width = (x1 - x0 + 8) * k; c.height = (z1 - z0 + 8) * k; const g = c.getContext('2d'); g.fillStyle = 'rgba(96,138,136,.35)'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = 'rgba(178,224,220,.82)'; for (const b of w.col) if (b.y1 > .5 && b.y0 < 1.5 && !w.gates.some(q => q.c === b)) g.fillRect((b.x0 - x0 + 4) * k, (b.z0 - z0 + 4) * k, Math.max(1.5, (b.x1 - b.x0) * k), Math.max(1.5, (b.z1 - b.z0) * k)); this.bk = { c, k, x0: x0 - 4, z0: z0 - 4 }; }
   update(G, dt, play) {
     this.G = G;

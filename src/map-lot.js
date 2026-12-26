@@ -8,7 +8,6 @@ import { boxTruck } from './downtown-parts.js';
 import { plantTrees, plantHedges } from './burbs-tree.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { kit, rng, artQuad, flatMesh, DEC } from './lot-kit.js';
-MAPS.lot = { name: 'The Parking Lot', desc: 'Dead superstore, live lot. Cars everywhere, nobody shopping.', time: 'day' };
 const pk = (R, a) => a[Math.floor(R() * a.length)], PI = Math.PI, GOODS = ['#8a3d30', '#3f6a4c', '#3c5a80', '#a9823a', '#5e3a56', '#b3ad9c', '#96562e', '#3c3d42', '#6e8a94'], BOX = ['#a08058', '#8f704a', '#b08f66', '#96795a'], BLUE = '#34466c', BLUE2 = '#41557f', STEEL = '#8f9296', STONE = '#8c8274';
 const OX = -22, SX = 26, ZF = -27, ZB = -45.6, PX = -9.5; // store: west, east, front, back walls; partition to the stock room
 

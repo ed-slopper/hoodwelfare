@@ -7,7 +7,7 @@ const DET = new THREE.DataArrayTexture(neutral, 1, 1, 3); DET.wrapS = DET.wrapT 
 const FLAT = new THREE.Data3DTexture(new Uint8Array(4), 1, 1, 1); FLAT.format = THREE.RGFormat; FLAT.unpackAlignment = 1; FLAT.needsUpdate = true;
 // grey tiles -> layers 0 metal, 1 wood, 2 polymer: slope x, slope y, smudge or tone, height
 async function load() {
-  const i = new Image(); i.src = new URL('../assets/gun-detail.webp', import.meta.url).href; await i.decode();
+  const i = new Image(); i.src = new URL('../assets/gun-detail.avif', import.meta.url).href; await i.decode();
   const c = document.createElement('canvas'); c.width = c.height = N * 2; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0);
   const T = (x, y) => { const d = g.getImageData(x * N, y * N, N, N).data, o = new Uint8Array(N * N); for (let k = 0; k < o.length; k++) o[k] = d[k * 4 + 1]; return o; }, half = (a, dx) => { const o = new Uint8Array(N * N), H = N / 2; for (let k = 0; k < o.length; k++) o[k] = a[(k / N | 0) % H * N + k % H + dx]; return o; }, metal = T(0, 0), smudge = T(1, 0), wood = T(0, 1), last = T(1, 1), poly = half(last, 0), cloud = half(last, N / 2), D = new Uint8Array(N * N * 12);
   [[metal, smudge], [wood, cloud], [poly, cloud]].forEach(([h, b], l) => { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const k = y * N + x, o = (l * N * N + k) * 4, m = N - 1; D[o] = 128 + (h[y * N + (x - 1 & m)] - h[y * N + (x + 1 & m)]) / 2; D[o + 1] = 128 + (h[(y - 1 & m) * N + x] - h[(y + 1 & m) * N + x]) / 2; D[o + 2] = b[k]; D[o + 3] = h[k]; } });

@@ -7,7 +7,6 @@ import './maps.js';
 import { foodTruck } from './props.js';
 import { plantTrees, plantHedges } from './burbs-tree.js';
 import { burbsMats, burbsCell } from './burbs-mats.js';
-Object.assign(MAPS, { courts: { name: 'The Courts', desc: 'Project courtyard. Two towers, one hoop, zero childcare.', time: 'day' } });
 const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z), pk = (R, a) => a[Math.floor(R() * a.length)];
 const STONE = '#b7ab99', IRON = '#3b3e40', CREAM = '#cfc7b1', FACE = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] };
 Object.assign(World.prototype, {

@@ -8,7 +8,6 @@ import { tyreStack } from './props.js';
 import { pk, PI, V } from './hood-kit.js';
 import { F, F as KF } from './kave-parts.js';
 import { rng } from './kave-kit.js';
-MAPS.hood = { name: 'The Hood', desc: 'Rowhouses, stoops, back alleys and two abandominiums.', time: 'day' };
 const FL = 3.42; // upstairs floor
 
 Object.assign(World.prototype, {

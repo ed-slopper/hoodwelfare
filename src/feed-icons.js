@@ -2,7 +2,7 @@
 import { GUNS } from './models.js';
 import { flat } from './cac-art.js';
 const HOW = { 'THE SHANK': 'knife', 'PIMP SLAP': 'slap', GRENADE: 'frag', 'SUICIDE BOMBER': 'bomber', 'DRIVE-BY': 'driveby', 'TRAP DRONE': 'fpv', PIG: 'pig', SWAT: 'swat', 'PIG PATROL': 'patrol', 'PIG COPTER': 'gunner', 'EXPLODING CAR': 'blast', 'PROPANE TANK': 'tank' };
-new Image().src = 'assets/feed-guns.webp';
+new Image().src = 'assets/feed-guns.avif';
 export function howIcon(w, id) {
   const e = document.createElement('i'), n = id ? -1 : GUNS.findIndex(g => g.name === w); e.title = w; e.setAttribute('role', 'img'); e.setAttribute('aria-label', w);
   if (n >= 0) { e.className = 'gi'; e.style.backgroundPosition = `0 ${n / (GUNS.length - 1) * 100}%`; e.style.backgroundSize = `100% ${GUNS.length * 100}%`; } else { e.className = 'si'; e.innerHTML = flat(id || HOW[w] || 'skull'); } return e;

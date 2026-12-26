@@ -63,8 +63,13 @@ export function near(G, p) { let b = null, bd = .8; for (const q of G.ps.values(
 /* ---- pools ---- */
 let poolG, poolM; const NP = phone ? 5 : 10;
 function paint() { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), blob = (x, y, r) => { const q = g.createRadialGradient(x, y, r * .82, x, y, r); q.addColorStop(0, '#fff'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }; const sx = rand(.7, 1), sy = rand(.7, 1); blob(128, 128, 56); for (let i = 0; i < 70; i++) { const a = rand(TAU), d = rand(20, 92) * (.72 + .28 * Math.sin(a * 3 + sx * 9)); blob(128 + Math.cos(a) * d * sx, 128 + Math.sin(a) * d * sy, rand(9, 34) * (1.25 - d / 110)); } for (let i = 0; i < 7; i++) { const a = rand(TAU), d = rand(98, 118); blob(128 + Math.cos(a) * d, 128 + Math.sin(a) * d, rand(2, 6)); } return new THREE.CanvasTexture(c); }
-function pool(x, y, z, s) {
+function mats() {
   if (!poolG) { poolG = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); poolM = [0, 1, 2].map(() => new THREE.MeshStandardMaterial({ color: new THREE.Color(.075, .0014, .001), alphaMap: paint(), transparent: true, depthWrite: false, roughness: .2, envMapIntensity: .28, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); }
+}
+// one of each for the warm-up, or the first death of a match stalls the picture
+export function spare() { if (!gory()) return []; mats(); return poolM.map(m => { const q = new THREE.Mesh(poolG, m); q.receiveShadow = true; return q; }); }
+function pool(x, y, z, s) {
+  mats();
   const h = fx.hits.trace(x, y + .4, z, 0, -1, 0, 3); if (!h || h.ny < .9 || h.k === 'leaf') return; const hx = h.x, hy = h.y, hz = h.z; if (!fx.flat(h, s * .32)) s *= .5; let q = pools.length < NP ? null : pools.shift(); if (!q) { q = { m: new THREE.Mesh(poolG, poolM[pools.length % 3]) }; q.m.receiveShadow = true; q.m.renderOrder = 2; } q.m.position.set(hx, hy + .006 + pools.length * .0004, hz); q.m.rotation.y = rand(TAU); q.t = 0; q.s = s; q.m.scale.setScalar(.01); fx.scene.add(q.m); pools.push(q);
 }
 

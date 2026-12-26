@@ -4,7 +4,6 @@ import * as THREE from 'three';
 import { World, MAPS, textTexture } from './world.js';
 import { Paper } from './range.js';
 import './maps.js';
-Object.defineProperty(MAPS, 'range', { enumerable: false, value: { name: 'Shooting Range', desc: 'Paper at 10, 100 and 1000 meters. The paper never shoots back.', time: 'day', mood: { hemi: [0xc2cbd4, 0x7c7160, 2.35], sun: [0xfff0da, 3.2], env: .72, fog: [0xa9b1b7, .00055], sky: [[.66, .72, .78], [.36, .47, .62]] } } });
 const LINE = -1; // where everybody shoots from
 export const FAR = 1300;
 World.prototype.range = function () {
