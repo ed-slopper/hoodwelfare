@@ -38,6 +38,7 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Changing class', 'Pick another class before you move and you have it right away.'],
   ['Smoke, stun and flash', 'A new non-lethal slot in Create a Class. Press X, RB or the button on a phone. Nobody sees through smoke, bots included.'],
   ['Throwing knives', 'A new lethal. You get two, one hit drops anybody, and you can walk over them to take them back. On a controller the knife is on the right stick now.'],
   ['More voices', 'Every line has two or three takes, and throws call KOBE or LEBRON JAMES.'],
@@ -169,7 +170,7 @@ S.controls = { cls: 'how', mount(p) { const L = el('div', 'm-left', p); el('h2',
 const kits = () => { const T = A().match(); return !!T && !T.G.gg && !T.G.dad; };
 S.pause = {
   title: 'Smoke break', cls: 'k-list pz', foot: [], items: () => { const T = A().match(), net = T?.net, rng = T?.G.rng; return [
-    { t: 'Resume', id: 'b-resume', on: () => A().resume() }, ...(kits() ? classes(M.prof).map((c, i) => ({ t: c.n, sep: !i, c: i, cls: 'k-row' + (i === picked(M.prof) ? ' k-use' : ''), tag: i === picked(M.prof) ? 'In use' : '', desc: i === picked(M.prof) ? 'This is your class.' : rng ? 'Pick it and it is in your hands when you go back.' : 'Pick it and you get it at your next spawn.', on: () => { pick(M.prof, i); M.save(); A().setClass(); M.refresh(); } })) : []),
+    { t: 'Resume', id: 'b-resume', on: () => A().resume() }, ...(kits() ? classes(M.prof).map((c, i) => ({ t: c.n, sep: !i, c: i, cls: 'k-row' + (i === picked(M.prof) ? ' k-use' : ''), tag: i === picked(M.prof) ? 'In use' : '', desc: i === picked(M.prof) ? 'This is your class.' : rng ? 'Pick it and it is in your hands when you go back.' : 'You get it right away if you have not moved since you spawned. If you have, at your next spawn.', on: () => { pick(M.prof, i); M.save(); A().setClass(); M.refresh(); } })) : []),
     kits() && !rng && { t: 'Killstreaks', sep: true, val: () => String(setups(M.prof).i + 1), desc: () => setups(M.prof).L[setups(M.prof).i].map(i => STREAKS[i].name).join(', ') + '. A change counts from your next spawn.', step: d => { useSetup(M.prof, (setups(M.prof).i + d + 3) % 3); M.save(); A().setClass(); } },
     rng && { t: 'Create a class', sep: true, desc: 'Change any gun, part, skin, grenade or perk. Everything is open.', on: () => M.go('classes') }, rng && { t: 'Reset the targets', desc: 'Fresh paper on all three.', on: () => { rng.reset(); A().resume(); } },
     { t: 'Options', sep: true, on: () => M.go('settings') }, { t: 'Controls', on: () => M.go('controls') },
