@@ -21,6 +21,7 @@ export class Trail {
    at: moves its place at the hip [x, y, z, pitch]. heft: how much it trails behind a turn. cyc: seconds for the action to cycle by itself, tr: how far it travels */
 // looking a gun over: seconds, then where it is held and how it is turned (tilt, swing, roll). First one side, then the other
 const LOOKS = { long: [[0, 0, 0, 0, 0, 0, 0], [.42, -.15, .05, -.06, .2, .62, .18], [1, -.155, .055, -.06, .24, .74, .24], [1.42, -.05, .04, -.07, .3, -.42, .7], [1.95, -.045, .045, -.07, .34, -.5, .78], [2.3, 0, 0, 0, 0, 0, 0]], pis: [[0, 0, 0, 0, 0, 0, 0], [.36, -.11, .06, -.1, .42, 1.02, .12], [.95, -.115, .065, -.1, .48, 1.14, .16], [1.35, -.1, .055, -.1, .5, -.55, .75], [1.9, -.095, .06, -.1, .55, -.68, .82], [2.25, 0, 0, 0, 0, 0, 0]] };
+const PAIR = [[0, 0, 0, 0, 0, 0, 0], [.4, .01, .07, -.06, .5, .5, -.35], [1, .01, .075, -.06, .56, .6, -.4], [1.45, .02, .06, -.07, .45, -.35, .75], [2, .02, .065, -.07, .5, -.42, .82], [2.4, 0, 0, 0, 0, 0, 0]]; // the same for two guns, the left one in a mirror
 export const along = (K, t) => { let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++; const a = K[i], b = K[i + 1], q = sm(t, a[0], b[0]); return a.slice(1).map((v, j) => v + (b[j + 1] - v) * q); };
 export const HAND = {
   switchy: { b: 1.1, u: 1.05, l: .08, r: .8, w: 30, z: .5, cam: .0045, heft: .7, cyc: .05, tr: .021 },
@@ -85,6 +86,12 @@ export function hands(o, v, p, g, dt, jolt) {
   const bolt = u => { A.lift = sm(u, .12, .24) * (1 - sm(u, .74, .86)); A.bolt = hit(u, .24, .44) * (1 - go(u, .54, .74)); ron = sm(u, 0, .11) * (1 - sm(u, .88, 1)); };
   if (p.gr) o.gr = frag(p.gr); else if (p.toss > 0) { const q = 1 - p.toss / .5, w = sm(q, 0, .22), t = go(q, .2, .42), e = sm(q, .6, 1); on = 1; o.fast = 1; /* the elbow stays low and to the left, or the sleeve would cross the whole view */ place([-.3 + .22 * t - .1 * e, -.34 + .21 * w + .16 * t - .5 * e, .04 * w - .42 * t + .3 * e], [.8 + .7 * w - .75 * t, -.15 - .3 * t, .35 - .5 * t]); G = [.03 * w * (1 - e), -.05 * w * (1 - e), .02 * w * (1 - e), -.1 * w * (1 - e), -.12 * t * (1 - e), -.18 * w * (1 - e)]; }
   else if (p.call > 0) { const q = 1 - p.call / 1.15, u = sm(q, 0, .22) * (1 - sm(q, .84, 1)), tap = max(0, sin(q * 34)) * (q > .26 && q < .6 ? 1 : 0); on = 1; place([-.25, -.36 + .5 * u - tap * .003, -.05], [.62, .3, -.12]); G = [.02 * u, -.1 * u, 0, -.2 * u, 0, .12 * u]; }
+  else if (g.ak && p.rl > 0) { // both hands full: the empties drop out by themselves, the guns go down out of sight and come back loaded
+    const q = now = cl(1 - p.rl / g.rl), up = sm(q, 0, .1), low = sm(q, .2, .36) * (1 - sm(q, .68, .86)), f = go(q, .09, .24), e = 1 - sm(q, .9, 1); G = [.02 * up * e, .05 * up * e - .5 * low, .02 * up * e + .07 * low, (.42 * up - .75 * low) * e, -.12 * up * e, -.32 * up * e];
+    if (id === 'deuce') { A.open = hit(q, .04, .1) * (1 - go(q, .86, .9)); A.turn = -4 * sm(q, .3, .6); } else { if (q > .09 && q < .5) o.mag = { p: [0, -.75 * f, .05 * f], a: -.25 * f, top: L.top || [0, 0, 0] }; if (dry) A.slide = A.bolt = 1 - go(q, .885, .92); }
+    beat(.1, [0, .012, 0, .06, 0, .03], .003); beat(.92, [0, .006, -.016, -.07, 0, -.03], .006);
+  } else if (g.ak && v.first > 0) { const w = sm(v.firstT, .1, .3) * (1 - sm(v.firstT, .6, .92)); G = [-.015 * w, .035 * w, -.02 * w, .22 * w, .12 * w, .34 * w]; now = v.firstT; }
+  else if (g.ak && p.ins?.k === 0) { G = along(PAIR, p.ins.t); now = p.ins.t; }
   else if (p.rl > 0) {
     const R = g.rl, q = cl(1 - p.rl / R), t = q * R; now = q;
     if (id === 'deuce') { // swing it out, knock the empties loose, feed it, flick it shut
@@ -141,6 +148,11 @@ export function hands(o, v, p, g, dt, jolt) {
   o.on = on > o.on || P ? on : o.on * exp(-dt * 20); if (o.on < .015) o.on = 0; if (P) { o.p.set(...P); r.length > 3 ? o.q.set(...r) : o.q.setFromEuler(E.set(...r)); }
   o.ron = ron; if (ron > 0) { const a = A.lift * 1.02, x = .05, y = -.03, C = cos(a), S = sin(a); o.rp.set(x * C - y * S, .0245 + x * S + y * C, .037 + A.bolt * H.tr); o.rq.setFromEuler(E.set(.15, .25, -.35 + a * .55)); }
   return o;
+}
+// the moving parts of the gun in the left hand: what the right one does, but its own action after its own shots. s: seconds since its last one
+export function leftAct(v, s, p, g, A) {
+  const H = HAND[g.id], dry = g.id !== 'deuce' && p.ammo?.[p.slot]?.[2] === 0, o = { ...A }, q = p.rl > 0 ? 1 - p.rl / g.rl : 0; if (g.id === 'deuce') { if (!(p.rl > 0)) { o.turn = sm(s, .05, .2) - 1; o.hammer = sm(s, .1, .24) * (1 - sm(s, .3, .4)); } return o; }
+  if (dry) o.slide = o.bolt = p.rl > 0 ? 1 - go(q, .885, .92) : 1; else if (p.rl > 0 || !H.cyc) o.slide = o.bolt = 0; else { const c = min(H.cyc, 48 / g.rpm); o.slide = o.bolt = s < c * .45 ? 1 : 1 - go(s, c * .45, c); } return o;
 }
 export const atRest = () => ({ g: zero(), on: 0, p: new THREE.Vector3(), q: new THREE.Quaternion(), ron: 0, rp: new THREE.Vector3(), rq: new THREE.Quaternion(), act: {}, mag: null });
 // put the loose parts where the action says

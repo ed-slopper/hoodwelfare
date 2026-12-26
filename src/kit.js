@@ -36,8 +36,9 @@ export const ATT = [
   { id: 'drum', sl: 'Magazine', n: 'Drum', d: 'Twice the bullets. Slow to reload, heavy to carry.' },
   { id: 'phone', sl: 'Optic', n: 'Cracked Phone', d: 'Taped on, camera open. 2x zoom.' },
   { id: 'switch', sl: 'Stock', n: 'The Switch', d: '3D printed. Makes it full auto. Good luck holding it.' },
+  { id: 'akimbo', sl: 'Hands', n: 'His and Hers', d: 'Akimbo: one in each hand. Each mouse button or trigger fires its own gun. No aiming, wider spray, slower reload.' },
 ];
-export const MOST = 4, SLOT = ['Optic', 'Muzzle', 'Barrel', 'Under', 'Magazine', 'Stock']; // how many go on one gun, one per slot
+export const MOST = 4, SLOT = ['Optic', 'Muzzle', 'Barrel', 'Under', 'Magazine', 'Stock', 'Hands']; // how many go on one gun, one per slot
 export const PERKS = [
   { id: 'run', t: 1, n: 'Running Late', d: 'Faster on your feet, gun up sooner after a run.' }, { id: 'hands', t: 1, n: 'Quick Hands', d: 'Reload and swap 30% faster.' }, { id: 'deep', t: 1, n: 'Deep Pockets', d: 'Half again as much spare ammo and one more lethal.' },
   { id: 'ghost', t: 2, n: 'No Fixed Address', d: 'The Raccoon and Child Support cannot find you.' }, { id: 'hollow', t: 2, n: 'Hollow Points', d: '8% more damage.' }, { id: 'hustle', t: 2, n: 'Side Hustle', d: 'Killstreaks cost one less kill.' },
@@ -51,16 +52,16 @@ export const LETHAL = [{ id: 'frag', n: 'Frag', c: 2, fu: 3.4, bf: 2.1, ck: 1, r
 // the other slot: these hurt nobody
 export const TACT = [{ id: 'flash', n: 'Flashbang', c: 2, fu: 1.45, d: 'Two. Blinds and deafens anybody looking its way.' }, { id: 'stun', n: 'Stun', c: 2, fu: 1.45, d: 'Two. Anybody near it moves and turns at half speed.' }, { id: 'smoke', n: 'Smoke', c: 1, fu: 1.3, d: 'One. A thick cloud nobody sees through, bots included.' }];
 export const bit = id => 1 << ATT.findIndex(a => a.id === id), pbit = id => 1 << PERKS.findIndex(a => a.id === id);
-export const [DOT, SCOPE, CAN, BRAKE, GRIP, LASER, EXT, FAST, HOLO, TUBE, ACOG, HI, IRON, CHOKE, SHORT, LONG, NOSTOCK, WIRE, BIPOD, SMALL, STOCK, SHANK, FORTY, PGRIP, SODA, PCOMP, PSTOCK, DRUM, PHONE, SWITCH] = ATT.map((_, i) => 1 << i);
-export const GLASS = DOT | SCOPE | HOLO | TUBE | ACOG | PHONE, HOLD = GRIP | FORTY | PGRIP, LG = SHANK | SWITCH, PIS = FORTY | PGRIP | GRIP | HOLO | TUBE | ACOG | HI | IRON | CHOKE | SHORT | LONG | NOSTOCK | BIPOD | STOCK;
+export const [DOT, SCOPE, CAN, BRAKE, GRIP, LASER, EXT, FAST, HOLO, TUBE, ACOG, HI, IRON, CHOKE, SHORT, LONG, NOSTOCK, WIRE, BIPOD, SMALL, STOCK, SHANK, FORTY, PGRIP, SODA, PCOMP, PSTOCK, DRUM, PHONE, SWITCH, AKIMBO] = ATT.map((_, i) => 1 << i);
+export const GLASS = DOT | SCOPE | HOLO | TUBE | ACOG | PHONE, HOLD = GRIP | FORTY | PGRIP, LG = SHANK | SWITCH | AKIMBO, NOAK = GLASS | WIRE | PSTOCK /* needs an eye or a shoulder behind the gun, so not with two of them */, PIS = FORTY | PGRIP | GRIP | HOLO | TUBE | ACOG | HI | IRON | CHOKE | SHORT | LONG | NOSTOCK | BIPOD | STOCK;
 const NO = { switchy: DRUM | SWITCH | PIS, babyblue: PIS | SMALL, deuce: DRUM | SWITCH | SODA | PCOMP | PIS & ~(SHORT | LONG | TUBE) | CAN | EXT | SMALL | WIRE, taco: LG | HI | IRON | CHOKE | SHORT | NOSTOCK, repo: LG | HI | CHOKE | NOSTOCK, sweeper: LG | DRUM | FORTY | PGRIP | GRIP | SCOPE | ACOG | HI | IRON | BIPOD | SMALL | NOSTOCK | SHORT, pastdue: LG | DRUM | PSTOCK | PHONE | CHOKE | WIRE | SMALL | STOCK, defroster: -1, rpg: -1,
   mp5: LG | HI | IRON | CHOKE | NOSTOCK | SHORT | BIPOD, sks: LG | DRUM | HI | IRON | CHOKE | NOSTOCK | SHORT, twin: LG | DRUM | FORTY | PGRIP | SODA | PCOMP | PHONE | GRIP | SCOPE | ACOG | HI | IRON | BIPOD | SMALL | EXT | NOSTOCK | SHORT | CAN | BRAKE | CHOKE | LASER, m249: LG | DRUM | HI | IRON | CHOKE | NOSTOCK | EXT | FAST, hipoint: PIS | SMALL, deagle: DRUM | SWITCH | PIS | CAN, mac10: SWITCH | PHONE | PIS | DOT, tec9: SWITCH | PHONE | PIS | DOT };
 // the gun's own shape with these parts on or off, or nothing when it is as it left the factory (src/gunmodels.js)
 const BARE = { taco: 1, repo: 1, sweeper: 1, mp5: 1, sks: 1, twin: 1, m249: 1 }, CUT = { taco: 1, sweeper: 1 }, cutTo = (id, m) => CUT[id] ? m & LONG || id === 'sweeper' && m & EXT ? 0 : -1 : m & SHORT ? -1 : m & LONG ? 1 : 0;
 export function shapeOf(id, m) { const v = {}; if (m & NOSTOCK) v.st = 'off'; if (m & WIRE) v.st = 'wire'; if (m & SHORT) v.b = -1; if (m & LONG) v.b = 1; /* these three come without a stock, two of them with a cut barrel. The Mossberg's longer tube needs the whole barrel */ if (BARE[id] && !(m & STOCK)) v.st ??= 'off'; if (CUT[id]) { delete v.b; if (cutTo(id, m)) v.b = -1; } if (id === 'repo' || id === 'pastdue') { if (m & IRON) v.o = 'iron'; else if (m & HI) v.o = 'long'; else if (m & GLASS) v.o = 'off'; if (id === 'pastdue' && m & BIPOD) v.bi = 1; } else if (m & GLASS && id !== 'rpg' && id !== 'defroster') v.o = 'off'; if ((id === 'switchy' || id === 'taco') && m & SMALL) v.m = 'small'; for (const _ in v) return v; return null; }
-export const fits = (gi, i) => !(NO[GUNS[gi]?.id] & 1 << i);
+export const fits = (gi, i) => !(NO[GUNS[gi]?.id] & 1 << i), clash = (i, j) => ATT[i].sl === ATT[j].sl || 1 << i === AKIMBO && !!(NOAK & 1 << j) || 1 << j === AKIMBO && !!(NOAK & 1 << i);
 // four attachments at most, never two from the same slot
-export function cleanMask(gi, m) { let o = 0, n = 0; const sl = new Set(); for (let i = 0; i < ATT.length; i++) if (m & 1 << i && fits(gi, i) && !sl.has(ATT[i].sl) && n < MOST) { o |= 1 << i; n++; sl.add(ATT[i].sl); } return o; }
+export function cleanMask(gi, m) { let o = 0, n = 0; if (m & AKIMBO && fits(gi, ATT.length - 1)) m &= ~NOAK; const sl = new Set(); for (let i = 0; i < ATT.length; i++) if (m & 1 << i && fits(gi, i) && !sl.has(ATT[i].sl) && n < MOST) { o |= 1 << i; n++; sl.add(ATT[i].sl); } return o; }
 export function cleanPerks(m) { let o = 0; for (let t = 1; t < 4; t++) { const i = PERKS.findIndex((p, i) => p.t === t && m & 1 << i); if (i >= 0) o |= 1 << i; } return o; }
 // a loadout that arrived over the network, or out of storage, made safe
 export function cleanLoad(L) { L = L || {}; const ok = (v, s, d) => GUNS[v]?.slot === s ? v : d, a = ok(L.a, 1, GI.taco), b = ok(L.b, 2, GI.switchy); return { a, b, am: cleanMask(a, L.am | 0), bm: cleanMask(b, L.bm | 0), k: cleanPerks(L.k | 0), l: Math.min(LETHAL.length - 1, Math.max(0, L.l | 0)), t: Math.min(TACT.length - 1, Math.max(0, L.t | 0)), f: Math.min(FINISH.length - 1, Math.max(0, L.f | 0)), g: Math.min(FINISH.length - 1, Math.max(0, L.g | 0)) }; }
@@ -82,6 +83,7 @@ export function statsFor(gi, m = 0, k = 0) {
   if (has(SODA)) { o.sup = 1; o.fall = [o.fall[0] * .6, o.fall[1] * .65, o.fall[2]]; F.up *= .98; } if (has(PCOMP)) for (const q of ['cam', 'climb', 'push', 'tip']) F[q] *= .86;
   if (has(PSTOCK)) { const w = g.slot === 2 ? .76 : .84; for (const q of ['cam', 'climb', 'push', 'tip']) F[q] *= w; F.up *= 1.05; F.draw *= 1.08; o.ads *= .85; } if (has(DRUM)) { o.mag = g.mag * 2; o.rl *= 1.3; F.up *= 1.14; o.mob *= .95; }
   if (has(PHONE)) { o.zoom = L ? 2.2 : 2; F.up *= 1.1; o.ads *= .85; o.optic = 1; } if (has(SWITCH)) { o.auto = 1; o.rpm = Math.max(g.rpm, 950); o.d *= .8; o.sp *= 1.4; for (const q of ['climb', 'side', 'roll']) F[q] *= 1.45; }
+  if (has(AKIMBO)) { o.ak = 1; o.sp = Math.max(.034, o.sp) * 1.35; o.d *= .9; o.rl *= 1.45; o.mob *= .97; o.res = Math.round(o.res * 1.5); F.draw *= 1.25; for (const q of ['cam', 'climb']) F[q] *= .7; }
   if (p('run')) { F.out *= .6; o.mob *= 1.05; } if (p('hands')) { o.rl *= .7; F.draw *= .7; } if (p('deep')) o.res = Math.round(o.res * 1.5); if (p('hollow')) o.d *= 1.08; if (p('steady')) o.sp *= .75; memo.set(key, o); return o;
 }
 // bars for the menu, 0 to 1

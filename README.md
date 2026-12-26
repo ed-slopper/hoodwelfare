@@ -49,7 +49,7 @@ Kills made by a streak do not count toward the next one. In Team Deathmatch, a t
 
 ## Ranks
 
-16 guns including an RPG, 30 attachments and 15 perks to build classes from. 70 ranks, each with its own badge, then 10 prestiges. Ranks open guns, perks, grenades, killstreaks, emblems and banners. Kills and headshots with a gun open its attachments and skins. Challenges pay extra XP. Everything is saved in the browser on your own phone or computer, so clearing browser data resets it.
+16 guns including an RPG, 31 attachments (akimbo pistols too) and 15 perks to build classes from. 70 ranks, each with its own badge, then 10 prestiges. Ranks open guns, perks, grenades, killstreaks, emblems and banners. Kills and headshots with a gun open its attachments and skins. Challenges pay extra XP. Everything is saved in the browser on your own phone or computer, so clearing browser data resets it.
 
 ## Multiplayer
 

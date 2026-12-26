@@ -25,4 +25,6 @@ GR.ghost = { r: { ...GR.babyblue.r, p: [GR.babyblue.r.p[0], GR.babyblue.r.p[1] +
 // the launcher: the left hand from below round the wooden sleeve, and the same round the thin shaft of a fresh rocket. at: the middle of what it holds. Solved with raw/rock.js, placed with raw/hold.mjs
 GR.rpg = { r: GR.taco.r, l: { at: [-.1371, .807, .0025], p: [-.0034, -.0694, -.1698], q: [.0163, .1461, .9514, .2706], c: [[.06, .66, .33, .03], [.39, .51, .45, 0], [.45, .36, .6, -.03], [.4, .5, .57, -.06]], th: [.668, .621, .135], dir: [[.285, .224, -.265], [.717, -.116, -.191], [.984, .711, .452]], arm: [.1889, 0, 0, .982] } };
 GR.rocket = { l: { at: [-.149, .807, .0019], p: [0, 0, 0], q: [0, 0, 0, 1], c: [[.21, 1.02, .4, .03], [.54, .96, .69, 0], [.54, .72, .9, -.03], [.5, .8, .8, -.06]], th: [.331, .721, .235], dir: [[-.026, .172, -.494], [1.31, .585, -.279], [.938, .586, -.014]], arm: [.2085, 0, 0, .978] } };
+// one in each hand: the left closes round its gun exactly like the right one, seen in a mirror
+export const TWO = '~'; for (const id of ['switchy', 'babyblue', 'deuce', 'hipoint', 'deagle', 'mac10', 'tec9']) { const { r } = GR[id], m = q => [q[0], -q[1], -q[2], q[3]]; GR[id + TWO] = { r, l: { ...r, p: [-r.p[0], r.p[1], r.p[2]], q: m(r.q), arm: m(r.arm) } }; }
 export default GR;

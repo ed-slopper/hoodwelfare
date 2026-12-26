@@ -3,7 +3,7 @@
 import { STREAKS } from './game.js';
 import { GUNS, GI } from './models.js';
 import { FEEL } from './feel.js';
-import { pbit, PERKS } from './kit.js';
+import { pbit, PERKS, AKIMBO, cleanMask } from './kit.js';
 import { rand, pick, clamp } from './world.js';
 import { smoked } from './tact.js';
 import { navOf } from './bots-nav.js';
@@ -42,7 +42,7 @@ const foeProp = (G, p, o) => o.hp > 0 && (G.ffa ? o.by !== (p.hm || p.id) : o.te
 /* ---- a person: stays the same all match ---- */
 const persona = () => ({ luck: rand(-.15, .15), push: rand(.15, 1), camp: Math.random() ** 1.7, nade: rand(.2, 1) });
 // hands are dealt in pairs: the first bot of each team gets the same guns, perks and character, so does the second, and so on. Dealt freely, one team is simply better all match
-export function hand(G, team) { const H = G.hands ??= [], used = new Set(); for (const p of G.ps.values()) if (p.bot && !p.hm && p.team === team && p.hand) used.add(p.hand); let h = H.find(q => !used.has(q)); if (!h) H.push(h = { cl: { t: pick([0, 0, 1, 1, 2]), a: pick([1, 1, 2, 2, 3, 4, 8, 8, 9, 10, 11]), b: pick([0, 5, 6, 12, 13, 14, 15]), am: 1 << Math.floor(rand(8)), bm: 0, k: [1, 2, 3].reduce((m, t) => m | 1 << pick(PERKS.flatMap((q, i) => q.t === t ? [i] : [])), 0) }, picks: [pick([0, 1]), pick([2, 3, 4, 8]), pick([5, 6, 7, 10, 11])], me: persona() }); return h; }
+export function hand(G, team) { const H = G.hands ??= [], used = new Set(); for (const p of G.ps.values()) if (p.bot && !p.hm && p.team === team && p.hand) used.add(p.hand); let h = H.find(q => !used.has(q)); if (!h) H.push(h = { cl: { t: pick([0, 0, 1, 1, 2]), a: pick([1, 1, 2, 2, 3, 4, 8, 8, 9, 10, 11]), b: pick([0, 5, 6, 12, 13, 14, 15]), am: 1 << Math.floor(rand(8)), bm: 0, k: [1, 2, 3].reduce((m, t) => m | 1 << pick(PERKS.flatMap((q, i) => q.t === t ? [i] : [])), 0) }, me: persona(), picks: [pick([0, 1]), pick([2, 3, 4, 8]), pick([5, 6, 7, 10, 11])] }); if (chance(.3)) h.cl.bm = cleanMask(h.cl.b, AKIMBO); return h; }
 // how many people short this player's side is: 0, 1, ...
 export function short(G, p) { if (G.ffa || G.dad || p.hm) return 0; let n = 0; for (const q of G.ps.values()) if (!q.hm) n += q.team === p.team ? -1 : 1; return Math.max(0, n); }
 const persOf = (G, p) => ({ ...(p.hand?.me || persona()), ...p.hm ? { push: 1, camp: 0 } : {}, seed: 1 + Math.floor(rand(900)) });
@@ -69,7 +69,7 @@ function lose(G, p, a, me, B) {
   if (a.mode === 'cover' || q.kind) return; const d = hyp(q.x - p.x, q.z - p.z), r = Math.random(), k = kindOf(p); a.mode = 'wait'; a.mt = a.cap ? rand(.05, .35) : k === 'pastdue' ? rand(1.2, 3) : r < .35 + me.camp * .3 ? rand(.7, 2.2) : rand(.1, .4); a.then = p.hp < 45 ? 'cover' : r > .75 && d > 10 ? 'flank' : 'chase';
 }
 const gunOf = p => p.guns[p.slot], kindOf = p => GUNS[gunOf(p)]?.id;
-function swap(G, p, a) { p.slot ^= 1; p.rl = 0; a.re = 0; p.bloom = 0; p.adsF = 0; const n = G.def(p, gunOf(p)); p.cool = (n.F || FEEL[n.id]).draw * 1.1; }
+function swap(G, p, a) { p.slot ^= 1; p.rl = 0; a.re = 0; p.bloom = 0; p.adsF = 0; const n = G.def(p, gunOf(p)); p.cool = p.cooL = (n.F || FEEL[n.id]).draw * 1.1; }
 function reload(G, p, a, g) { if (p.rl > 0 || p.ammo[p.slot][0] >= g.mag || p.slip) return; p.rl = g.rl; a.re = 1; }
 
 /* ---- where to go ---- */
@@ -168,7 +168,7 @@ function streaks(G, p, a, B) {
 /* ---- one frame ---- */
 export function think(G, p, dt) {
   const B = boardOf(G); B.tick(); const N = B.N, W = G.world, c = G.clock, me = p.bt ??= persOf(G, p), a = p.ai ??= fresh(); if (me.sk === undefined || a.born && !a.lvl) { a.lvl = 1; me.sk = clamp((G.cfg.diff ?? 1) / 2 + me.luck + Math.min(2, short(G, p)) * .12, 0, 1); } let g = G.def(p, gunOf(p)), am = p.ammo[p.slot]; const slot = p.slot, kind = g.id, R = RANGE[kind] || [15, 50];
-  a.mt -= dt; a.st -= dt; a.ft -= dt; a.use -= dt; a.gt -= dt; a.glt -= dt; p.rl -= dt; if (a.re && p.rl <= 0) { a.re = 0; am[0] = g.mag; } if (am[0] <= 0 && p.rl <= 0) { const side = p.guns[0] >= 0 && p.slot === 0 && a.tg && a.vis && hyp(a.tg.x - p.x, a.tg.z - p.z) < 15 && p.ammo[1][0] > 0; side ? swap(G, p, a) : reload(G, p, a, g); }
+  a.mt -= dt; a.st -= dt; a.ft -= dt; a.use -= dt; a.gt -= dt; a.glt -= dt; p.rl -= dt; if (a.re && p.rl <= 0) { a.re = 0; am[0] = g.mag; if (g.ak) am[2] = g.mag; } if (am[0] <= 0 && p.rl <= 0) { const side = p.guns[0] >= 0 && p.slot === 0 && a.tg && a.vis && hyp(a.tg.x - p.x, a.tg.z - p.z) < 15 && p.ammo[1][0] > 0; side ? swap(G, p, a) : reload(G, p, a, g); }
   if ((a.sc -= dt) <= 0) { const s = rand(.12, .19); scan(G, p, a, me, B, s); a.sc = s; for (const o of G.props.values()) if (o.kind === 'nade' && o.by !== p.id && a.nf !== o.id && hyp(o.x - p.x, o.z - p.z) < 5.5 && o.fu < 1.7 && (G.ffa || o.team !== p.team)) { a.nf = o.id; G.bark(p, 'grenade', .6); if (chance(.35 + me.sk * .55)) hide(G, p, a, B, o, 1.3, 'nade'); } }
   // a car full of shooters: out of the street, behind something. A bomber close by: turn to him at once
   { const w = c > (a.wv || 0) && G.sm.danger(p.x, p.z); if (w) { a.wv = c + rand(.6, 1.1); if (chance(.55 + me.sk * .4)) hide(G, p, a, B, { x: w.x, y: 0, z: w.z }, 1.6, 'car'); } } // a burning car
@@ -254,12 +254,13 @@ export function think(G, p, dt) {
   // a hand on a mouse: speeds up, slows down, now and then goes a little past
   const h = Math.min(dt, .034), dy = wrap(look - p.yaw), dp = lp - p.pitch; a.yv = clamp(a.yv + (stiff * stiff * dy - 1.72 * stiff * a.yv) * h, -quick, quick); a.pv = clamp(a.pv + (stiff * stiff * dp - 1.8 * stiff * a.pv) * h, -4, 4); p.yaw += a.yv * dt; p.pitch = clamp(p.pitch + a.pv * dt, -1.3, 1.3);
 
+  if (g.ak) o.ads = false;
   /* trigger */
   const off = Math.abs(wrap(look - a.ex - p.yaw)); p.err = .012 * (1.3 - me.sk); if (T && fire) {
     if (p.slip) { if (td < (off < .25 ? 4.4 : 2.6) && off < .6 && p.melee < -.35) G.slap(p); } else if (td < 2.3 && off < .5 && p.melee < -.35 && !T.kind && (T.hp <= 55 || chance(dt * 1.6))) G.slap(p); else if (!p.slip && td < 4.2 && td > 2.8 && off < .22 && p.melee < -1.2 && !T.kind && (am[0] <= 0 || p.rl > 0 || chance(dt * .5 * me.sk))) G.slap(p);
     else if (td < R[1] * 1.1 && p.cool <= 0 && p.rl <= 0 && p.melee <= 0 && (p.rz || 0) <= 0 && !(p.prc > 0) && !(p.toss > .22) && !(p.call > .5) && !(a.nd) && am[0] > 0 && (p.adsF >= .95 || !o.ads || td < 9 && !g.scope) && off < Math.atan2(g.pellets ? .8 : .42, td) + (g.auto ? .022 : .006)) {
       if (g.scope && a.tt < .55 - me.sk * .25) p.cool = .05; else {
-        G.shoot(p); am[0]--; p.nf = .22; const F = g.F || FEEL[g.id], q = 1.15 - me.sk * .6; a.ey += F.climb * q; a.ex += F.climb * F.side * rand(-1.4, 1.4) * q; if (g.scope) { a.ex += rand(-.03, .03) * q; a.ey += .03 * q; } else if (!g.auto) p.cool += rand(.02, .16) * (1.4 - me.sk) + (td > 20 ? rand(0, .12) : 0);
+        if (g.ak) { /* right, left, right, left */ am[2] ??= g.mag; const h = am[2] > am[0] - (a.hh ? 0 : 1) && am[2] > 0 ? 1 : 0; a.hh = h; G.shoot(p, 0, h); am[h ? 2 : 0]--; p.cool = 36 / g.rpm; } else { G.shoot(p); am[0]--; } p.nf = .22; const F = g.F || FEEL[g.id], q = 1.15 - me.sk * .6; a.ey += F.climb * q; a.ex += F.climb * F.side * rand(-1.4, 1.4) * q; if (g.scope) { a.ex += rand(-.03, .03) * q; a.ey += .03 * q; } else if (!g.auto) p.cool += rand(.02, .16) * (1.4 - me.sk) + (td > 20 ? rand(0, .12) : 0);
         else if (--a.bu <= 0) { a.bu = Math.floor(td < 8 ? rand(10, 24) : td < 16 ? rand(6, 13) : td < 26 ? rand(4, 8) : rand(2, 5)); p.cool = (td < 8 ? rand(.08, .2) : rand(.18, .42)) * (1.25 - me.sk * .4); } }
     } else if (td > R[1] && p.slot === 0 && p.guns[0] >= 0 && p.rl <= 0 && p.cool <= -.3 && (RANGE[GUNS[p.guns[1]].id]?.[1] || 0) > R[1] * 1.3) swap(G, p, a);
   }

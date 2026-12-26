@@ -38,6 +38,7 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Akimbo', 'A pistol in each hand: the His and Hers attachment, for every pistol. Left click fires the left one, right click the right one. LT and RT on a controller, FIRE shoots both on a phone.'],
   ['Pistol grip', 'The hand closes all the way round every pistol: palm behind the grip, fingers round the front, thumb across them.'],
   ['Search & Destroy', 'Packages, sentries, choppers, homies and dropped guns stay from one round to the next. A package waits until somebody opens it.'],
   ['Shoot through gaps', 'Fences, rails, windows and any hole you can see through let bullets pass. The minimap turns smoothly now.'],

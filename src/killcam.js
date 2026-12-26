@@ -2,7 +2,7 @@
 // a beat on your own body, the run-up, then a little of what happened after. Grenades are followed in flight, streaks from behind.
 // The match itself never stops while one plays. When it is over everybody gets the winning side's last kill.
 import { palm } from './game.js';
-import { SHANK } from './kit.js';
+import { SHANK, AKIMBO } from './kit.js';
 import { dress } from './bandana.js';
 import * as THREE from 'three';
 import { Character } from './models.js';
@@ -25,7 +25,7 @@ export class Reel {
     for (const s of this.best.values()) if (!s.f && c > s.t + AFTER) this.cut(s);
   }
   cut(s) { s.f = this.f.filter(f => f.t > s.t - BEFORE.last - .2 && f.t < s.t + AFTER + .2); s.ev = this.ev.filter(e => e.t > s.t - BEFORE.last - .2 && e.t < s.t + AFTER + .2); }
-  shot(p, gi, ends) { this.ev.push({ t: this.G.clock, k: 'shot', i: p.id, gi, ends }); }
+  shot(p, gi, ends, h) { this.ev.push({ t: this.G.clock, k: 'shot', i: p.id, gi, ends, h }); }
   boom(e) { this.ev.push({ t: this.G.clock, k: 'boom', x: e.x, y: e.y, z: e.z }); }
   // e: the kill message, a/b: killer and victim
   kill(e, a, b) {
@@ -61,12 +61,12 @@ class Show {
   step(dt, now, live) {
     const s = this.s, G = this.K.G, solo = this.K.n === 1; let d = dt; if (this.last) { const q = Math.abs(this.t - s.t - .1); d *= q < .42 ? .32 : 1; } this.set(this.t + d);
     while (this.ev[this.n] && this.ev[this.n].t <= this.t) { const e = this.ev[this.n++];
-      if (e.k === 'shot' && e.i === s.a) { this.P.shots++; const g = G.def(this.P, e.gi); this.P.kick = 1; gunSnd(g.id, 0, 0, g.sup); if (solo && !this.fly) { const m = this.P.vm(); G.fx.muzzle(m, g.sup ? .16 : g.pellets ? .7 : .42, g.wonder ? 0xff5a1a : 0xffa24a, 1 + this.i); for (const q of e.ends) G.fx.tracer(m, q, 0xffd9a0); } }
+      if (e.k === 'shot' && e.i === s.a) { this.P.shots++; if (e.h) this.P.shl = (this.P.shl || 0) + 1; const g = G.def(this.P, e.gi); this.P.kick = 1; gunSnd(g.id, 0, 0, g.sup); if (solo && !this.fly) { const m = this.P.vm(e.h); G.fx.muzzle(m, g.sup ? .16 : g.pellets ? .7 : .42, g.wonder ? 0xff5a1a : 0xffa24a, 1 + this.i); for (const q of e.ends) G.fx.tracer(m, q, 0xffd9a0); } }
       else if (e.k === 'shot') { const q = this.g.get(e.i); if (q) { q.c.kick = .25; q.p && this.a.p.get(e.i) && gunSnd(GUNS[e.gi].id, Math.hypot(this.a.p.get(e.i)[0] - this.P.x, this.a.p.get(e.i)[2] - this.P.z), 0); } }
       else if (e.k === 'boom') { if (solo) { G.fx.poof(e.x, e.y + .3, e.z, 3, 1.3, .35, 26, .9); G.fx.muzzle(new THREE.Vector3(e.x, e.y + .7, e.z), 3.4); } play('boom', .9 / (1 + Math.hypot(e.x - this.P.x, e.z - this.P.z) * .04), 0); }
       else if (e.k === 'kill') { const q = this.g.get(e.b), r = this.a.p.get(e.b); if (q && r && !q.c.rag) { q.c.root.position.set(r[0], r[1], r[2]); q.c.root.rotation.y = r[3]; q.c.die(G.world, { vx: Math.max(-7, Math.min(7, r[6])), vz: Math.max(-7, Math.min(7, r[7])), ...e.dh }); q.dead = 1; if (solo) G.fx.blood(new THREE.Vector3(r[0], r[1] + (e.head ? 1.62 : 1.2), r[2])); } if (e.a === s.a && e.b === s.b) { G.hud.kill(this.i, e.head); this.hitT = 1; } } }
     for (const [id, q] of this.g) { const r = this.row(id), c = q.c; q.on = !!r && (!!(r[9] & 1) || q.dead) && !(id === s.a && !this.fly && this.kind === 'nade'); if (!q.on) continue; const f = r[9];
-      if (!c.rag) { c.root.position.set(r[0], r[1], r[2]); c.root.rotation.y = r[3]; } const mel = r[13] > 0 && !((q.p.am?.[r[11]] || 0) & SHANK) || f & 64, gk = r[11] * 2 + (mel ? 1 : 0); if (q.gk !== gk) { q.gk = gk; c.hold(this.K.gun(r[11], q.p.fin, q.p.am?.[r[11]] || 0, mel)); }
+      if (!c.rag) { c.root.position.set(r[0], r[1], r[2]); c.root.rotation.y = r[3]; } const mel = r[13] > 0 && !((q.p.am?.[r[11]] || 0) & SHANK) || f & 64, gk = r[11] * 2 + (mel ? 1 : 0); if (q.gk !== gk) { q.gk = gk; { const m = q.p.am?.[r[11]] || 0, mk = () => this.K.gun(r[11], q.p.fin, m, mel); c.hold(mk(), m & AKIMBO && !mel ? mk() : null); } } if (c.hand2) c.hand2.visible = !(r[15] > 0) && !(r[14] > 0);
       c.update(d, { speed: Math.hypot(r[6], r[7]), fwd: -(r[6] * Math.sin(r[3]) + r[7] * Math.cos(r[3])), pitch: r[4], crouch: !!(f & 2), slide: r[18] > 0, prone: !!(f & 32), lean: r[10], sprint: !!(f & 4), alive: !q.dead, air: !(f & 16), reload: r[12] > 0, melee: r[13] > 0 && r[13], palm: palm(this.K.G.ps.get(id) || {}), ads: !!(f & 8), oneHand: GUNS[r[11]]?.id === 'switchy', call: r[15], toss: r[14] }); }
     if (this.P) this.P.kick *= Math.exp(-d * 11);
     // which camera: the killer's eyes, or riding behind the thing that did it

@@ -2,6 +2,7 @@
 // One is made per frame, the wanted ones first, so opening a screen never stalls.
 import * as THREE from 'three';
 import { gunMesh } from './models.js';
+import { AKIMBO } from './kit.js';
 import { gunReady } from './gunskin.js';
 let S, C, T, lut, px; const LONG = 900, TALL = 520, done = new Map(), wait = new Map(); let src, R, busy = false;
 const setup = () => {
@@ -27,8 +28,8 @@ function part(i, fin, mask, cut) {
   g.putImageData(im, 0, 0); cv.n = n; return cv;
 }
 function make(i, fin, mask, solo) {
-  if (solo) return part(i, fin, mask, solo > 1);
-  R = src().R; if (!S) setup(); const m = gunMesh(i, fin, mask).clone(), v = new THREE.Vector3(); m.rotation.y = -.3; S.add(m); m.updateMatrixWorld(true);
+  if (solo && !(mask & AKIMBO)) return part(i, fin, mask, solo > 1);
+  R = src().R; if (!S) setup(); let m = gunMesh(i, fin, mask).clone(); const v = new THREE.Vector3(); if (mask & AKIMBO) { const a = m, b = gunMesh(i, fin, mask).clone(); m = new THREE.Group(); m.add(a, b); a.rotation.x = -.1; b.position.set(.13, .055, .075); b.rotation.x = .22; } m.rotation.y = -.3; S.add(m); m.updateMatrixWorld(true);
   // the box as the camera sees it: camera on the gun's left side, a little above
   C.position.set(-3, .42, 0); C.lookAt(0, 0, 0); C.updateMatrixWorld(); const I = C.matrixWorldInverse, b = [1e9, 1e9, -1e9, -1e9];
   m.traverse(o => { const p = o.isMesh && o.geometry.attributes.position; if (!p) return; const n = p.count, st = Math.max(1, n / 9000 | 0); for (let k = 0; k < n; k += st) { v.fromBufferAttribute(p, k).applyMatrix4(o.matrixWorld).applyMatrix4(I); b[0] = Math.min(b[0], v.x); b[1] = Math.min(b[1], v.y); b[2] = Math.max(b[2], v.x); b[3] = Math.max(b[3], v.y); } });

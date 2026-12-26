@@ -89,4 +89,4 @@ function walk(L, s, o) { for (let i = 0; i < L.length - 1; i++) { const a = L[i]
 Object.defineProperty(P, 'zquest', { get() { return this.world.z.quest || []; } });
 // quest things need asking too, on top of the fixed ones; they win over a door or a machine beside them
 const nearOf = P.zNear; P.zNear = function (p) { const a = this.zqUses(p); if (a) { this.zo = null; return a; } return nearOf.call(this, p); };
-const fire = P.fireFx, EY = new THREE.Vector3(); P.fireFx = function (p, gi, ends) { fire.call(this, p, gi, ends); if (this.dad && this.host && !this.over) { EY.set(p.x, p.y + p.eye, p.z); for (const e of ends) this.zqShot(EY, e, p); } };
+const fire = P.fireFx, EY = new THREE.Vector3(); P.fireFx = function (p, gi, ends, left) { fire.call(this, p, gi, ends, left); if (this.dad && this.host && !this.over) { EY.set(p.x, p.y + p.eye, p.z); for (const e of ends) this.zqShot(EY, e, p); } };
