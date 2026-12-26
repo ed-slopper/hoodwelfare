@@ -59,14 +59,26 @@ export function weather(m, kind = '') {
         // rain runs down walls, dirt climbs up from the street, and no two metres are the same colour
         float H=vW.x+vW.z,y=vW.y,run=texture2D(tG,vec2(H*.105,y*.011)).b,fine=texture2D(tG,vec2(H*.43+.3,y*.034+.6)).b,cl=texture2D(tG,vec2(H*.043+.1,y*.051)).b,foot=exp(-max(0.,y)*2.2);
         float l=dot(C,vec3(.3,.59,.11));C=mix(C,vec3(l)*vec3(1.08,1.,.9),.1+.3*smoothstep(.4,.75,cl));C*=.86+.32*cl;
-        C*=1.-(${wallish ? '.38+.2*wet' : '.22'})*smoothstep(.47,.86,run*.66+fine*.4);C*=1.+.16*smoothstep(.52,.3,fine);
+        C*=1.-(${wallish ? '.38+.2*wet' : '.22'})*smoothstep(.47,.86,run*.66+fine*.4);C*=1.+.16*smoothstep(.52,.3,fine);${wallish ? 'C=mix(C,vec3(dot(C,vec3(.3,.59,.11)))*vec3(1.12,.97,.82),.16);C*=1.-.3*smoothstep(.5,.72,texture2D(tG,vec2(H*.9,y*.021+.3)).b*.7+cl*.3);' : ''}
         C=mix(C,vec3(.085,.074,.06),foot*${wallish ? '(.22+.6*fine)' : '(.05+.3*fine)'});
       }else{
         vec2 P=vW.xz;vec3 w=texture2D(tG,P*.061).rgb,v=texture2D(tG,P.yx*.0233+.37).rgb;float c2=texture2D(tG,P*.31+.2).b;
         C*=(.78+.42*v.b)*(.88+.24*w.b);${street ? `C=mix(C,C*vec3(.5,.49,.49),w.g*(.55+.6*c2));C=mix(C,C*vec3(.62,.6,.58),v.g*.55);C*=mix(vec3(1.),vec3(1.12,1.06,.97),smoothstep(.45,.7,v.b));C*=1.-.86*w.r;C*=1.-.6*texture2D(tG,P.yx*.083+vec2(.61,.13)).r;wetK=w.g*.5+v.g*.35+wet*(.55+smoothstep(.62,.36,v.b*.6+w.b*.4)*1.1);C*=1.-.3*wet;` : walk ? 'C*=1.-.42*smoothstep(.2,.8,v.g)*(.4+c2);C*=1.-.7*texture2D(tG,P*.047+.23).r;C*=1.-.3*smoothstep(.5,.75,c2);' : 'C*=1.-.3*v.g;C*=1.-.35*w.r;'}
       }diffuseColor.rgb=${REAL ? 'C' : 'mix(vec3(dot(C,vec3(.3,.59,.11))),C,1.3)'};}`);
     if (street) s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor-wetK*.3,.24,1.);');
-  }; m.customProgramCacheKey = () => 'weather5' + (street ? 's' : walk ? 'w' : wallish ? 'b' : ''); return m;
+  }; m.customProgramCacheKey = () => 'weather6' + (street ? 's' : walk ? 'w' : wallish ? 'b' : ''); return m;
+}
+// anything painted or printed that hangs in the street: sun-faded, rain-streaked, a skin of soot
+export function grimy(m, k = 1) {
+  m.onBeforeCompile = s => { VW(s); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;varying float vNy;uniform sampler2D tG;').replace('#include <color_fragment>', `#include <color_fragment>
+      {vec2 q=vec2(vW.x+vW.z,vW.y);float up=step(.5,abs(vNy)),a=texture2D(tG,q*.23+.6).b,b=mix(texture2D(tG,q*vec2(1.7,.13)+.2).b,texture2D(tG,vW.xz*.8).b,up),c=texture2D(tG,(q+vW.zy*.6)*3.3).b,l=dot(diffuseColor.rgb,vec3(.3,.59,.11)),g=smoothstep(.4,.8,a*.35+b*.5+c*.25)*${k.toFixed(2)};
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(l)*vec3(1.1,1.,.86),.12*${k.toFixed(2)});diffuseColor.rgb*=1.-.55*g;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.05,.042,.034),g*.22);}`); }; m.customProgramCacheKey = () => 'grimy1' + k; return m;
+}
+// painted iron outdoors: chipped, rust in patches and running down, most near the ground
+export function rusty(m) {
+  m.onBeforeCompile = s => { VW(s); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform sampler2D tG;float rK=0.;').replace('#include <color_fragment>', `#include <color_fragment>
+      {vec2 q=vec2(vW.x+vW.z,vW.y);float a=texture2D(tG,q*.37+.2).b,b=texture2D(tG,q*vec2(3.1,.21)).b,e=texture2D(tG,(q+vW.zy*.7)*2.9).b,k=a*.5+b*.35+e*.3+.1*smoothstep(.8,0.,vW.y);rK=smoothstep(.62,.72,k);diffuseColor.rgb*=.78+.4*b;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.95,.72,.55),smoothstep(.52,.64,k)*.7);diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.045,.02,.012),vec3(.15,.062,.028),e),rK*.9);}`)
+    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.95,rK);').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor*=1.-rK;'); }; m.customProgramCacheKey = () => 'rusty1'; return m;
 }
 // street paint that has been walked on for years: soft chipped edges, thin where tyres roll
 export function worn(m) {

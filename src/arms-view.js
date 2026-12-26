@@ -2,6 +2,7 @@
 // is bent, then rounded off with Loop subdivision and given knuckles, tendons and nails; the sleeve is lofted along the forearm.
 import * as THREE from 'three';
 import { shadePatch } from './view-shade.js';
+import { WEAR } from './surface.js';
 import GR from './grips.js';
 import { HOLD as GRIP } from './kit.js';
 import CAGE from './arms-data.js';
@@ -64,17 +65,29 @@ const sleeves = {}; const sleeve = s => sleeves[s] ??= (() => {
 const made = {}, PALM = { ...GR.knife, c: [[.1, .12, .06, .1], [.04, .1, .06, .02], [.07, .13, .08, -.05], [.12, .18, .1, -.14]], th: [.1, .08, .05], dir: undefined }; // an open hand
 export const BEND = .5; // how far the wrist leans back round the shank, so the forearm trails behind the blade
 const SHOT = { cock: -1.2, straight: -.25, flick: .75 }; // a jump shot: the wrist laid back under the ball, then snapped over after it
+const WB = 1; // which way the dial faces
+const BACK = .03; // the left cuff sits this much further back, a watch goes in the gap
+// a steel watch on a leather strap, standing upright round the wrist like the sleeve does. kind of each corner: 0 strap, 1 steel, 2 dial, 3 marks
+const watch = (() => { let W; return () => W ??= (() => {
+  const P = [], N = [], K = [], I = [], add = (g, k, f) => { g = g.index ? g : g; const p = g.attributes.position, q = g.attributes.normal, o = P.length / 3; for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(q.getX(i), q.getY(i), q.getZ(i)); K.push(k); } if (g.index) for (const i of g.index.array) I.push(i + o); else for (let i = 0; i < p.count; i++) I.push(i + o); };
+  const n = phone ? 24 : 40, band = new THREE.LatheGeometry([[1.0, -.0085], [1.06, -.0085], [1.075, -.007], [1.075, .007], [1.06, .0085], [1.0, .0085]].map(a => new THREE.Vector2(...a)), n); band.scale(.0252, 1, .0322); band.computeVertexNormals(); add(band, 0);
+  const at = .0268, disc = (r, h, x, m = 28) => { const g = new THREE.CylinderGeometry(r, r, h, m); g.rotateZ(-Math.PI / 2); g.translate(x, 0, 0); return g; }, lathe = new THREE.LatheGeometry([[.0168, -.002], [.0178, .001], [.0178, .0045], [.0166, .0066], [.0146, .0068], [.0142, .0056]].map(a => new THREE.Vector2(...a)), phone ? 20 : 36); lathe.rotateZ(-Math.PI / 2); lathe.translate(at, 0, 0); add(lathe, 1); add(disc(.0143, .0006, at + .0053), 2);
+  const bar = (l, w, a, r, k = 3, h = .0004) => { const g = new THREE.BoxGeometry(h, l, w); g.translate(at + .0058, r, 0); g.rotateX(a); return g; }; for (let i = 0; i < 12; i++) add(bar(i % 3 ? .0016 : .0028, i % 3 ? .0005 : .0009, i * Math.PI / 6, .0118), 3); add(bar(.0068, .0011, -.9, .003), 3); add(bar(.0102, .0008, 1.2, .0046), 3); add(disc(.0009, .0008, at + .006, 10), 1);
+  for (const y of [-1, 1]) for (const z of [-1, 1]) { const g = new THREE.BoxGeometry(.004, .004, .0026); g.translate(at + .0005, y * .006, z * .0172); add(g, 1); } { const g = new THREE.CylinderGeometry(.0017, .0017, .003, 10); g.translate(at + .0028, .0192, 0); add(g, 1); }
+  return { P, N, K, I };
+})(); })();
 export function armShape(s, id, mask = 0) { // id: a gun, or nothing for a closed fist; mask: its parts, a front grip is held differently
   const G = GR[id], on = s < 0 && mask & GRIP && G?.g, h = on || G?.[s < 0 ? 'l' : 'r'], key = s + (h || id === 'palm' || id === 'shank' || SHOT[id] ? id : '') + (on ? '+' : ''); return made[key] ??= (() => {
     const M = hand(), H = handRig(s), F = id === 'palm' || id === 'flick' ? PALM : s < 0 ? GR.mag : GR.knife, B = fingers(H, h || F), arm = h ? new THREE.Quaternion(...h.arm) : SHOT[id] ? new THREE.Quaternion().setFromAxisAngle(V3(0, 0, 1), SHOT[id]) : new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), id === 'shank' ? BEND : 0), v = V3(), o = V3(); let P = new Float32Array(M.n * 3);
     for (let i = 0; i < M.n; i++) { o.set(0, 0, 0); for (let e = 0; e < 4; e++) { const k = M.ww[i * 4 + e] / 255, b = M.wi[i * 4 + e]; if (!k) continue; v.set(M.P[i * 3] * s, M.P[i * 3 + 1], M.P[i * 3 + 2]); if (b < 15) v.sub(B[b][1]).applyQuaternion(B[b][0]).add(B[b][2]); else if (b === 16) v.sub(H.w).applyQuaternion(arm).add(H.w); o.addScaledVector(v, k); } P.set([o.x, o.y, o.z], i * 3); }
     let A = shade(P, normals(P, M.F, s), M.F); for (const L of M.L) { P = smooth(L, P, 3); A = smooth(L, A, 1); } let N = normals(P, M.T.F, s); for (let i = 0; i < M.T.n; i++) for (let e = 0; e < 3; e++) P[i * 3 + e] += N[i * 3 + e] * M.lo[i]; N = normals(P, M.T.F, s);
-    const turn = 2 * Math.acos(Math.min(1, Math.abs(arm.w))), L0 = .004 + .010 * Math.sin(Math.min(1.5, turn)), S = sleeve(s), X = V3(1, 0, 0).applyQuaternion(arm), Z = V3(0, 0, 1).applyQuaternion(arm), d = V3(0, 1, 0).applyQuaternion(arm), nh = M.vi.length, n = nh + S.C.length, g = new THREE.BufferGeometry(), p = new Float32Array(n * 3), q = new Float32Array(n * 3), u = new Float32Array(n * 2), x = new Float32Array(n * 2);
-    for (let i = 0; i < nh; i++) { const j = M.vi[i] * 3; for (let e = 0; e < 3; e++) { p[i * 3 + e] = P[j + e]; q[i * 3 + e] = N[j + e]; } o.set(P[j], P[j + 1], P[j + 2]).sub(H.w); const l = o.dot(d); if (l > L0 - .004) { const a = o.dot(X), b = o.dot(Z), r = Math.hypot(a / .0244, b / .0314), k = r > .96 ? (.96 / r - 1) * sm(L0 - .004, L0 + .001, l) : 0; for (let e = 0; e < 3; e++) p[i * 3 + e] += (X.getComponent(e) * a + Z.getComponent(e) * b) * k; } // the cuff holds the wrist in
-      x[i * 2] = A[M.vi[i]] * (1 - .88 * sm(L0 - .009, L0 + .014, l)); }
-    u.set(M.uv); for (let i = 0; i < S.P.length; i += 3) for (const [a, b, c, y] of [[S.P, p, H.w, L0], [S.N, q, null, 0]]) { const l = a[i + 1] + y; for (let e = 0; e < 3; e++) b[nh * 3 + i + e] = X.getComponent(e) * a[i] + d.getComponent(e) * l + Z.getComponent(e) * a[i + 2] + (c ? c.getComponent(e) : 0); } u.set(S.U, nh * 2); S.C.forEach((c, i) => { x[(nh + i) * 2] = c; x[(nh + i) * 2 + 1] = S.K[i]; });
-    const I = new Uint16Array(M.I.length + S.I.length), flip = (a, at, off, f) => { for (let i = 0; i < a.length; i += 3) { I[at + i] = a[i] + off; I[at + i + 1] = a[i + (f ? 2 : 1)] + off; I[at + i + 2] = a[i + (f ? 1 : 2)] + off; } }; flip(M.I, 0, 0, s < 0); flip(S.I, M.I.length, nh, false);
-    g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(q, 3)); g.setAttribute('uv', new THREE.BufferAttribute(u, 2)); g.setAttribute('ext', new THREE.BufferAttribute(x, 2)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.addGroup(0, M.I.length, 0); g.addGroup(M.I.length, S.I.length, 1);
+    const turn = 2 * Math.acos(Math.min(1, Math.abs(arm.w))), L0 = .004 + .010 * Math.sin(Math.min(1.5, turn)), S = sleeve(s), wt = s < 0 ? watch() : null, LS = L0 + (wt ? BACK : 0), X = V3(1, 0, 0).applyQuaternion(arm), Z = V3(0, 0, 1).applyQuaternion(arm), d = V3(0, 1, 0).applyQuaternion(arm), nh = M.vi.length, ns = nh + S.C.length, n = ns + (wt ? wt.K.length : 0), g = new THREE.BufferGeometry(), p = new Float32Array(n * 3), q = new Float32Array(n * 3), u = new Float32Array(n * 2), x = new Float32Array(n * 2);
+    for (let i = 0; i < nh; i++) { const j = M.vi[i] * 3; for (let e = 0; e < 3; e++) { p[i * 3 + e] = P[j + e]; q[i * 3 + e] = N[j + e]; } o.set(P[j], P[j + 1], P[j + 2]).sub(H.w); const l = o.dot(d); if (l > LS - .004) { const a = o.dot(X), b = o.dot(Z), r = Math.hypot(a / .0244, b / .0314), k = r > .96 ? (.96 / r - 1) * sm(LS - .004, LS + .001, l) : 0; for (let e = 0; e < 3; e++) p[i * 3 + e] += (X.getComponent(e) * a + Z.getComponent(e) * b) * k; } // the cuff holds the wrist in
+      x[i * 2] = A[M.vi[i]] * (1 - .88 * sm(LS - .009, LS + .014, l)); }
+    u.set(M.uv); for (let i = 0; i < S.P.length; i += 3) for (const [a, b, c, y] of [[S.P, p, H.w, LS], [S.N, q, null, 0]]) { const l = a[i + 1] + y; for (let e = 0; e < 3; e++) b[nh * 3 + i + e] = X.getComponent(e) * a[i] + d.getComponent(e) * l + Z.getComponent(e) * a[i + 2] + (c ? c.getComponent(e) : 0); } u.set(S.U, nh * 2); S.C.forEach((c, i) => { x[(nh + i) * 2] = c; x[(nh + i) * 2 + 1] = S.K[i]; });
+    if (wt) for (let i = 0; i < wt.P.length; i += 3) { for (const [a, b, c, y] of [[wt.P, p, H.w, L0 + BACK * .42], [wt.N, q, null, 0]]) { const l = a[i + 1] + y; for (let e = 0; e < 3; e++) b[ns * 3 + i + e] = X.getComponent(e) * a[i] * WB + d.getComponent(e) * l + Z.getComponent(e) * a[i + 2] * WB + (c ? c.getComponent(e) : 0); } x[(ns + i / 3) * 2] = 1; x[(ns + i / 3) * 2 + 1] = wt.K[i / 3]; }
+    const I = new Uint16Array(M.I.length + S.I.length + (wt ? wt.I.length : 0)), flip = (a, at, off, f) => { for (let i = 0; i < a.length; i += 3) { I[at + i] = a[i] + off; I[at + i + 1] = a[i + (f ? 2 : 1)] + off; I[at + i + 2] = a[i + (f ? 1 : 2)] + off; } }; flip(M.I, 0, 0, s < 0); flip(S.I, M.I.length, nh, false); if (wt) flip(wt.I, M.I.length + S.I.length, ns, false);
+    g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(q, 3)); g.setAttribute('uv', new THREE.BufferAttribute(u, 2)); g.setAttribute('ext', new THREE.BufferAttribute(x, 2)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.addGroup(0, M.I.length, 0); g.addGroup(M.I.length, S.I.length, 1); if (wt) g.addGroup(M.I.length + S.I.length, wt.I.length, 2);
     const at = h?.at || F.at; g.translate(-at[0], -at[1], -at[2]); g.applyQuaternion(AX); if (h) { const r = new THREE.Quaternion(...h.q); g.userData = { p: V3(...at).sub(H.w).applyQuaternion(r).add(V3(...h.p)), q: r.multiply(AX.clone().invert()) }; } return g;
   })();
 }
@@ -113,6 +126,21 @@ function skinMat(k) {
         #endif
         ` + DIM); shadePatch(s); }; m.vs = 1; m.customProgramCacheKey = () => 'armskin2'; return m;
 }
+// worn black work gloves: the skin's own creases read as leather, rubbed pale where it is handled
+function gloveMat() {
+  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, envMapIntensity: .9 });
+  m.onBeforeCompile = s => { s.uniforms.tN = tN; s.uniforms.tC = tC; s.uniforms.tW = WEAR; VERT(s); s.vertexShader = s.vertexShader.replace('vT=uv;', 'vT=uv;transformed+=normal*.0011;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', HEAD + 'uniform sampler2D tC,tW;').replace('#include <map_fragment>', `vec4 rl=texture2D(tN,vT),g2=texture2D(tN,vT*3.7+.31);float sk=dot(texture2D(tC,vT,2.).rgb,vec3(.3,.59,.11)),big=texture2D(tW,vT*1.3).b,fin=texture2D(tW,vT*4.7+.2).b;
+      float rub=smoothstep(.42,.8,big*.5+fin*.4+rl.b*.2)*vE.x;diffuseColor.rgb=mix(vec3(.0125,.0118,.0112),vec3(.052,.046,.040),rub*.8)*(.75+.5*g2.b);diffuseColor.rgb*=mix(.55,1.,smoothstep(.3,.9,vE.x));`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(.44+.22*rub+.25*(g2.b-.5),.3,.9);')
+      .replace('#include <normal_fragment_maps>', '{vec2 r=(rl.xy*2.-1.)*1.25+(g2.xy*2.-1.)*.45;normal=normalize(frm(-vViewPosition,normal,vT)*vec3(r,sqrt(max(.08,1.-dot(r,r)))));}')
+      .replace('#include <aomap_fragment>', DIM); shadePatch(s); }; m.vs = 1; m.customProgramCacheKey = () => 'armglove2'; return m;
+}
+function watchMat() {
+  const m = new THREE.MeshStandardMaterial({ roughness: .5, metalness: 0, envMapIntensity: 1.2, side: THREE.DoubleSide });
+  m.onBeforeCompile = s => { VERT(s); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vE;varying vec2 vT;').replace('#include <map_fragment>', 'float wk=vE.y;bool wm=wk>.5&&wk<1.5;diffuseColor.rgb=wk<.5?vec3(.016,.013,.011):wm?vec3(.42,.42,.41):wk<2.5?vec3(.02,.022,.026):vec3(.7,.68,.6);')
+    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=wk<.5?.62:wm?.3:.35;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=wm?1.:0.;').replace('#include <aomap_fragment>', DIM); shadePatch(s); }; m.vs = 1; m.customProgramCacheKey = () => 'armwatch1'; return m;
+}
 function clothMat(c) {
   const m = new THREE.MeshStandardMaterial({ color: c, roughness: .95, metalness: 0, envMapIntensity: .7, side: THREE.DoubleSide });
   m.onBeforeCompile = s => { s.uniforms.tN = tW; VERT(s);
@@ -125,5 +153,5 @@ function clothMat(c) {
 // a hand and sleeve for one side; userData.fit(id, parts) closes it round a gun and says where it belongs in gun space
 export function armMesh(o, s) {
   fetchAll(); knit(); const p = o.ppl || {}, k = Math.round(Math.max(.86, Math.min(1.1, p.tone || 1)) * 20) / 20, top = p.top || '#1a1b1f', get = (n, f) => { if (!mats.has(n)) mats.set(n, f()); return mats.get(n); };
-  const m = new THREE.Mesh(armShape(s), [get('s' + k, () => skinMat(k)), get(top, () => clothMat(top))]); m.userData.fit = (id, mask) => { const g = m.geometry = armShape(s, id, mask); return g.userData.q && g.userData; }; return m;
+  const m = new THREE.Mesh(armShape(s), [p.bare ? get('s' + k, () => skinMat(k)) : get('glove', gloveMat), get(top, () => clothMat(top)), get('watch', watchMat)]); m.userData.fit = (id, mask) => { const g = m.geometry = armShape(s, id, mask); return g.userData.q && g.userData; }; return m;
 }

@@ -75,7 +75,11 @@ const BODY = `
   float dirt=smoothstep(.1,.62,o1),deep=smoothstep(.08,.6,o2);gAO=(1.-.72*dirt)*(1.-.6*deep);
   float open=smoothstep(.46,.2,o0)*(1.-dirt);
   float thin=smoothstep(.27,.12,o0);w*=1.-.8*thin;open*=1.-.8*thin;vec3 c=diffuseColor.rgb;gRough=vS.y;gMetal=vS.z;gSpec=1.;
-  if(gFin.w>1.5&&gFin.w<2.5||gFin.w>7.5&&gFin.w<8.5||gFin.w>9.5){ if(ty<6.5){vec3 fc=gFin.w<2.5?gFin.rgb:gFin.w<8.5?.42+.4*cos(6.283*(vec3(0.,.33,.67)+n.y*.55+n.x*.35+p.z*2.6+p.y*3.+m1*.25)):gPat(p,n);c=fc*(.55+.45*smoothstep(.0,.25,lum(c)));gMetal=1.;gRough=.17+.2*sm*m1+(wood||poly?.1:0.);gBump*=metal?.1:.2;gSpec=2.6;} }
+  if(gFin.w>1.5&&gFin.w<2.5||gFin.w>7.5&&gFin.w<8.5||gFin.w>9.5){ if(ty<6.5){vec3 fc=gFin.w<2.5?gFin.rgb:gFin.w<8.5?.42+.4*cos(6.283*(vec3(0.,.33,.67)+n.y*.55+n.x*.35+p.z*2.6+p.y*3.+m1*.25)):gPat(p,n);c=fc*(.55+.45*smoothstep(.0,.25,lum(c)));gMetal=1.;gRough=.17+.2*sm*m1+(wood||poly?.1:0.);gBump*=metal?.1:.2;gSpec=2.6;
+    // gold that has been carried for years: dull, rubbed to dark metal on the edges, scratched, old dirt in the corners
+    if(gFin.w>2.1&&gFin.w<2.4){float e=w*.62+open*.34+(m2-.5)*.95+(m1-.5)*.6+(d.w-.55)*.6,kx=smoothstep(.45,.9,e),sc=smoothstep(.44,.26,d.w)*smoothstep(.42,.66,m1),pat=smoothstep(.35,.7,m1*.6+m2*.4);
+      c*=mix(vec3(.60,.58,.74),vec3(.80,.80,1.0),pat);c=mix(c,vec3(.16,.135,.10),kx*.5);c=mix(c,c*1.5+.02,sc*.45*(1.-dirt));gRough=clamp(.33+.2*sm+.2*(1.-pat)-.08*kx,.24,.8);gBump*=2.6;gSpec=1.9;
+      float gd=clamp(dirt*.85+deep*.3,0.,1.)*(.6+.6*m2);c=mix(c,vec3(.035,.027,.018),clamp(gd,0.,1.)*.8);gRough=mix(gRough,.85,gd*.8);gMetal*=1.-.6*gd;}} }
   else {
     if(gFin.w>.5&&ty<6.5&&!(metal&&vS.y<.26)){c=(gFin.w>2.5?gPat(p,n):gFin.rgb)*(.42+.75*smoothstep(0.,.2,lum(c)))*(wood?.55+.8*d.w:1.);if(metal||wood){gRough=.44;gMetal=.12;}}
     if(metal){
@@ -107,7 +111,7 @@ export function farParts(m) {
 }
 /* f: a FINISH entry, shade: what bakeShade returned for this gun */
 export function gunMaterial(f, shade) {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1, metalness: 1 }), fin = new THREE.Vector4(1, 1, 1, 0); if (f?.ice || f?.p || f?.pt) { const c = new THREE.Color(f.c); fin.set(c.r, c.g, c.b, f.ice ? 2 : f.pt || 1); } const f2 = new THREE.Color(f?.c2 || '#000'), f3 = new THREE.Color(f?.c3 || '#000');
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1, metalness: 1 }), fin = new THREE.Vector4(1, 1, 1, 0); if (f?.ice || f?.p || f?.pt) { const c = new THREE.Color(f.c); fin.set(c.r, c.g, c.b, f.ice ? f.old ? 2.2 : 2 : f.pt || 1); } const f2 = new THREE.Color(f?.c2 || '#000'), f3 = new THREE.Color(f?.c3 || '#000');
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, { gDet: { value: DET }, gVol: { value: shade?.t || FLAT }, gO: { value: shade?.o || new THREE.Vector3() }, gS: { value: shade?.s || new THREE.Vector3() }, gFin: { value: fin }, gF2: { value: f2 }, gF3: { value: f3 } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 surf;attribute float wear;varying vec3 vB;varying vec3 vO;varying vec4 vS;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB=position;vO=normal;vS=vec4(surf,wear);');
@@ -119,5 +123,5 @@ export function gunMaterial(f, shade) {
       {vec3 r=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix);float z=atan(r.x,r.z),top=.36+.1*sin(z*3.)+.07*sin(z*7.+1.),s=gRough*.45+.05;radiance*=gSpec*mix(1.2,.46,smoothstep(top+s,top-s,r.y)*smoothstep(-.4,-.08,r.y)*step(1.01,gSpec));}`)
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=gAO;reflectedLight.indirectSpecular*=gAO*gAO;reflectedLight.directDiffuse*=mix(1.,gAO,.55);reflectedLight.directSpecular*=mix(1.,gAO,.8)*gSun;'); shadePatch(s, true);
   }; m.vs = 1;
-  m.customProgramCacheKey = () => 'gun3'; return m;
+  m.customProgramCacheKey = () => 'gun5'; return m;
 }

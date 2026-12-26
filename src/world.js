@@ -8,7 +8,7 @@ export { carParts };
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-import { weather, worn } from './surface.js';
+import { weather, worn, rusty, grimy } from './surface.js';
 import { windowMat, windowMesh, farMesh, litterMeshes, signTexture, tagTexture } from './world-parts.js';
 import { vehicleMats } from './streetmat.js';
 import { propMats } from './propmat.js';
@@ -97,10 +97,10 @@ export function materials() {
   { const c = canvas(128, 176), g = c.getContext('2d'), F = (x, y, w, h, a) => { const q = g.createLinearGradient(0, y, 0, y - h); a.forEach((k, i) => q.addColorStop(i / (a.length - 1), k)); g.fillStyle = q; g.beginPath(); g.moveTo(x - w, y); g.bezierCurveTo(x - w * 1.3, y - h * .45, x - w * .1, y - h * .5, x + w * .25, y - h); g.bezierCurveTo(x + w * .3, y - h * .6, x + w * 1.35, y - h * .4, x + w, y); g.fill(); }; g.filter = 'blur(3px)'; const O = ['rgba(255,150,40,.85)', 'rgba(255,96,16,.75)', 'rgba(210,40,6,0)']; F(40, 172, 26, 96, O); F(66, 174, 34, 160, O); F(94, 172, 22, 112, O); F(62, 172, 18, 84, ['rgba(255,236,160,.95)', 'rgba(255,190,70,.8)', 'rgba(255,140,30,0)']); m.flame = new THREE.MeshBasicMaterial({ map: tex(c), transparent: true, depthWrite: false, side: 2, blending: THREE.AdditiveBlending, color: 0xffd0a0, vertexColors: true }); }
   m.panel = weather(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .72 }), 'panel');
   m.leaf = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, side: 2 });
-  m.paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62, metalness: .05, side: 2 });
+  m.paint = grimy(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62, metalness: .05, side: 2 }));
   m.worn = worn(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
   m.puddle = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .06, metalness: .1, envMapIntensity: 1.5, transparent: true, opacity: .55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
-  m.steel = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .66, metalness: .25, envMapIntensity: 1.1 });
+  m.steel = rusty(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .66, metalness: .25, envMapIntensity: 1.1 }));
   { const c = canvas(64, 256), g = c.getContext('2d'); for (let i = 0; i < 44; i++) { const x = 6 + R() * 48, l = 40 + R() * R() * 216, w = 1.5 + R() * 7, a = Math.min(1, (28 - Math.abs(x - 32)) / 14) * (.1 + R() * .3), q = g.createLinearGradient(0, 0, 0, l); q.addColorStop(0, `rgba(30,24,18,${Math.max(0, a)})`); q.addColorStop(1, 'rgba(30,24,18,0)'); g.fillStyle = q; g.fillRect(x, 0, w, l); } m.stain = new THREE.MeshStandardMaterial({ map: tex(c), transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 }); m.stain.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 win;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv=vec2(uv.x/win.x+.5,uv.y/win.y);'); }; }
   m.crate = mk((g, h) => { fill(g, '#8a7a66'); fill(h, '#808080'); speckle(g, 5000, .12, 2, R); }, 1, { roughness: .88 });
   m.glow = new THREE.MeshBasicMaterial({ vertexColors: true });
@@ -173,7 +173,7 @@ export class World {
   }
   sign(t, x, y, z, w, h, ry, fg, glow = 1.15) {
     const T = signTexture(t, fg, 1024, Math.round(1024 * h / w), this.day), m = this.plane(T, x, y, z, w, h, ry, this.day ? {} : { glow: Math.min(glow, 1.25) }), nx = Math.round(Math.sin(ry)), nz = Math.round(Math.cos(ry)), k = .09;
-    if (this.day) Object.assign(m.material, { emissiveMap: T, emissive: new THREE.Color(.24, .24, .24), roughness: .55, transparent: false });
+    if (this.day) Object.assign(m.material, { emissiveMap: T, emissive: new THREE.Color(.24, .24, .24), roughness: .55, transparent: false }); grimy(m.material, .9);
     this.box('paint', x - nx * k, y - h / 2 - .04, z - nz * k, nx ? k * 1.9 : w + .1, h + .08, nx ? w + .1 : k * 1.9, '#33302b', false); return m;
   }
   tag(t, x, y, z, w, ry, fg) {
@@ -255,7 +255,9 @@ export class World {
   trash(n, x0, z0, x1, z1) {
     const R = this.R, D = this.D, E = this.E; for (let i = 0; i < n / 9; i++) this.junk(x0 + D() * (x1 - x0), z0 + D() * (z1 - z0), 1 + D() * 2, .5); for (let i = 0; i < n; i++) { R(); R(); R(); for (let k = R() < .72 ? 34 : 2; k--;) R(); }
     const W = this.col.filter(c => c.y0 < .3 && c.y1 > .8 && c.y1 < 40), K = this.kerbs.filter(k => k[3] ? k[1] > z0 && k[1] < z1 : k[0] > x0 && k[0] < x1), put = (x, z) => x > x0 && x < x1 && z > z0 && z < z1 && this.spots.push([x, z, this.id === 'kave' && Math.abs(z) > 7.5 ? .16 : 0]);
-    for (let i = 0; i < n * 1.1; i++) { const k = K.length && E() < .72 && K[Math.floor(E() * K.length)], a = E(), m = 1 + Math.floor(E() * E() * 9); let x = x0 + a * (x1 - x0), z = z0 + E() * (z1 - z0); if (!k && W.length && E() < .6) { const c = W[Math.floor(E() * W.length)], e = E(), d = .08 + E() * .4; if (E() < (c.x1 - c.x0) / (c.x1 - c.x0 + c.z1 - c.z0)) { x = c.x0 + e * (c.x1 - c.x0); z = E() < .5 ? c.z0 - d : c.z1 + d; } else { z = c.z0 + e * (c.z1 - c.z0); x = E() < .5 ? c.x0 - d : c.x1 + d; } } if (k) { const o = (E() < .7 ? -1 : 1) * (.24 + E() * .25), l = (E() - .5) * k[2]; if (k[3]) { x = k[0] + l; z = k[1] + o * Math.sign(k[1] || 1); } else { z = k[1] + l; x = k[0] + o * Math.sign(k[0] || 1); } } for (let j = 0; j < m; j++) { const u = (E() + E() - 1) * (k ? 1.5 : .8), v = (E() + E() - 1) * (k ? .22 : .8); k && !k[3] ? put(x + v, z + u) : put(x + u, z + v); } }
+    const at0 = this.spots.length; for (let i = 0; i < n * 1.1; i++) { const k = K.length && E() < .72 && K[Math.floor(E() * K.length)], a = E(), m = 1 + Math.floor(E() * E() * 9); let x = x0 + a * (x1 - x0), z = z0 + E() * (z1 - z0); if (!k && W.length && E() < .6) { const c = W[Math.floor(E() * W.length)], e = E(), d = .08 + E() * .4; if (E() < (c.x1 - c.x0) / (c.x1 - c.x0 + c.z1 - c.z0)) { x = c.x0 + e * (c.x1 - c.x0); z = E() < .5 ? c.z0 - d : c.z1 + d; } else { z = c.z0 + e * (c.z1 - c.z0); x = E() < .5 ? c.x0 - d : c.x1 + d; } } if (k) { const o = (E() < .7 ? -1 : 1) * (.24 + E() * .25), l = (E() - .5) * k[2]; if (k[3]) { x = k[0] + l; z = k[1] + o * Math.sign(k[1] || 1); } else { z = k[1] + l; x = k[0] + o * Math.sign(k[0] || 1); } } for (let j = 0; j < m; j++) { const u = (E() + E() - 1) * (k ? 1.5 : .8), v = (E() + E() - 1) * (k ? .22 : .8); k && !k[3] ? put(x + v, z + u) : put(x + u, z + v); } }
+    // what blew up against it since: more of the same close by, from its own dice so nothing else on the map moves
+    let h = n * 7 + 3; const H = () => (h = h * 16807 % 2147483647) / 2147483647; H(); for (let i = at0, e = this.spots.length; i < e; i++) { const [x, z] = this.spots[i], m = H() < .55 ? 1 + (H() < .3) : 0; for (let j = 0; j < m; j++) { const X = x + (H() - .5) * .9, Z = z + (H() - .5) * .9; if (!W.some(c => X > c.x0 - .05 && X < c.x1 + .05 && Z > c.z0 - .05 && Z < c.z1 + .05)) put(X, Z); } }
   }
   ground(x, z, w, d, mat, y = 0, color = '#fff', scale = .2) { const g = new THREE.PlaneGeometry(w, d, 1, 1); g.rotateX(-Math.PI / 2); g.translate(x, y, z); this.add(g, mat, color, false, scale); }
   line(x, z, w, d, c = '#b7a24a') { this.ground(x, z, w, d, 'worn', .025, c); }

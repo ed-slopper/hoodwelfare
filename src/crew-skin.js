@@ -21,7 +21,9 @@ export function crewMaterial(map, normalMap, o, avg, head, l) {
       float L=dot(diffuseColor.rgb,vec3(.3,.59,.11)),far=length(fwidth(vB)),mid=1.-smoothstep(.12,.45,170.*far),fine=1.-smoothstep(.12,.45,900.*far);bool eye=vR>4.2&&vR<4.6,skin=vR>2.5&&vR<4.6&&!eye;float hair=0.,oil=0.;
       vec4 T=vR<.5?tT:vR<1.5?tP:tS;
       if(vR<2.5){diffuseColor.rgb=T.rgb*clamp(pow(L*T.w,vR<.5?.9:.8),.3,2.6);
-       if(vR<.5){float w=np(vB*vec3(17.,8.,17.));diffuseColor.rgb*=.9+.2*w;float tw=sin(vB.y*2600.)*sin((vB.x+vB.z)*2600.);diffuseColor.rgb*=1.+.12*tw*fine;}
+       if(vR<.5){float w=np(vB*vec3(17.,8.,17.));diffuseColor.rgb*=.9+.2*w;float tw=sin(vB.y*2600.)*sin((vB.x+vB.z)*2600.);diffuseColor.rgb*=1.+.12*tw*fine;
+        // a rifle sling across the back and chest, on about half of them
+        if(fract(pr.z*.371)>.5&&vA<.5&&vB.y<1.47){float d=abs((vB.y-1.24)-vB.x*1.3)*.61,s=smoothstep(.0225,.021,d),h=smoothstep(.031,.022,d);diffuseColor.rgb*=1.-.55*h*(1.-s);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.034,.031,.026)*(.75+.3*step(.5,fract(d*170.))*mid+.35*np(vB*30.)),s);}}
        else if(vR<1.5){float x=vB.x-sign(vB.x)*.095,fr=smoothstep(.01,-.05,vB.z);diffuseColor.rgb*=1.+fr*(.7*gb(vB.y,.68,.1)+.45*gb(vB.y,.47,.06))+.35*(np(vB*vec3(40.,14.,40.))-.5);diffuseColor.rgb*=1.+.18*sin((vB.x+vB.z+vB.y*1.5)*2100.)*fine;}
        else {diffuseColor.rgb*=vB.y<.022?.82:1.;diffuseColor.rgb*=mix(1.,.72+.4*np(vB*60.),smoothstep(.07,.0,vB.y));}
       }
@@ -46,5 +48,5 @@ export function crewMaterial(map, normalMap, o, avg, head, l) {
       .replace('#include <opaque_fragment>', `{float e=1.-saturate(dot(normal,normalize(vViewPosition)));vec3 li=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)/max(diffuseColor.rgb,vec3(.002));
       if(vR<.5)outgoingLight+=li*.014*pow(e,2.5);else if(vR<1.5)outgoingLight+=li*.008*pow(e,3.);else if(skin)outgoingLight+=(1.-hair)*(outgoingLight*vec3(.14,.03,.0)+li*vec3(.05,.018,.01)*e*e*.5);}
       #include <opaque_fragment>`);
-  }; m.customProgramCacheKey = () => 'crew2' + (head ? 'h' : 'b'); return m;
+  }; m.customProgramCacheKey = () => 'crew3' + (head ? 'h' : 'b'); return m;
 }

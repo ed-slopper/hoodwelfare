@@ -97,7 +97,7 @@ const WHITE = ['#d8d4c8', '#cfcabd', '#e0dcd2', '#b9b1a0', '#c4bba6'], KIND = [[
 export function litterMeshes(spots, E, group) { // spots: [x, z]
   const [G, mat] = litter(), by = {}, D = new THREE.Object3D(), c = new THREE.Color();
   for (const [x, z, y = 0] of spots) { let q = E() * SUM, k = 0; while ((q -= KIND[k][1]) > 0) k++; (by[k] ??= []).push([x, z, y]); }
-  for (const k in by) { const [n, , cols] = KIND[k], L = by[k], im = new THREE.InstancedMesh(G[n], mat, L.length); L.forEach(([x, z, y], i) => { const s = .9 + E() * .75; D.position.set(x, .012 + y, z); D.rotation.set(0, E() * 6.28, 0); D.scale.set(s, s, s); D.updateMatrix(); im.setMatrixAt(i, D.matrix); im.setColorAt(i, c.set(pk(E, cols)).multiplyScalar(.75 + E() * .35)); }); im.receiveShadow = true; im.computeBoundingSphere(); im.userData.lit = n !== 'leaf'; group.add(im); }
+  for (const k in by) { const [n, , cols] = KIND[k], L = by[k], im = new THREE.InstancedMesh(G[n], mat, L.length); L.forEach(([x, z, y], i) => { const s = .62 + E() * .62; D.position.set(x, .012 + y, z); D.rotation.set(0, E() * 6.28, 0); D.scale.set(s, s, s); D.updateMatrix(); im.setMatrixAt(i, D.matrix); im.setColorAt(i, c.set(pk(E, cols)).multiplyScalar(.36 + E() * .42)); }); im.receiveShadow = true; im.computeBoundingSphere(); im.userData.lit = n !== 'leaf'; group.add(im); }
 }
 
 /* ---------- signs and paint on walls ---------- */

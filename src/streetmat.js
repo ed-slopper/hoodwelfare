@@ -13,10 +13,10 @@ export function vehicleMats() {
   const M = o => new THREE.MeshStandardMaterial({ vertexColors: true, ...o });
   return {
     // plain paint colour under a hard clear layer, dulled where dust, streaks and rust sit
-    car: hook(M({ roughness: .14, metalness: 0, side: 2 }), 'car6', `{float w=vK.x>1.5?vK.x-2.:.4,up=smoothstep(.55,.95,vM.y),near=1.-smoothstep(.15,.6,60.*length(fwidth(vO)));
+    car: hook(M({ roughness: .14, metalness: 0, side: 2 }), 'car9', `{float w=min(1.,(vK.x>1.5?vK.x-2.:.4)+.45),up=smoothstep(.55,.95,vM.y),near=1.-smoothstep(.15,.6,60.*length(fwidth(vO)));
       float a=cn(vO*1.7),b=cn(vO*6.3+3.),c=cn(vO*27.),run=cn(vec3(vO.x*16.,vO.y*1.3,vO.z*16.)),low=smoothstep(.72,.2,vO.y);
-      gDust=clamp(low*low*(.45+.8*b)*(.55+.7*w)+up*(.1+.36*w)*smoothstep(.2,.8,a*.6+b*.4)+(1.-up)*.4*w*smoothstep(.5,.9,run)*smoothstep(.2,.9,vO.y+a*.4),0.,.85);
-      vec3 dust=mix(vec3(.21,.18,.145),vec3(.085,.07,.055),low*.8);diffuseColor.rgb*=(.8+.13*a)*vec3(1.,.985,.955);diffuseColor.rgb=mix(diffuseColor.rgb,dust,gDust*.6);
+      gDust=clamp(low*low*(.45+.8*b)*(.55+.7*w)+up*(.1+.36*w)*smoothstep(.15,.95,a*.25+b*.35+c*.4)+(1.-up)*.7*w*smoothstep(.42,.8,run)*smoothstep(.2,.9,vO.y+a*.4),0.,.85);
+      vec3 dust=mix(vec3(.21,.18,.145),vec3(.085,.07,.055),low*.8);diffuseColor.rgb*=(.8+.13*a)*vec3(1.,.985,.955);diffuseColor.rgb=mix(diffuseColor.rgb,dust,gDust*.74);
       float q=b*.42+c*.3+a*.28+.2*smoothstep(.5,.24,vO.y)-.06+.1*(w-.5),on=step(.3,w);gRust=smoothstep(.745,.775,q+.05*(cn(vO*70.)-.5))*on;float halo=smoothstep(.66,.75,q)*on;
       diffuseColor.rgb*=mix(vec3(1.),vec3(.82,.68,.52),halo*.55);diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.13,.05,.02),vec3(.035,.018,.012),cn(vO*48.)),gRust*.92);
       diffuseColor.rgb*=1.-.25*near*gDust*(cn(vO*140.)-.4);if(!gl_FrontFacing){diffuseColor.rgb=vec3(.011,.01,.009);gRust=1.;}}`, 'roughnessFactor=clamp(mix(roughnessFactor,.7,min(1.,gDust*1.2))+gRust*.7+step(.5,vK.y)*step(1.5,vK.x)*.5,0.05,1.);', '(vK.y>.5&&vK.x>1.5?.25:1.35)'),
