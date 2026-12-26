@@ -7,7 +7,7 @@ import './maps.js';
 import { plantTrees, plantHedges, plantLawn } from './burbs-tree.js';
 import { burbsMats, burbsCell } from './burbs-mats.js';
 import { Kit, wheel } from './streetkit.js';
-Object.assign(MAPS, { burbs: { name: 'Suburbs', desc: 'Quiet street. Everybody is three payments behind.', time: 'day', mood: { hemi: [0xbfd2ee, 0x948a66, 2.1], sun: [0xffdfb0, 5.2], env: .68, fog: [0xb7cbe0, .0046], sky: [[.8, .94, 1.08], [.17, .5, 1.12]] } } });
+Object.assign(MAPS, { burbs: { name: 'Suburbs', desc: 'Quiet street. Everybody is three payments behind.', time: 'day', mood: { hemi: [0xa9c0e6, 0x8a7c58, 1.5], sun: [0xffcb88, 6.6], env: .55, haze: .42, fog: [0xb7cbe0, .0046], sky: [[.8, .94, 1.08], [.17, .5, 1.12]] } } });
 const TRIM = '#cbc6b8', WHITE = '#d2cdc0', FOOT = '#9a938a';
 Object.assign(World.prototype, {
   /* ---------- building blocks ---------- */

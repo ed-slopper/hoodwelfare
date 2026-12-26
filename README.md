@@ -76,7 +76,7 @@ There is no build step. Uses [three.js](https://threejs.org) and PeerJS, both MI
 
 ## Look
 
-One look: overcast, grimy streets with contact shading, weathered walls and haze on the versus maps, night on the zombies maps. OPTIONS has low, medium and high graphics. Guns, cars and buildings are generated in code.
+One look: grimy streets under dirty clouds with a low sun breaking through, contact shading, weathered walls and lit haze on the versus maps, night on the zombies maps. OPTIONS has low, medium, high and ultra graphics. Guns, cars and buildings are generated in code.
 
 Walk over a gun dropped by a fallen player and press E (X on a pad) to swap it for yours, or to grab ammo if you already carry one.
 

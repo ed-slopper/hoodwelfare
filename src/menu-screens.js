@@ -38,6 +38,8 @@ S.mp = {
 };
 const LOG = [
   ['Attachment pictures', 'Every attachment in Create a Class now has its own close-up, big enough to see.'],
+  ['New lighting', 'A low sun through dirty clouds, long shadows, cool shade and haze that lights up.'],
+  ['Ultra graphics', 'Soft shadows, light that bounces off walls and the finest edges. For strong graphics cards.'],
   ['Trap Drone', 'Replaces the Pigeon Strike at 8 kills. You fly it yourself, with three grenades to drop.'],
   ['Pig Copter gun', 'The gun overheats after about three seconds of holding it down, then has to cool off.'],
   ['Bots and the pack', 'In Search & Destroy the closest bot now goes straight for a loose pack and carries it to a drop off. You get the first 3 seconds to take it yourself.'],
@@ -124,7 +126,7 @@ S.settings = {
       A().phone ? sl('Look speed', 'How far the view turns when you drag.', s, 'touch', .3, 2.5, { sep: true }) : sl('Mouse sensitivity', 'How far the view turns when you move the mouse.', s, 'sens', .2, 3, { sep: true }), (!A().phone || A().pads().length > 0) && sl('Gamepad sensitivity', 'How fast the right stick turns the view.', s, 'pad', .3, 2), sw('Invert look', 'Up looks down and down looks up.', s, 'invert'),
       sl('Volume', 'Everything at once.', v, 'all', 0, 1, { sep: true }), { t: 'Sound', desc: 'Guns, voices, music and more, each on its own.', on: () => M.go('sound') },
       { t: 'Microphone', desc: 'Voice chat in online rooms. Always on, no button to hold. Your team hears you in a match, everybody hears you in the lobby.', val: () => onoff(s.mic !== false), step: () => { s.mic = s.mic === false; A().saved(); } },
-      { t: 'Graphics', sep: true, desc: 'Low is for phones and old laptops.', val: () => ({ low: 'Low', med: 'Medium', high: 'High' })[s.quality] || 'Medium', step: d => { s.quality = turn(['low', 'med', 'high'], s.quality, d); A().saved('q'); } },
+      { t: 'Graphics', sep: true, desc: 'Low is for phones and old laptops. Ultra needs a strong graphics card.', val: () => ({ low: 'Low', med: 'Medium', high: 'High', ultra: 'Ultra' })[s.quality] || 'Medium', step: d => { s.quality = turn(['low', 'med', 'high', 'ultra'], s.quality, d); A().saved('q'); } },
       { t: 'Moving background', desc: 'The picture behind the menus moves.', val: () => onoff(s.splash !== false), step: () => { s.splash = s.splash === false; A().saved(); M.moving(); } }, sw('Killcams', 'Shows how you got killed.', s, 'kc'), sw('Gore', 'Wounds, blood pools and lost limbs. Off keeps only a little blood.', s, 'gore'), sw('Full screen in matches', 'Goes full screen when a match starts.', s, 'full')];
   },
 };
