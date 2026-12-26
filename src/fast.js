@@ -1,5 +1,6 @@
 // Less work for the same picture.
 import * as THREE from 'three';
+import { phone } from './touch.js';
 const C = THREE.ShaderChunk, swap = (k, a, b) => { if (C[k].includes(a)) C[k] = C[k].replaceAll(a, b); else console.warn('speed hook not found', k); };
 // a lamp that does not reach a spot, or a sun behind it, costs that spot nothing
 swap('lights_pars_begin', 'float lightDistance = length( lVector );\n\t\tlight.color = pointLight.color;', 'float lightDistance = length( lVector );\n\t\tif ( pointLight.distance > 0.0 && lightDistance >= pointLight.distance ) { light.color = vec3( 0.0 ); light.visible = false; return; }\n\t\tlight.color = pointLight.color;');
@@ -34,6 +35,6 @@ export function depthFirst(R, cam) {
 // how sharp pictures stay on ground seen at a low angle: 8 looks up to eight times as many spots as 1
 let most = 8; const own = new WeakMap(), KEYS = ['map', 'normalMap', 'roughnessMap', 'emissiveMap'];
 export function sharp(R, g, q) {
-  most = { ultra: 8, high: 4, med: 2, low: 1 }[q] || 4; const gl = R.getContext(), e = R.extensions.get('EXT_texture_filter_anisotropic'), T = new Set(); g.traverse(o => { for (const m of [o.material].flat()) if (m) for (const k of KEYS) if (m[k]?.isTexture) T.add(m[k]); });
+  most = { ultra: 8, high: 4, med: 2, low: phone ? 4 : 1 }[q] || 4; const gl = R.getContext(), e = R.extensions.get('EXT_texture_filter_anisotropic'), T = new Set(); g.traverse(o => { for (const m of [o.material].flat()) if (m) for (const k of KEYS) if (m[k]?.isTexture) T.add(m[k]); });
   for (const t of T) { if (!own.has(t)) own.set(t, t.anisotropy); const n = Math.min(most, own.get(t)); if (t.anisotropy === n) continue; t.anisotropy = n; const w = R.properties.get(t).__webglTexture; if (w && e && !t.isCubeTexture && !t.isDataArrayTexture) { R.state.bindTexture(gl.TEXTURE_2D, w); gl.texParameterf(gl.TEXTURE_2D, e.TEXTURE_MAX_ANISOTROPY_EXT, n); R.state.unbindTexture(); } }
 }
