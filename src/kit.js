@@ -47,7 +47,9 @@ export const PERKS = [
   { id: 'aid', t: 2, n: 'Medicaid', d: 'You start healing in half the time, and heal faster.' }, { id: 'coat', t: 2, n: 'Bubble Coat', d: 'Explosions do about half the damage.' },
   { id: 'ring', t: 3, n: 'Doorbell Cam', d: 'Anybody running near you shows up on your map.' }, { id: 'road', t: 3, n: 'Going Away Party', d: 'Leave a live grenade behind when you die.' },
 ];
-export const LETHAL = [{ id: 'frag', n: 'Frag', c: 2, fu: 3.4, bf: 2.1, ck: 1, r: 5.6, dm: 125, d: 'Two. Bounces. Hold it to burn the fuse down, but not for too long.' }, { id: 'gum', n: 'Gum Bomb', c: 2, fu: 1.5, r: 4.4, dm: 118, d: 'Two. Sticks where it lands.' }, { id: 'm80', n: 'M-80s', c: 4, fu: .95, r: 3.3, dm: 72, d: 'Four. Short fuse, small bang.' }];
+export const LETHAL = [{ id: 'frag', n: 'Frag', c: 2, fu: 3.4, bf: 2.1, ck: 1, r: 5.6, dm: 125, d: 'Two. Bounces. Hold it to burn the fuse down, but not for too long.' }, { id: 'gum', n: 'Gum Bomb', c: 2, fu: 1.5, r: 4.4, dm: 118, d: 'Two. Sticks where it lands.' }, { id: 'm80', n: 'M-80s', c: 4, fu: .95, r: 3.3, dm: 72, d: 'Four. Short fuse, small bang.' }, { id: 'tk', n: 'Throwing Knives', c: 2, fu: 9, bf: 9, kn: 1, r: 0, dm: 0, d: 'Two. One hit drops anybody. Walk over them to pick them back up.' }];
+// the other slot: these hurt nobody
+export const TACT = [{ id: 'flash', n: 'Flashbang', c: 2, fu: 1.45, d: 'Two. Blinds and deafens anybody looking its way.' }, { id: 'stun', n: 'Stun', c: 2, fu: 1.45, d: 'Two. Anybody near it moves and turns at half speed.' }, { id: 'smoke', n: 'Smoke', c: 1, fu: 1.3, d: 'One. A thick cloud nobody sees through, bots included.' }];
 export const bit = id => 1 << ATT.findIndex(a => a.id === id), pbit = id => 1 << PERKS.findIndex(a => a.id === id);
 export const [DOT, SCOPE, CAN, BRAKE, GRIP, LASER, EXT, FAST, HOLO, TUBE, ACOG, HI, IRON, CHOKE, SHORT, LONG, NOSTOCK, WIRE, BIPOD, SMALL, STOCK, SHANK, FORTY, PGRIP, SODA, PCOMP, PSTOCK, DRUM, PHONE, SWITCH] = ATT.map((_, i) => 1 << i);
 export const GLASS = DOT | SCOPE | HOLO | TUBE | ACOG | PHONE, HOLD = GRIP | FORTY | PGRIP, LG = SHANK | SWITCH, PIS = FORTY | PGRIP | GRIP | HOLO | TUBE | ACOG | HI | IRON | CHOKE | SHORT | LONG | NOSTOCK | BIPOD | STOCK;
@@ -61,7 +63,7 @@ export const fits = (gi, i) => !(NO[GUNS[gi]?.id] & 1 << i);
 export function cleanMask(gi, m) { let o = 0, n = 0; const sl = new Set(); for (let i = 0; i < ATT.length; i++) if (m & 1 << i && fits(gi, i) && !sl.has(ATT[i].sl) && n < MOST) { o |= 1 << i; n++; sl.add(ATT[i].sl); } return o; }
 export function cleanPerks(m) { let o = 0; for (let t = 1; t < 4; t++) { const i = PERKS.findIndex((p, i) => p.t === t && m & 1 << i); if (i >= 0) o |= 1 << i; } return o; }
 // a loadout that arrived over the network, or out of storage, made safe
-export function cleanLoad(L) { L = L || {}; const ok = (v, s, d) => GUNS[v]?.slot === s ? v : d, a = ok(L.a, 1, GI.taco), b = ok(L.b, 2, GI.switchy); return { a, b, am: cleanMask(a, L.am | 0), bm: cleanMask(b, L.bm | 0), k: cleanPerks(L.k | 0), l: Math.min(LETHAL.length - 1, Math.max(0, L.l | 0)), f: Math.min(FINISH.length - 1, Math.max(0, L.f | 0)), g: Math.min(FINISH.length - 1, Math.max(0, L.g | 0)) }; }
+export function cleanLoad(L) { L = L || {}; const ok = (v, s, d) => GUNS[v]?.slot === s ? v : d, a = ok(L.a, 1, GI.taco), b = ok(L.b, 2, GI.switchy); return { a, b, am: cleanMask(a, L.am | 0), bm: cleanMask(b, L.bm | 0), k: cleanPerks(L.k | 0), l: Math.min(LETHAL.length - 1, Math.max(0, L.l | 0)), t: Math.min(TACT.length - 1, Math.max(0, L.t | 0)), f: Math.min(FINISH.length - 1, Math.max(0, L.f | 0)), g: Math.min(FINISH.length - 1, Math.max(0, L.g | 0)) }; }
 const memo = new Map();
 export function statsFor(gi, m = 0, k = 0) {
   const g = GUNS[gi]; if (!g || !m && !k) return g; const key = gi + '.' + m + '.' + k; if (memo.has(key)) return memo.get(key); const o = { ...g }, F = o.F = { ...FEEL[g.id] }, L = g.slot !== 2, has = b => m & b, p = id => k & pbit(id);

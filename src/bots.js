@@ -5,6 +5,7 @@ import { GUNS, GI } from './models.js';
 import { FEEL } from './feel.js';
 import { pbit, PERKS } from './kit.js';
 import { rand, pick, clamp } from './world.js';
+import { smoked } from './tact.js';
 import { navOf } from './bots-nav.js';
 import { upOf } from './bots-up.js';
 const QUIET = pbit('quiet'), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), hyp = Math.hypot, bearing = (p, x, z) => Math.atan2(p.x - x, p.z - z), chance = k => Math.random() < k;
@@ -41,14 +42,14 @@ const foeProp = (G, p, o) => o.hp > 0 && (G.ffa ? o.by !== (p.hm || p.id) : o.te
 /* ---- a person: stays the same all match ---- */
 const persona = () => ({ luck: rand(-.15, .15), push: rand(.15, 1), camp: Math.random() ** 1.7, nade: rand(.2, 1) });
 // hands are dealt in pairs: the first bot of each team gets the same guns, perks and character, so does the second, and so on. Dealt freely, one team is simply better all match
-export function hand(G, team) { const H = G.hands ??= [], used = new Set(); for (const p of G.ps.values()) if (p.bot && !p.hm && p.team === team && p.hand) used.add(p.hand); let h = H.find(q => !used.has(q)); if (!h) H.push(h = { cl: { a: pick([1, 1, 2, 2, 3, 4, 8, 8, 9, 10, 11]), b: pick([0, 5, 6, 12, 13, 14, 15]), am: 1 << Math.floor(rand(8)), bm: 0, k: [1, 2, 3].reduce((m, t) => m | 1 << pick(PERKS.flatMap((q, i) => q.t === t ? [i] : [])), 0) }, picks: [pick([0, 1]), pick([2, 3, 4, 8]), pick([5, 6, 7, 10, 11])], me: persona() }); return h; }
+export function hand(G, team) { const H = G.hands ??= [], used = new Set(); for (const p of G.ps.values()) if (p.bot && !p.hm && p.team === team && p.hand) used.add(p.hand); let h = H.find(q => !used.has(q)); if (!h) H.push(h = { cl: { t: pick([0, 0, 1, 1, 2]), a: pick([1, 1, 2, 2, 3, 4, 8, 8, 9, 10, 11]), b: pick([0, 5, 6, 12, 13, 14, 15]), am: 1 << Math.floor(rand(8)), bm: 0, k: [1, 2, 3].reduce((m, t) => m | 1 << pick(PERKS.flatMap((q, i) => q.t === t ? [i] : [])), 0) }, picks: [pick([0, 1]), pick([2, 3, 4, 8]), pick([5, 6, 7, 10, 11])], me: persona() }); return h; }
 // how many people short this player's side is: 0, 1, ...
 export function short(G, p) { if (G.ffa || G.dad || p.hm) return 0; let n = 0; for (const q of G.ps.values()) if (!q.hm) n += q.team === p.team ? -1 : 1; return Math.max(0, n); }
 const persOf = (G, p) => ({ ...(p.hand?.me || persona()), ...p.hm ? { push: 1, camp: 0 } : {}, seed: 1 + Math.floor(rand(900)) });
 const fresh = () => ({ sc: rand(.15), tg: null, vis: 0, nt: new Map(), ex: 0, ey: 0, yv: 0, pv: 0, tt: 0, mode: 'go', mt: 0, path: [], pi: 0, str: 1, st: 0, ft: 0, fm: '', use: rand(2, 5), bu: 5, gl: 0, glt: 0, stk: 0, born: 1, sk2: 0, prone: 0, lane: -1, been: [] });
 
 // what this bot can see of q: 0 nothing, 1 the body, 2 only the head
-function see(W, p, q) { const lx = Math.cos(q.yaw) * (q.lx || 0), lz = -Math.sin(q.yaw) * (q.lx || 0), y = p.y + p.eye, body = q.kind ? .9 : q.prone ? .3 : q.crouch ? .9 : 1.3; if (W.clear(p.x, y, p.z, q.x + lx, q.y + body, q.z + lz)) return 1; return !q.kind && !q.prone && W.clear(p.x, y, p.z, q.x + lx, q.y + (q.crouch ? 1.17 : 1.66), q.z + lz) ? 2 : 0; }
+function see(W, p, q) { if (p.blind > .6 || W.smoke?.length && smoked(W, p.x, p.y + p.eye, p.z, q.x, q.y + 1.2, q.z)) return 0; const lx = Math.cos(q.yaw) * (q.lx || 0), lz = -Math.sin(q.yaw) * (q.lx || 0), y = p.y + p.eye, body = q.kind ? .9 : q.prone ? .3 : q.crouch ? .9 : 1.3; if (W.clear(p.x, y, p.z, q.x + lx, q.y + body, q.z + lz)) return 1; return !q.kind && !q.prone && W.clear(p.x, y, p.z, q.x + lx, q.y + (q.crouch ? 1.17 : 1.66), q.z + lz) ? 2 : 0; }
 function scan(G, p, a, me, B, st) {
   const W = G.world, c = G.clock, L = []; for (const q of G.targets(p)) {
     if (q.safe > 0) continue; const d = hyp(q.x - p.x, q.z - p.z); if (d > 75) continue; if (q.kind && !foeProp(G, p, q)) continue; const bomb = q.kind === 'bomber', car = q.kind === 'driveby'; const air = q.kind === 'heli' || q.kind === 'gunner' || q.kind === 'fpv'; if ((car || air) && !a.dsh) continue; const f = Math.abs(wrap(bearing(p, q.x, q.z) - p.yaw));
@@ -152,7 +153,7 @@ function hide(G, p, a, B, t, secs, why) { const hi = aloft(p); if (hi && !B.U.re
 function arc(d, high) { for (let k = 0; k < 28; k++) { const e = high ? .95 - k * .03 : -.12 + k * .035, vy = Math.sin(e + .16) * 15 + 1.5, r = Math.cos(e + .16) * 15 * (vy + Math.sqrt(vy * vy + 54)) / 17; if (high ? r > d : r > d - 1) return e; } return null; }
 function lob(G, p, a, B, x, z) {
   const d = hyp(x - p.x, z - p.z); if (d < 8.5 || d > 18.5) return false; const y = bearing(p, x, z), dx = -Math.sin(y), dz = -Math.cos(y), W = G.world;
-  for (const hi of [0, 1]) { const e = arc(d, hi); if (e === null) continue; const v = Math.cos(e + .16) * 15, vy = Math.sin(e + .16) * 15 + 1.5; let X = p.x, Y = p.y + 1.6, Z = p.z, ok = true; const T = (d - 1.5) / v; for (let i = 1; i <= 4 && ok; i++) { const t = T * i / 4, nx = p.x + dx * v * t, ny = p.y + 1.6 + vy * t - 8.5 * t * t, nz = p.z + dz * v * t; ok = W.clear(X, Y, Z, nx, Math.max(.2, ny), nz); X = nx; Y = Math.max(.2, ny); Z = nz; } if (ok) { a.nd = { y, e, t: G.clock + 1.2 }; if (!G.ffa) B.nade[p.team] = G.clock; return true; } }
+  for (const hi of [0, 1]) { const e = arc(d, hi); if (e === null) continue; const v = Math.cos(e + .16) * 15, vy = Math.sin(e + .16) * 15 + 1.5; let X = p.x, Y = p.y + 1.6, Z = p.z, ok = true; const T = (d - 1.5) / v; for (let i = 1; i <= 4 && ok; i++) { const t = T * i / 4, nx = p.x + dx * v * t, ny = p.y + 1.6 + vy * t - 8.5 * t * t, nz = p.z + dz * v * t; ok = W.clear(X, Y, Z, nx, Math.max(.2, ny), nz); X = nx; Y = Math.max(.2, ny); Z = nz; } if (ok) { a.nd = { y, e, t: G.clock + 1.2, k: p.tacs > 0 && chance(.45) ? 1 : 0 }; if (!G.ffa) B.nade[p.team] = G.clock; return true; } }
   return false;
 }
 function streaks(G, p, a, B) {
@@ -236,7 +237,7 @@ export function think(G, p, dt) {
 
   const m = a.mem, tilt = q => Math.abs((q.y || 0) - p.y) > 1 ? clamp(Math.atan2((q.y || 0) + 1.3 - p.y - p.eye, hyp(q.x - p.x, q.z - p.z)), -.7, .7) : 0; if (a.nd && T && !a.nq) a.nd = null;
   /* eyes and gun */
-  if (a.nd) { const n = a.nd; look = n.y; lp = n.e; stiff = 14; o.sprint = false; if (c > n.t && !a.nq) a.nd = null; else if (!a.nq && Math.abs(wrap(n.y - p.yaw)) < .07 && Math.abs(n.e - p.pitch) < .06) { p.nades--; p.nt = c + .8; p.rl = 0; p.toss = .5; a.nq = 1; } if (a.nq && p.toss < .34) { a.nq = 0; a.nd = null; G.toss(p, p.yaw, p.pitch); } }
+  if (a.nd) { const n = a.nd; look = n.y; lp = n.e; stiff = 14; o.sprint = false; if (c > n.t && !a.nq) a.nd = null; else if (!a.nq && Math.abs(wrap(n.y - p.yaw)) < .07 && Math.abs(n.e - p.pitch) < .06) { n.k ? p.tacs-- : p.nades--; p.nt = c + .8; p.rl = 0; p.toss = .5; a.nq = 1; } if (a.nq && p.toss < .34) { a.nq = 0; a.nd = null; G.toss(p, p.yaw, p.pitch, undefined, n.k); } }
   else if (T && !(a.mode === 'cover' && o.sprint)) {
     a.tt += dt; const s = Math.sqrt(dt), hard = (.0325 - me.sk * .0145) * (1 + Math.min(1, hyp(T.vx || 0, T.vz || 0) / 4.2) * .5) * (a.hit > c - .4 ? 1.25 : 1), k = Math.exp(-dt * (2.6 + me.sk * 2.6)); a.ex = a.ex * k + (Math.random() - .5) * 5.6 * hard * s; a.ey = a.ey * k + (Math.random() - .5) * 3.6 * hard * s;
     const lx = T.x + Math.cos(T.yaw) * (T.lx || 0) + (T.vx || 0) * .05, lz = T.z - Math.sin(T.yaw) * (T.lx || 0) + (T.vz || 0) * .05, head = a.vis === 2 || a.dome; if (a.tt < dt * 1.5) a.dome = td < 24 && chance(.05 + me.sk * .16); look = bearing(p, lx, lz) + a.ex; lp = Math.atan2(T.y + (T.kind ? .9 : T.prone ? .26 : T.crouch ? (head ? 1.12 : .82) : head ? 1.6 : 1.22) - p.y - p.eye, td) + a.ey; stiff = 13 + me.sk * 6; quick = 6 + me.sk * 5; fire = a.vis > 0;

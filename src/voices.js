@@ -22,7 +22,7 @@ export const Voices = {
   },
   // every machine
   hearVoice(e, p) {
-    let k = TALK[e.k]; if (k === 'kobe') k = pick(['kobe', 'kobe2', 'kobe3']); const L = this.locals.filter(Boolean); if (!p || !k || !L.length) return; const own = p.local >= 0, mate = own || !L.every(l => this.enemy(p, l)), [d, pan] = this.hear(p); if (e.o && !own && !L.some(l => l.id === e.o)) return;
+    let k = TALK[e.k]; if (k === 'kobe' && p) k = (p.shots = (p.shots | 0) + 1) % 2 ? 'kobe' : 'lebron'; /* one throw each */ const L = this.locals.filter(Boolean); if (!p || !k || !L.length) return; const own = p.local >= 0, mate = own || !L.every(l => this.enemy(p, l)), [d, pan] = this.hear(p); if (e.o && !own && !L.some(l => l.id === e.o)) return;
     const rate = .93 + (p.seed % 9) * .0175, call = CALL.has(k); if (own) return void speak(k, .75, 0, rate); if (mate && call && d > 13) return void speak(k, .5, 0, rate, true); if (d < (call ? 13 : 32)) speak(k, clamp(1.15 / (1 + d * .09), 0, 1), pan, rate);
   },
 };

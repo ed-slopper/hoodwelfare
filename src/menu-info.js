@@ -25,7 +25,7 @@ export function card({ name = '', em, bn, lv } = {}, w = 480) { const c = el('di
 /* ---------- career numbers, kept in prof.st ---------- */
 const FRESH = () => ({ m: 0, w: 0, k: 0, d: 0, bs: 0, hs: 0, t: 0, sk: 0, zm: 0, zk: 0, zh: 0, zr: 0, zd: 0, g: {} }); // g: gun id or 'knife', 'lethal' -> [kills, headshots, zombies]
 export function stats(p = M.prof) { const s = p.st && typeof p.st === 'object' ? p.st : p.st = {}, f = FRESH(); for (const k in f) if (s[k] === null || typeof s[k] !== typeof f[k]) s[k] = f[k]; return s; }
-const done = new WeakSet(), byName = { 'THE SHANK': 'knife', 'PIMP SLAP': 'knife', GRENADE: 'lethal' }; GUNS.forEach(g => byName[g.name] = g.id);
+const done = new WeakSet(), byName = { 'THE SHANK': 'knife', 'PIMP SLAP': 'knife', GRENADE: 'lethal', 'THROWING KNIFE': 'lethal' }; GUNS.forEach(g => byName[g.name] = g.id);
 function note(G, e) {
   if (G.over || isPrivate(G.cfg)) return; /* private matches count for nothing */ const me = G.locals[0]; if (!me || !M.prof) return; const T = stats(M.prof), gun = id => T.g[id] ??= [0, 0, 0];
   if (e.t === 'kill') { if (e.b === me.id && !G.dad) T.d++; if (e.a !== me.id || e.b === me.id) return; T.k++; T.bs = Math.max(T.bs, e.n | 0); if (e.h) T.hs++; const id = byName[e.w]; if (id) { const q = gun(id); q[0]++; if (e.h) q[1]++; } else T.sk++; G.prog?.kill(e, id); }

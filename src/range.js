@@ -43,7 +43,7 @@ export class Range {
   use(p, i) { const B = this.G.world.button, dx = B.x - p.x, dy = B.y - p.y - p.eye, dz = B.z - p.z, l = Math.hypot(dx, dy, dz); if (l > 2.6 || p.ads) return false; const c = Math.cos(p.pitch), a = (-Math.sin(p.yaw) * c * dx + Math.sin(p.pitch) * dy - Math.cos(p.yaw) * c * dz) / l; if (a < .9) return false; p.near = 1; p.prompt = 'USE: reset the targets'; if (i.useHit) this.reset(); return true; }
   tick(dt) {
     const G = this.G, cap = G.world.cap; G.time = 600; for (const q of this.L) q.heal(dt, G.clock); this.press = Math.max(0, this.press - dt * 4); cap.position.y = 1.085 - .026 * Math.sin(this.press * Math.PI);
-    for (const p of G.ps.values()) { p.guns.forEach((g, k) => { if (g >= 0) p.ammo[k][1] = Math.max(p.ammo[k][1], statsFor(g, p.am?.[g] || 0, p.perks || 0).res); }); if (!p.nades && !p.gr && !(p.toss > 0)) p.nades = p.lethal.c; p.hp = Math.max(p.hp, 1); if (!p.alive && (p.resp -= dt) <= 0) { p.resp = 1; G.spawn(p); } }
+    for (const p of G.ps.values()) { p.guns.forEach((g, k) => { if (g >= 0) p.ammo[k][1] = Math.max(p.ammo[k][1], statsFor(g, p.am?.[g] || 0, p.perks || 0).res); }); if (!p.nades && !p.gr && !(p.toss > 0)) p.nades = p.lethal.c; if (!p.tacs && !p.gr) p.tacs = p.tac?.c || 0; p.hp = Math.max(p.hp, 1); if (!p.alive && (p.resp -= dt) <= 0) { p.resp = 1; G.spawn(p); } }
   }
   // the paper you look at, close up, where the map is in a match
   card(p, g, S) {

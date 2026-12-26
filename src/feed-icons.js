@@ -1,7 +1,7 @@
 // What somebody died of, as a small white picture for the kill messages. The gun strip is baked from our own gun models with raw/bakeguns.js
 import { GUNS } from './models.js';
 import { flat } from './cac-art.js';
-const HOW = { 'THE SHANK': 'knife', 'PIMP SLAP': 'slap', GRENADE: 'frag', 'SUICIDE BOMBER': 'bomber', 'DRIVE-BY': 'driveby', 'TRAP DRONE': 'fpv', PIG: 'pig', SWAT: 'swat', 'PIG PATROL': 'patrol', 'PIG COPTER': 'gunner', 'EXPLODING CAR': 'blast', 'PROPANE TANK': 'tank' };
+const HOW = { 'THE SHANK': 'knife', 'THROWING KNIFE': 'knife', 'PIMP SLAP': 'slap', GRENADE: 'frag', 'SUICIDE BOMBER': 'bomber', 'DRIVE-BY': 'driveby', 'TRAP DRONE': 'fpv', PIG: 'pig', SWAT: 'swat', 'PIG PATROL': 'patrol', 'PIG COPTER': 'gunner', 'EXPLODING CAR': 'blast', 'PROPANE TANK': 'tank' };
 new Image().src = 'assets/feed-guns.avif';
 export function howIcon(w, id) {
   const e = document.createElement('i'), n = id ? -1 : GUNS.findIndex(g => g.name === w); e.title = w; e.setAttribute('role', 'img'); e.setAttribute('aria-label', w);

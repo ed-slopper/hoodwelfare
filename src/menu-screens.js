@@ -38,6 +38,9 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Smoke, stun and flash', 'A new non-lethal slot in Create a Class. Press X, RB or the button on a phone. Nobody sees through smoke, bots included.'],
+  ['Throwing knives', 'A new lethal. You get two, one hit drops anybody, and you can walk over them to take them back. On a controller the knife is on the right stick now.'],
+  ['More voices', 'Every line has two or three takes, and throws call KOBE or LEBRON JAMES.'],
   ['Dirtier streets', 'Rust, soot, litter and dirty cars on every map. Worn black gloves, a watch, and Solid Gold looks carried for years.'],
   ['Vaulting', 'Jump at a window, a crate or a car to vault through or climb up. SPACE, A or the JUMP button.'],
   ['RPG', 'He holds the rocket properly while reloading and runs slower with the launcher.'],
