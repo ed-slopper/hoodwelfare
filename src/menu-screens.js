@@ -38,6 +38,10 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Bandanas in Capture the Flag', 'The announcer and the match call it what it is now.'],
+  ['Louder hit marker', 'You hear every hit through your own shots now.'],
+  ['Escape stays in the game', 'In full screen it only works the menus now. In Brave and Firefox press F11 for full screen.'],
+  ['Graphics come back up', 'If they were turned down because of lag, the game tries the next level again once it runs smoothly.'],
   ['Cleaner scoreboard', 'Tab shows kills, deaths and score, in that order.'],
   ['New gun sounds', 'Every gun has its own shot now: the blast, the crack, the action and the street behind it.'],
   ['Enforce ranks', 'The host of a private match can switch it on in the lobby. Then everybody only has what they have unlocked.'],
@@ -46,7 +50,7 @@ const LOG = [
   ['Thinner laser', 'The beam is much thinner and fainter. The dot is as bright as before.'],
   ['The stab', 'The knife is turned round in the fist now, blade out of the bottom, and goes in from over the shoulder. The mouse wheel click stabs too.'],
   ['36 new skins', 'Cloud camos, paisley, tweed, denim, quilted leather, trap curtains and more, for every gun. Six are open from the start, the rest come every five kills with that gun.'],
-  ['Capture the Flag', 'A new mode. Take their flag from its pole, bring it to yours. First to three.'],
+  ['Capture the Flag', 'A new mode. Take their bandana from its pole, bring it to yours. First to three.'],
   ['Red and blue', 'Your side is always blue and theirs always red, on the flags, the bandanas and everything written in the match.'],
   ['Graffiti', 'The bubble letters are gone. The walls are tagged with marker and spray paint, and killcam, kills and rounds are written in the same hand.'],
   ['Glock 17', 'The Glock 18 is a Glock 17 now: one shot per pull. Put the 3D printed switch on it and it goes full auto.'],
@@ -187,10 +191,10 @@ S.settings = {
       A().phone ? sl('Look speed', 'How far the view turns when you drag.', s, 'touch', .3, 2.5, { sep: true }) : sl('Mouse sensitivity', 'How far the view turns when you move the mouse.', s, 'sens', .2, 3, { sep: true }), (!A().phone || A().pads().length > 0) && sl('Gamepad sensitivity', 'How fast the right stick turns the view.', s, 'pad', .3, 2), sw('Invert look', 'Up looks down and down looks up.', s, 'invert'),
       sl('Volume', 'Everything at once.', v, 'all', 0, 1, { sep: true }), { t: 'Sound', desc: 'Guns, voices, music and more, each on its own.', on: () => M.go('sound') },
       { t: 'Microphone', desc: 'Voice chat in online rooms. Always on, no button to hold. Your team hears you in a match, everybody hears you in the lobby.', val: () => onoff(s.mic !== false), step: () => { s.mic = s.mic === false; A().saved(); } },
-      { t: 'Graphics', sep: true, desc: 'Low is for phones and old laptops. Ultra needs a strong graphics card.', val: () => ({ low: 'Low', med: 'Medium', high: 'High', ultra: 'Ultra' })[s.quality] || 'Medium', step: d => { s.quality = turn(['low', 'med', 'high', 'ultra'], s.quality, d); A().saved('q'); } },
-      { t: 'Lower graphics when slow', desc: 'As soon as a match gets slow the graphics go down by themselves.', val: () => onoff(s.auto !== false), step: () => { s.auto = s.auto === false; A().saved(); } },
+      { t: 'Graphics', sep: true, desc: 'Low is for phones and old laptops. Ultra needs a strong graphics card.', val: () => { const N = { low: 'Low', med: 'Medium', high: 'High', ultra: 'Ultra' }, w = N[s.want] || N[s.quality] || 'Medium'; return s.want && s.want !== s.quality ? `${w} (now ${N[s.quality]})` : w; }, step: d => { s.quality = turn(['low', 'med', 'high', 'ultra'], s.want || s.quality, d); A().saved('q'); } },
+      { t: 'Lower graphics when slow', desc: 'When a match gets slow the graphics go down by themselves. Once it runs smoothly they go back up, never past what you picked.', val: () => onoff(s.auto !== false), step: () => { s.auto = s.auto === false; if (s.auto === false && s.want && s.want !== s.quality) { s.quality = s.want; A().saved('q'); } else A().saved(); } },
       { t: 'Match display', desc: 'New has the green map and the thin numbers. Old is how it looked before. You can switch in the middle of a match.', val: () => s.hud === 'old' ? 'Old' : 'New', step: () => { s.hud = s.hud === 'old' ? 'new' : 'old'; A().saved(); } },
-      { t: 'Moving background', desc: 'The picture behind the menus moves.', val: () => onoff(s.splash !== false), step: () => { s.splash = s.splash === false; A().saved(); M.moving(); } }, sw('Killcams', 'Shows how you got killed.', s, 'kc'), sw('Gore', 'Wounds, blood pools and lost limbs. Off keeps only a little blood.', s, 'gore'), iphone ? !inApp && { t: 'Hide the browser bar', desc: 'Two ways to play on the whole screen on an iPhone.', on: showCard } : sw('Full screen in matches', 'Goes full screen when a match starts.', s, 'full')];
+      { t: 'Moving background', desc: 'The picture behind the menus moves.', val: () => onoff(s.splash !== false), step: () => { s.splash = s.splash === false; A().saved(); M.moving(); } }, sw('Killcams', 'Shows how you got killed.', s, 'kc'), sw('Gore', 'Wounds, blood pools and lost limbs. Off keeps only a little blood.', s, 'gore'), iphone ? !inApp && { t: 'Hide the browser bar', desc: 'Two ways to play on the whole screen on an iPhone.', on: showCard } : sw('Full screen in matches', navigator.keyboard?.lock ? 'Goes full screen when a match starts. Escape stays inside the game. F11 or the X at the top leaves it.' : 'This browser ends a full screen game on every Escape. Press F11 instead: then Escape only works the menus.', s, 'full')];
   },
 };
 // the profile as words or as a code, and back. mv: what is on this screen now

@@ -21,10 +21,10 @@ export const Flags = {
   /* e.s: whose flag it is */
   onFlag(e, p, us) {
     const H = this.hud, ours = e.s === us, f = this.md?.F?.[e.s], tell = (a, b) => { for (const l of this.locals) if (l) { const m = l.team === e.s, r = (m ? a : b)(l === p); if (r) H.center(l.local, ...r); } };
-    if (f && !this.host) f.st = { get: 1, drop: 2 }[e.k] || 0; if (e.k === 'get') { tell(() => ['THEY GOT YOUR FLAG', 'Drop whoever has it'], me => me ? ['YOU GOT THE FLAG', 'Bring it to yours'] : ['WE GOT THEIR FLAG', 'Cover the one who has it']); play(ours ? 'dry' : 'pack', .9); say(ours ? 'ctf_lost' : 'ctf_got'); }
-    else if (e.k === 'drop') tell(() => ['YOUR FLAG IS DOWN', 'Touch it to send it home'], () => ['FLAG DROPPED', 'Somebody pick it up']);
-    else if (e.k === 'home') { tell(me => ['FLAG IS HOME', me ? '+100' : ''], () => null); if (ours) say('ctf_home'); play('mag', .6); }
-    else if (e.k === 'cap') { tell(() => ['THEY SCORED', ''], me => ['FLAG CAPTURED', me ? '+300' : 'One for us']); play(ours ? 'dry' : 'streak', .7); say(ours ? 'ctf_them' : 'ctf_us'); }
+    if (f && !this.host) f.st = { get: 1, drop: 2 }[e.k] || 0; if (e.k === 'get') { tell(() => ['THEY GOT YOUR BANDANA', 'Drop whoever has it'], me => me ? ['YOU GOT THE BANDANA', 'Bring it to yours'] : ['WE GOT THEIR BANDANA', 'Cover the one who has it']); play(ours ? 'dry' : 'pack', .9); say(ours ? 'ctf_lost' : 'ctf_got'); }
+    else if (e.k === 'drop') tell(() => ['YOUR BANDANA IS DOWN', 'Touch it to send it home'], () => ['BANDANA DROPPED', 'Somebody pick it up']);
+    else if (e.k === 'home') { tell(me => ['BANDANA IS HOME', me ? '+100' : ''], () => null); if (ours) say('ctf_home'); play('mag', .6); }
+    else if (e.k === 'cap') { tell(() => ['THEY SCORED', ''], me => ['BANDANA CAPTURED', me ? '+300' : 'One for us']); play(ours ? 'dry' : 'streak', .7); say(ours ? 'ctf_them' : 'ctf_us'); }
     return true;
   },
   flagMarks(p) {
