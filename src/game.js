@@ -57,8 +57,8 @@ const KNOCK = { brick: 'conc', conc: 'conc', road: 'conc', metal: 'metal', wood:
 const STROKE = .56; // seconds one stab takes
 export const QUICK = .36; // and with the knife already on the gun
 export const LADDER = ['switchy', 'mp5', 'repo', 'sweeper', 'taco', 'mac10', 'm249', 'twin', 'sks', 'tec9', 'babyblue', 'hipoint', 'deagle', 'deuce', 'pastdue', 'knife'], rungName = l => GUNS[GI[LADDER[l]]]?.name || 'THE SHANK';
-const NAMES = ['Lil Overdraft', 'Big Copay', 'Tax Evan', 'Yung Coupon', 'Bail Money Mike', 'DJ Late Fee', 'Pookie 2%', 'Notorious IOU', 'Food Stamp Phil', 'Sir Owes-a-Lot', 'Sleepy Repo', 'Kash Advance', 'Fat Lease', 'OG Ramen', 'Lil Subpoena', 'Two-Phone Tony', 'Evicted Ed', 'Third Strike', 'Paroled Paul'];
-const KILLS = ['repossessed', 'evicted', 'garnished', 'cancelled', 'foreclosed on', 'sent to voicemail', 'unfollowed', 'clocked out', 'returned to sender'];
+const NAMES = ['Lil Overdraft', 'Tax Evan', 'Bail Money Mike', 'DJ Late Fee', 'EBT Gator', 'Sir Owes-a-Lot', 'Kash Advance', 'Lil Subpoena', 'Two-Phone Tyrone', 'Evicted Andre', 'Paroled Paul', 'Bail Bond Bobby', 'DJ Court Date', 'Section 8 Nate', 'Payday Loan Ray', 'Lil Warrant', 'Ankle Monitor Al', 'Big Felony', 'Probation Pete', 'Food Stamp Dre', 'Child Support Cam', 'Lil Bounced Check'];
+const KILLS = ['repossessed', 'evicted', 'robbed', 'smoked', 'folded', 'dropped', 'jumped', 'packed up', 'put to sleep', 'laid out'];
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), num = (v, a, b) => Number.isFinite(v) ? clamp(v, a, b) : 0;
 
 // how long the host holds a dead player for their killcam if nobody skips it

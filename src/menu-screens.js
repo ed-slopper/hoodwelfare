@@ -38,6 +38,8 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['No more getting stuck', 'Door frames, cars, posts and corners let you slip past on every map. Porch roofs and beams stop your head. Wider stairs in The Hood and The Trenches.'],
+  ['New words', 'New lines when you win, lose or kill somebody, and new bot names.'],
   ['Skins in a new order', 'Black Label comes first. The first six are open, the rest unlock with kills.'],
   ['Bandanas, not flags', 'The announcer and the matches call them what they are, in Capture the Flag and Domination.'],
   ['Louder hit marker', 'You hear every hit through your own shots now.'],

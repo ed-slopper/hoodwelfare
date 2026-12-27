@@ -1,5 +1,6 @@
 // Maps, materials, collision and bot navigation. Everything is generated in code.
 import { loadGaps, fit, through } from './gaps.js';
+import { heads } from './heads.js';
 import { dress, reskin } from './scans.js';
 import { barrierParts } from './props.js';
 import { carParts, carKind, crateParts, dumpsterParts } from './street.js';
@@ -376,7 +377,7 @@ export class World {
     // light cones
     const cg = new THREE.ConeGeometry(2.7, 5.8, 24, 1, true), cm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: 2, uniforms: {}, vertexShader: 'attribute vec3 tint;varying float h;varying vec3 t;varying vec3 n;varying vec3 v;void main(){h=uv.y;t=tint;vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-p.xyz);gl_Position=projectionMatrix*p;}', fragmentShader: 'varying float h;varying vec3 t;varying vec3 n;varying vec3 v;void main(){float e=pow(abs(dot(n,v)),1.6);gl_FragColor=vec4(t*e*h*h*' + (this.time==='dusk'?'.09':'.2')+ ',1.);}' });
     const L = this.day ? [] : this.lamps.filter(l => l.cone); if (L.length) { const im = new THREE.InstancedMesh(cg, cm, L.length), t = new Float32Array(L.length * 3), M = new THREE.Matrix4(); L.forEach((l, i) => { im.setMatrixAt(i, M.makeTranslation(l.x, l.y - 2.45, l.z)); new THREE.Color(l.color).toArray(t, i * 3); }); cg.setAttribute('tint', new THREE.InstancedBufferAttribute(t, 3)); im.frustumCulled = false; this.group.add(im); }
-    this.buildNav();
+    heads(this, this.id); this.buildNav();
   }
 
   /* ---------- collision ---------- */
@@ -396,10 +397,12 @@ export class World {
   low(p, r = .34) { for (const c of this.col) if (c.on && p.x + r > c.x0 && p.x - r < c.x1 && p.z + r > c.z0 && p.z - r < c.z1 && p.y + 1.75 > c.y0 && p.y + 1.19 < c.y1) return true; return false; }
   move(p, dx, dy, dz, r = .34, h = 1.75) {
     const hit = (x, y, z, f) => { for (const c of this.col) if (c.on && x + r > c.x0 && x - r < c.x1 && z + r > c.z0 && z - r < c.z1 && y + h > c.y0 && y < c.y1 - .001) if (f(c)) return c; return null; };
+    /* nobody is stopped by a corner they only brush: with less than a shoulder on it they slip round it, so doorways, cars and posts do not snag */
+    const slip = (c, x, d, o) => { const q = x ? p.z : p.x, a = q + r - (x ? c.z0 : c.x0), b = (x ? c.z1 : c.x1) - q + r, out = Math.min(a, b), way = a < b ? -1 : 1; if (out > ((x ? c.z1 - c.z0 : c.x1 - c.x0) < .5 ? 1 : .42) || o * way < -Math.abs(d) * .6) return; const m = way * Math.min(out + .002, Math.abs(d) * .85), nx = x ? p.x : p.x + m, nz = x ? p.z + m : p.z; if (!hit(nx, p.y + .001, nz, () => true)) { p.x = nx; p.z = nz; /* and on past it in the same step, before the other direction pushes back onto it */ const gx = x ? p.x + d * .7 : p.x, gz = x ? p.z : p.z + d * .7; if (!hit(gx, p.y + .001, gz, () => true)) { p.x = gx; p.z = gz; } } };
     for (const [ax, d] of [['x', dx], ['z', dz]]) {
       if (!d) continue; const nx = ax === 'x' ? p.x + d : p.x, nz = ax === 'z' ? p.z + d : p.z; let top = p.y;
-      const b = hit(nx, p.y, nz, c => { if (c.y1 - p.y <= .5 && p.ground) { top = Math.max(top, c.y1); return false; } return true; });
-      if (!b && (top === p.y || !hit(nx, top + .001, nz, () => true))) { p.x = nx; p.z = nz; p.y = top; }
+      const b = hit(nx, p.y, nz, c => { if (c.y1 - p.y <= (p.ground ? .5 : .28)) { top = Math.max(top, c.y1); return false; } return true; });
+      if (!b && (top === p.y || !hit(nx, top + .001, nz, () => true))) { p.x = nx; p.z = nz; p.y = top; } else if (b) slip(b, ax === 'x', d, ax === 'x' ? dz : dx);
     }
     p.x = clamp(p.x, this.bounds[0], this.bounds[2]); p.z = clamp(p.z, this.bounds[1], this.bounds[3]);
     let ny = p.y + dy, g = false; const c = hit(p.x, ny, p.z, () => true);

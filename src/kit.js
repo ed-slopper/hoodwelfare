@@ -34,7 +34,7 @@ export const ATT = [
   { id: 'pcomp', sl: 'Muzzle', n: 'Printed Comp', d: '3D printed. A bit less kick, weighs nothing.' },
   { id: 'pstock', sl: 'Stock', n: 'Printed Stock', d: '3D printed. Kicks less and hardly slows you down.' },
   { id: 'drum', sl: 'Magazine', n: 'Drum', d: 'Twice the bullets. Slow to reload, heavy to carry.' },
-  { id: 'phone', sl: 'Optic', n: 'Cracked Phone', d: 'Taped on, camera open. 2x zoom.' },
+  { id: 'phone', sl: 'Optic', n: 'Burner Phone', d: 'Taped on, camera open. 2x zoom.' },
   { id: 'switch', sl: 'Stock', n: 'The Switch', d: '3D printed. Makes it full auto. Good luck holding it.' },
   { id: 'akimbo', sl: 'Hands', n: 'His and Hers', d: 'Akimbo: one in each hand. Each mouse button or trigger fires its own gun. No aiming, wider spray, slower reload.' },
 ];
