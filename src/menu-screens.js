@@ -38,7 +38,7 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
-  ['Bandanas in Capture the Flag', 'The announcer and the match call it what it is now.'],
+  ['Bandanas, not flags', 'The announcer and the matches call them what they are, in Capture the Flag and Domination.'],
   ['Louder hit marker', 'You hear every hit through your own shots now.'],
   ['Escape stays in the game', 'In full screen it only works the menus now. In Brave and Firefox press F11 for full screen.'],
   ['Graphics come back up', 'If they were turned down because of lag, the game tries the next level again once it runs smoothly.'],
