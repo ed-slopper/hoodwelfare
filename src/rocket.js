@@ -25,7 +25,7 @@ export const Rockets = {
   },
   blast(o, own, tg) {
     this.props.delete(o.id); const x = o.x - o.dx * .12, y = Math.max(.05, o.y - o.dy * .12), z = o.z - o.dz * .12, W = this.world; let n = 0; this.emit({ t: 'boom', x: r1(x), y: r1(y), z: r1(z), i: o.by });
-    for (const q of [...this.ps.values()]) { const me = q === own; if (!q.alive || !(me || this.enemy(own, q))) continue; const l = q === tg ? 0 : Math.hypot(q.x - x, q.y + .9 - y, q.z - z); if (l < R && (q === tg || W.clear(x, y + .25, z, q.x, q.y + 1.1, q.z) || W.clear(x, y + .1, z, q.x, q.y + .4, q.z) || !q.crouch && !q.prone && W.clear(x, y + .4, z, q.x, q.y + 1.65, q.z))) { this.damage(q, DM * (1 - l / R * .75) * (me ? .7 : 1), own, NAME, false, false, o); if (!me) n++; } }
+    for (const q of [...this.ps.values()]) { const me = q === own; if (!q.alive || !(me || this.enemy(own, q))) continue; const l = q === tg ? 0 : Math.hypot(q.x - x, q.y + .9 - y, q.z - z); if (l < R && (q === tg || W.clear(x, y + .25, z, q.x, q.y + 1.1, q.z) || W.clear(x, y + .1, z, q.x, q.y + .4, q.z) || !q.crouch && !q.prone && W.clear(x, y + .4, z, q.x, q.y + 1.65, q.z))) { this.damage(q, DM * (1 - l / R * .75) * 1, own, NAME, false, false, o); if (!me) n++; } }
     for (const q of [...this.targets(own)]) { if (!q.kind) continue; const f = q.kind === 'crate' ? q.df || 0 : 0, l = q === tg ? 0 : Math.max(0, Math.hypot(q.x + Math.sin(q.yaw) * f - x, q.y + midOf(q) - y, q.z + Math.cos(q.yaw) * f - z) - (isBird(q) ? 1.2 : 0)); if (l < R) { this.damage(q, DM * 6 * (1 - l / R * .75), own, NAME); n++; } }
     if (n) this.emit({ t: 'rhit', i: o.by });
   },

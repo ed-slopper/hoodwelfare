@@ -14,13 +14,13 @@ export class Spring {
 // how much the view closes in when aiming, on top of the gun's own zoom. Not for a sniper scope
 export const zoomOf = g => g.zoom * (g.scope ? 1 : 1.22);
 export const FEEL = {
-  switchy: { up: .15, down: .12, out: .09, draw: .2, cam: .0065, climb: .0034, side: .8, w: 21, push: .022, tip: .05, roll: .07, fov: .25 },
+  switchy: { up: .15, down: .12, out: .09, draw: .2, cam: .009, climb: .0024, side: .55, w: 21, push: .026, tip: .08, roll: .05, fov: .3 },
   babyblue: { up: .15, down: .12, out: .09, draw: .2, cam: .0135, climb: .0026, side: .35, w: 19, push: .034, tip: .13, roll: .05, fov: .45 },
   deuce: { up: .19, down: .15, out: .12, draw: .26, cam: .037, climb: .005, side: .3, w: 13, push: .055, tip: .34, roll: .08, fov: 1.5 },
   taco: { up: .23, down: .17, out: .15, draw: .36, cam: .0096, climb: .0046, side: .55, w: 18, push: .036, tip: .045, roll: .05, fov: .5 },
   repo: { up: .2, down: .15, out: .13, draw: .32, cam: .006, climb: .003, side: .4, w: 20, push: .025, tip: .028, roll: .03, fov: .35 },
   sweeper: { up: .22, down: .17, out: .13, draw: .36, cam: .046, climb: .006, side: .3, w: 12, push: .095, tip: .2, roll: .1, fov: 2.4 },
-  pastdue: { up: .33, down: .2, out: .2, draw: .46, cam: .052, climb: .008, side: .35, w: 10.5, push: .12, tip: .17, roll: .09, fov: 2.6 },
+  pastdue: { up: .27, down: .16, out: .16, draw: .42, cam: .085, climb: .004, side: .22, w: 8.5, push: .15, tip: .2, roll: .1, fov: 3.4 },
   defroster: { up: .24, down: .18, out: .15, draw: .38, cam: .02, climb: .003, side: .3, w: 14, push: .06, tip: .1, roll: .06, fov: 1.4 },
   rpg: { up: .34, down: .22, out: .22, draw: .55, cam: .05, climb: .004, side: .3, w: 9.5, push: .11, tip: .16, roll: .07, fov: 3 },
   ghost: { up: .19, down: .14, out: .12, draw: .4, cam: .0085, climb: .0022, side: .5, w: 20, push: .03, tip: .03, roll: .04, fov: .6 },
@@ -39,6 +39,14 @@ export function settle(p, g, dt, clock) {
   const F = g.F || FEEL[g.id]; p.adsF = clamp((p.adsF || 0) + (p.ads && p.alive ? dt / F.up : -dt / F.down), 0, 1); p.rz = clamp((p.rz || 0) + (p.sprint ? dt / .16 : -dt / F.out), 0, 1); p.nf = Math.max(0, (p.nf || 0) - dt);
   p.bloom = Math.max(0, p.bloom - dt * (clock - p.last > 60 / g.rpm * 1.25 ? 4.2 : .5));
   if (p.pk) { p.pk.x.step(dt, F.w); p.pk.y.step(dt, F.w); }
+}
+/* arms get tired: hold the sights up for long and they start to wander, the scope most of all. The bullets go where the sights are. steady: holding your breath, which lasts a few seconds and then has to be caught again.
+   Returns how much to turn this frame */
+export function wander(p, g, dt, steady, easy) {
+  const on = p.ads && p.adsF >= 1 && p.alive, W = p.wn ??= { t: 0, a: 0, b: 0, ph: Math.random() * 9, x: 0, y: 0, air: 3.5 }; W.t = on ? W.t + dt : 0; const s = !!g.scope, z = Math.min(1, g.zoom / 4), ramp = Math.min(1, Math.max(0, W.t - (s ? 2.2 : 3.5)) / (s ? 5 : 6));
+  const hold = on && s && steady && W.air > 0 && !W.out; if (hold) { if ((W.air -= dt) <= 0) W.out = 1; } else { W.air = Math.min(3.5, W.air + dt * 1.1); if (W.air > 1.8 && !steady) W.out = 0; } W.held = hold;
+  const want = !on ? 0 : (s ? .0016 + .0105 * ramp : (.0006 + .0052 * ramp) * (.55 + .45 * z)) * (p.prone ? g.bi ? .15 : .35 : p.crouch ? .65 : 1) * (hold ? .06 : W.out ? 1.5 : 1) * (easy ? .5 : 1); W.a += (want - W.a) * (1 - Math.exp(-dt * (hold ? 7 : on ? 2.2 : 9))); W.ph += dt * (1 + ramp * .35 + (W.out ? .5 : 0));
+  const q = W.ph, x = W.a * (Math.sin(q * 1.13) + .45 * Math.sin(q * 2.31 + 1) + .12 * Math.sin(q * 6.7)), y = W.a * .8 * (Math.sin(q * 1.61 + 2) + .4 * Math.sin(q * 2.9) + .12 * Math.sin(q * 7.9 + 1)), d = [x - W.x, y - W.y]; W.x = x; W.y = y; return d;
 }
 // the cone bullets land in, in radians. The crosshair draws this same number, so it never lies
 export function spreadOf(p, g) {

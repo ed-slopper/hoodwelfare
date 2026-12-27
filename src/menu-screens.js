@@ -38,6 +38,24 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Capture the Flag', 'A new mode. Take their flag from its pole, bring it to yours. First to three.'],
+  ['Red and blue', 'Your side is always blue and theirs always red, on the flags, the bandanas and everything written in the match.'],
+  ['Graffiti', 'The bubble letters are gone. The walls are tagged with marker and spray paint, and killcam, kills and rounds are written in the same hand.'],
+  ['Glock 17', 'The Glock 18 is a Glock 17 now: one shot per pull. Put the 3D printed switch on it and it goes full auto.'],
+  ['New keys', 'Q throws your non-lethal, E your lethal, hold E to cook it. F opens and picks up, T looks your gun over. The mouse wheel, 1 and 2 change guns.'],
+  ['Sniper', 'The AWM hits like a truck and swings like one. Aim too long with any gun and it starts to sway. Hold Shift in the scope to hold your breath.'],
+  ['Lighter LMG', 'The M249 takes a stick mag or a drum in place of the bag, and Strip It Down takes everything off it that is not needed.'],
+  ['Stick mags', 'Long sticks for every pistol.'],
+  ['Double barrel', 'A quick click fires one barrel, holding it fires both.'],
+  ['Lasers', 'The laser puts a real dot on what you point at, with a faint beam.'],
+  ['Akimbo reload', 'One hand is a little ahead of the other now. They finish together.'],
+  ['Guns in your hands', 'Drawn without the stretch, so they look solid instead of like pencils. Drum mags with open windows empty as you shoot.'],
+  ['Create a Class any time', 'Open it in the lobby or in the middle of a match and nothing throws you out. What you change counts after the match.'],
+  ['Rounds', 'Two seconds to breathe before the last kill is shown. Search & Destroy swaps ends halfway, and a pack that is down keeps the round going until it is sold or taken back.'],
+  ['Grenades', 'An icon with an arrow shows where one landed. Your own can hurt you.'],
+  ['Ammo', 'Walk over a gun and you take the ammo from it, up to a full load.'],
+  ['Whose homie', 'The killcam and the kill list say whose homie or killstreak got you.'],
+  ['Gun Game', 'Changing guns gives you the knife, and a new gun does not fire until you let go of the trigger.'],
   ['Double kill', 'Two kills within a second of each other is a double kill, three a triple kill, four or more a multi kill. The announcer calls it and it pays 50, 75 or 100 extra.'],
   ['Small map', 'Helicopters, drones, packages, cars, pig sentries and grenades have their own little pictures now. Dots are people.'],
   ['Pimp slap', 'The hand whips up and stops dead, with a proper crack, and whoever swings it has something to say about it. Eight different lines.'],
@@ -116,7 +134,7 @@ const LOG = [
   ['Knife lunge', 'Press knife with somebody a few steps ahead and you rush in and stab them.'],
   ['Things break', 'Windows shatter. Shoot a car enough and it burns, then blows up. Red gas bottles go off at once.'],
   ['Choppers', 'Pig Patrol flies and shoots by itself. In the Pig Copter you are on the gun. Both can be shot down.'],
-  ['Prison Drone Drop', 'A drone flies the package in. Hold E to get a random killstreak plus full health, armor and ammo. You can steal the other side\'s.'],
+  ['Prison Drone Drop', 'A drone flies the package in. Hold F to get a random killstreak plus full health, armor and ammo. You can steal the other side\'s.'],
   ['New voices', 'A new announcer, and the people in the match talk now: they call out enemies, reloads and grenades.'],
   ['Volume', 'Options, Sound has a separate slider for guns, hit marker, footsteps, voices, announcer, music and more.'],
   ['New killstreaks', 'Pig: a cop who guards one spot and shoots enemies. SWAT: get 25 kills in a row, call it in, and after ten seconds every enemy dies and you win.'],
@@ -162,7 +180,7 @@ S.settings = {
       sl('Volume', 'Everything at once.', v, 'all', 0, 1, { sep: true }), { t: 'Sound', desc: 'Guns, voices, music and more, each on its own.', on: () => M.go('sound') },
       { t: 'Microphone', desc: 'Voice chat in online rooms. Always on, no button to hold. Your team hears you in a match, everybody hears you in the lobby.', val: () => onoff(s.mic !== false), step: () => { s.mic = s.mic === false; A().saved(); } },
       { t: 'Graphics', sep: true, desc: 'Low is for phones and old laptops. Ultra needs a strong graphics card.', val: () => ({ low: 'Low', med: 'Medium', high: 'High', ultra: 'Ultra' })[s.quality] || 'Medium', step: d => { s.quality = turn(['low', 'med', 'high', 'ultra'], s.quality, d); A().saved('q'); } },
-      { t: 'Lower graphics when slow', desc: 'If a match runs badly for a while, the graphics go down one step by themselves.', val: () => onoff(s.auto !== false), step: () => { s.auto = s.auto === false; A().saved(); } },
+      { t: 'Lower graphics when slow', desc: 'As soon as a match gets slow the graphics go down by themselves.', val: () => onoff(s.auto !== false), step: () => { s.auto = s.auto === false; A().saved(); } },
       { t: 'Match display', desc: 'New has the green map and the thin numbers. Old is how it looked before. You can switch in the middle of a match.', val: () => s.hud === 'old' ? 'Old' : 'New', step: () => { s.hud = s.hud === 'old' ? 'new' : 'old'; A().saved(); } },
       { t: 'Moving background', desc: 'The picture behind the menus moves.', val: () => onoff(s.splash !== false), step: () => { s.splash = s.splash === false; A().saved(); M.moving(); } }, sw('Killcams', 'Shows how you got killed.', s, 'kc'), sw('Gore', 'Wounds, blood pools and lost limbs. Off keeps only a little blood.', s, 'gore'), iphone ? !inApp && { t: 'Hide the browser bar', desc: 'Two ways to play on the whole screen on an iPhone.', on: showCard } : sw('Full screen in matches', 'Goes full screen when a match starts.', s, 'full')];
   },
@@ -183,16 +201,18 @@ S.move = {
   side(R) { const b = el('div', 'm-mv', R); if (mv.say) el('p', 'say', b, mv.say); if (mv.kind === 'words' && mv.out) { const o = el('ol', '', b); for (const w of mv.out.split(' ')) el('li', '', o, w); el('p', '', b, 'They change as you level up, so make new ones when you switch devices.'); } else if (mv.out) el('code', '', b, mv.out); else el('p', '', b, 'Your progress is saved by itself in this browser, whatever wifi or network you are on. You only need this for another device or another browser.'); },
 };
 S.controls = { cls: 'how', mount(p) { const L = el('div', 'm-left', p); el('h2', 'm-h', L, 'Controls'); const R = el('div', 'm-how', p); R.append(document.getElementById('how').content.cloneNode(true)); }, key(k) { if (k !== 'u' && k !== 'd') return false; document.querySelector('.m-how')?.scrollBy({ top: k === 'd' ? 80 : -80 }); return true; } };
+const using = () => A().held?.()?.i ?? picked(M.prof); // which class the running match has you on
 const kits = () => { const T = A().match(); return !!T && !T.G.gg && !T.G.dad; };
 S.pause = {
   title: 'Smoke break', cls: 'k-list pz', foot: [], items: () => { const T = A().match(), net = T?.net, rng = T?.G.rng; return [
-    { t: 'Resume', id: 'b-resume', on: () => A().resume() }, ...(kits() ? classes(M.prof).map((c, i) => ({ t: c.n, sep: !i, c: i, cls: 'k-row' + (i === picked(M.prof) ? ' k-use' : ''), tag: i === picked(M.prof) ? 'In use' : '', desc: i === picked(M.prof) ? 'This is your class.' : rng ? 'Pick it and it is in your hands when you go back.' : 'You get it right away if you have not moved since you spawned. If you have, at your next spawn.', on: () => { pick(M.prof, i); M.save(); A().setClass(); M.refresh(); } })) : []),
+    { t: 'Resume', id: 'b-resume', on: () => A().resume() }, ...(kits() ? (A().held?.()?.L || classes(M.prof)).map((c, i) => ({  t: c.n, sep: !i, c: i, cls: 'k-row' + (i === using() ? ' k-use' : ''), tag: i === using() ? 'In use' : '', desc: i === using() ? 'This is your class.' : rng ? 'Pick it and it is in your hands when you go back.' : 'You get it right away if you have not moved since you spawned. If you have, at your next spawn.', on: () => { pick(M.prof, i); A().holdPick?.(i); M.save(); A().setClass(); M.refresh(); } })) : []),
+    T && !rng && !T.G.dad && { t: 'Create a class', sep: true, desc: 'Change your classes while you play. What you change here counts once this match is over or you leave it.', on: () => { M.go('classes'); } },
     kits() && !rng && { t: 'Killstreaks', sep: true, val: () => String(setups(M.prof).i + 1), desc: () => setups(M.prof).L[setups(M.prof).i].map(i => STREAKS[i].name).join(', ') + '. A change counts from your next spawn.', step: d => { useSetup(M.prof, (setups(M.prof).i + d + 3) % 3); M.save(); A().setClass(); } },
     rng && { t: 'Create a class', sep: true, desc: 'Change any gun, part, skin, grenade or perk. Everything is open.', on: () => M.go('classes') }, rng && { t: 'Reset the targets', desc: 'Fresh paper on all three.', on: () => { rng.reset(); A().resume(); } },
     { t: 'Options', sep: true, on: () => M.go('settings') }, { t: 'Controls', on: () => M.go('controls') },
     net && { t: 'Copy invite link', sep: true, desc: 'Copies a link that opens this room.', on: () => A().invite(M.say) }, { t: rng ? 'Leave the range' : 'Leave match', sep: !net, desc: net ? 'Online matches keep running while you are in here.' : '', on: () => A().leave() }]; },
   // everything the class under the cursor carries, or the one in use
-  side(R, i) { if (kits()) { const n = i - 1, L = classes(M.prof); classCard(R)(L[n] || L[picked(M.prof)]); } },
+  side(R, i) { if (kits()) { const n = i - 1, L = A().held?.()?.L || classes(M.prof); classCard(R)(L[n] || L[using()]); } },
 };
 // plain result screen, only used while menu-lobby.js has none of its own
 export const plainAfter = { title: a => a.title, foot: [], items: a => [!a.guest && { t: 'Run it back', on: () => A().again() }, { t: 'Main menu', on: () => A().leave() }], side(R, i, a) { const b = el('div', 'm-res', R); el('h3', '', b, a.msg); el('p', '', b, a.note); b.append(a.table); } };

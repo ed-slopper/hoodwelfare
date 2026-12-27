@@ -75,9 +75,11 @@ const wheel = (G, x, r, l) => {
   const C = '#232528', h = l / 2, n = 14, O = []; for (let i = 0; i < n * 8; i++) { const t = i / (n * 8), u = Math.abs(t * n % 1 - .5) * 2, q = r - .0026 * (1 - u ** 4), a = t * PI * 2; O.push([x + Math.cos(a) * q, Math.sin(a) * q]); }
   plate(G, O, -h, -h + l * .34, C, S.poly, .0022); G.lathe([[-h - .0004, r * .3], [-h - .0016, r * .34], [-h - .0016, r * .8], [-h + .0008, r * .84]], x, 0, '#2a2c30', S.poly, 44); G.lathe([[-h - .003, 0], [-h - .003, r * .13], [-h - .0004, r * .15], [-h - .0004, r * .34]], x, 0, C, S.poly, 30); for (const a of [.5, .5 + PI / 2]) plate(G, turn(rect(-.0036, .0036, -.0006, .0006), a, x), -h - .0036, -h - .0029, DK, S.plain, .0001); G.ring(.0056, .0042, .0016, x, 0, -h - .0034, STL, S.steel);
   G.lathe([[-h + l * .33, 0], [-h + l * .33, r - .0016], [h - .0085, r - .0012], [h - .0085, r * .9]], x, 0, C, S.poly, 44); G.lathe([[h - .0094, r - .001], [h - .009, r + .0008], [h - .0012, r + .0008], [h, r - .0006], [h, r - .0042], [h - .0062, r - .005]], x, 0, '#7c7f7a', glass, 44); G.lathe([[h - .006, r * .92], [h - .006, 0]], x, 0, '#141517', S.poly, 44);
-  for (const [q, m] of [[.76, 19], [.47, 11]]) for (let i = 0; i < m; i++) { const a = i / m * PI * 2 + q, X = x + Math.cos(a) * r * q, Y = Math.sin(a) * r * q; G.cyl(.0046, .0036, X, Y, h - .0045, '#b08a45', S.bright, .0046, 12); G.cyl(.0019, .0008, X, Y, h - .0025, '#c9a560', S.bright, .0019, 8); }
   G.cyl(r * .2, .006, x, 0, h - .003, C, S.poly, r * .2, 26); G.cyl(.0036, .002, x, 0, h + .0006, STL, S.steel, .0036, 6);
 };
+/* the bullets behind the clear lids, one after the other: the last ones to be fired come first, and the two wheels take turns. ROUNDS of them, as many as the drum holds */
+export const ROUNDS = 60;
+const bullets = (G, r, l, w) => { const X0 = r + w + .0045, h = l / 2; for (const [q, m] of [[.47, 11], [.76, 19]]) for (let i = 0; i < m; i++) for (const s of [-1, 1]) { const a = i / m * PI * 2 * -s + q, X = s * X0 + Math.cos(a) * r * q, Y = Math.sin(a) * r * q; G.cyl(.0046, .0036, X, Y, h - .0045, '#b08a45', S.bright, .0046, 12); G.cyl(.0019, .0008, X, Y, h - .0025, '#c9a560', S.bright, .0019, 8); } };
 const twins = (G, r, l, w, d) => {
   const C = '#232528', X = r + w + .0045, h = l / 2; for (const m of [-1, 1]) wheel(G, m * X, r, l);
   plate(G, [[-X, -r + .0002], [X, -r + .0002], [X, -r * .3], [w + .007, -r * .02], [w + .007, r * .3], [-w - .007, r * .3], [-w - .007, -r * .02], [-X, -r * .3]], -h + .003, h - .012, C, S.poly, .002);
@@ -94,8 +96,8 @@ const moulded = (G, r, l, w, d) => {
   G.box((w + .0075) * 2, .019, Math.min(l + .002, d * 2 + .013), 0, r + .003, 0, '#292b2e', S.poly, 0, .003); G.box((w + .0045) * 2, .008, d * 2 + .007, 0, r + .0135, 0, C, S.poly, 0, .0016); for (const m of [-1, 1]) G.box(.0012, .0042, .013, m * (w + .0075), r + .004, 0, DK, S.plain, 0, .0003);
 };
 /* y, z: the end of the magazine */
-export const drum = (G, id, y, z, w, d, k) => {
-  const [f, r, l, up] = id === 'taco' ? [steel, .068, .054, .001] : id === 'repo' ? [twins, .046, .062, .03] : id === 'mp5' ? [moulded, .053, .056, .001] : [moulded, id === 'mac10' || id === 'tec9' ? .045 : .042, .046, .001], q = r - up, end = lean(G, k, y - q * Math.cos(k), z - q * Math.sin(k)); f(G, r, l, w, d); end();
+export const drum = (G, id, y, z, w, d, k, loose = false) => {
+  const [f, r, l, up] = id === 'taco' ? [steel, .068, .054, .001] : id === 'repo' ? [twins, .046, .062, .03] : id === 'mp5' ? [moulded, .053, .056, .001] : id === 'm249' ? [moulded, .062, .07, .001] : [moulded, id === 'mac10' || id === 'tec9' ? .045 : .042, .046, .001], q = r - up, end = lean(G, k, y - q * Math.cos(k), z - q * Math.sin(k)); (loose ? bullets : f)(G, r, l, w, d); end();
 };
 /* an old phone in landscape, screen gone, taped down. eye line: y + .036 */
 export const phone = (G, y, z) => {

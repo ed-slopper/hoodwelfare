@@ -114,12 +114,3 @@ export function signTexture(t, fg, w, h, day) {
   for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(${R() < .5 ? '20,16,12' : '150,140,120'},${R() * .22})`; g.fillRect(R() * w, R() * h, 1 + R() * 4, 1 + R() * 3); }
   g.fillStyle = 'rgba(255,255,255,.10)'; g.fillRect(0, 0, w, 3); return TX(c);
 }
-// spray paint: soft edges, fat outline, drips, brick showing through where it has flaked
-export function tagTexture(t, fg) {
-  const w = 1024, h = 384, [c, g] = cv(w, h), R = rng(t.length * 97 + 3), body = shade(fg, 1, '#d8cdb6', .34); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.save(); g.translate(w / 2, h * .5); g.rotate(-.045); g.transform(1, 0, -.2, 1, 0, 0);
-  const fs = fit(g, t, h * .62, w * .84, 'italic 900'), mw = g.measureText(t).width; g.shadowColor = 'rgba(20,16,14,.7)'; g.shadowBlur = 16; g.strokeStyle = '#1d1815'; g.lineWidth = fs * .2; g.strokeText(t, fs * .035, fs * .045); g.shadowBlur = 3; g.strokeText(t, 0, 0); g.shadowBlur = 0;
-  const q = g.createLinearGradient(0, -fs * .5, 0, fs * .5); q.addColorStop(0, shade(body, 1.05, '#fff', .3)); q.addColorStop(.5, body); q.addColorStop(1, shade(body, .55)); g.fillStyle = q; g.fillText(t, 0, 0); g.strokeStyle = 'rgba(255,250,238,.5)'; g.lineWidth = fs * .022; g.strokeText(t, -fs * .02, -fs * .025);
-  g.fillStyle = shade(body, .8); for (let k = 0; k < 9; k++) { const x = (R() - .5) * mw * .85, l = fs * (.12 + R() * .3); g.fillRect(x, fs * .3, fs * .018, l); g.beginPath(); g.arc(x + fs * .009, fs * .3 + l, fs * .016, 0, 7); g.fill(); } g.restore();
-  g.globalCompositeOperation = 'destination-out'; for (let y = 0; y < h; y += 13.5) { g.fillStyle = `rgba(0,0,0,${.12 + R() * .2})`; g.fillRect(0, y, w, 1.6); } for (let i = 0; i < 700; i++) { g.fillStyle = `rgba(0,0,0,${R() * .55})`; const s = R() * 7; g.fillRect(R() * w, R() * h, s * 1.6, s); } for (let i = 0; i < 26; i++) { const x = R() * w, y = R() * h, r = 14 + R() * 50, f = g.createRadialGradient(x, y, 0, x, y, r); f.addColorStop(0, `rgba(0,0,0,${.25 + R() * .35})`); f.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = f; g.fillRect(x - r, y - r, r * 2, r * 2); }
-  return TX(c);
-}

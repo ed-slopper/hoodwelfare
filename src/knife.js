@@ -5,12 +5,12 @@ import { along } from './view-moves.js';
 import { BEND } from './arms-view.js';
 const GR = new THREE.Vector3(0, .903, -.43), AR = new THREE.Quaternion(), roll = w => AR.setFromAxisAngle(GR, Math.max(0, -.14 - w[4]) * 2.7); // the further the point goes forward, the more the fist turns around the grip, so the forearm drives in from below
 // a stab turns the fist round the grip until the elbow is as near as it gets to where it hangs: low, a bit to the right, behind the eye
-const ELBOW = new THREE.Vector3(.52, -.62, .6).normalize(), FORE = new THREE.Vector3(0, -Math.sin(BEND), Math.cos(BEND)), GX = GR.clone().normalize(), FP = FORE.clone().addScaledVector(GX, -FORE.dot(GX)).normalize(), FS = GX.clone().cross(FP), DL = new THREE.Vector3(), QI = new THREE.Quaternion();
+const ELBOW = new THREE.Vector3(.26, -.9, .42).normalize(), FORE = new THREE.Vector3(0, -Math.sin(BEND), Math.cos(BEND)), GX = GR.clone().normalize(), FP = FORE.clone().addScaledVector(GX, -FORE.dot(GX)).normalize(), FS = GX.clone().cross(FP), DL = new THREE.Vector3(), QI = new THREE.Quaternion();
 const LOOK = .55, hang = q => { DL.copy(ELBOW).applyQuaternion(QI.copy(q).invert()); return Math.atan2(DL.dot(FS), DL.dot(FP)); };
 const euler = (q, w) => q.setFromEuler(E.set(w[4], w[5], w[3]));
 const FL = new THREE.Quaternion(), FX = new THREE.Vector3(1, 0, 0);
 export const STROKE = .56; // seconds the game counts a stroke for
-const GUARD = [.12, -.115, -.25, .1, -.14, .55];
+const GUARD = [.112, -.094, -.25, .1, -.14, .55];
 // time, pose. Every one is a thrust: pulled back to the ribs, driven straight in, out again
 const CUTS = [
   [[0, .102, -.163, -.116, .12, -.4, .5], [.085, .116, -.129, -.068, .15, -.62, .4], [.155, .031, -.058, -.211, .05, -.74, .5], [.215, .027, -.054, -.218, .05, -.74, .5], [.32, .088, -.116, -.122, .1, -.55, .5], [.46, .129, -.313, -.122, .1, -.35, .5]], // straight in from the right
@@ -32,7 +32,7 @@ export const thrust = t => sm(.05, .13, t) * (1 - sm(.2, .5, t)) - .35 * sm(0, .
 export const cutting = t => t < .46;
 // looking at the knife: up in front, flat side round to the other, then once over in the air
 const SHOW = [[0, 0, 0, 0, 0, 0, 0], [.5, -.11, .07, .01, -.15, .2, .95], [.8, -.115, .075, .01, -.1, .22, 1.05], [1.2, -.1, .07, .01, .1, .24, -1.15], [1.42, -.09, .05, .01, 0, .1, -.2], [2.1, -.09, .04, .01, 0, .1, -.1], [2.55, 0, 0, 0, 0, 0, 0], [3, 0, 0, 0, 0, 0, 0]], UP = [1.5, 2.06];
-const E = new THREE.Euler(0, 0, 0, 'ZXY'), P = [0, 0, 0, 0, 0, 0], N = 9, TIP = new THREE.Vector3(0, .15, -.075), MID = new THREE.Vector3(0, .07, -.035);
+const E = new THREE.Euler(0, 0, 0, 'ZXY'), P = [0, 0, 0, 0, 0, 0], N = 9, TIP = new THREE.Vector3(0, .199, -.098), MID = new THREE.Vector3(0, .11, -.055);
 export class Knife {
   constructor(mesh, group) {
     this.mesh = mesh; this.t = 9; this.k = 0; this.last = 0; this.up = 0; this.was = false; this.q = new THREE.Quaternion(); this.v = new THREE.Vector3(); this.o = new THREE.Vector3();

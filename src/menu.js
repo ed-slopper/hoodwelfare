@@ -101,6 +101,7 @@ function moving() {
 document.addEventListener('visibilitychange', () => { try { if (document.hidden) fx?.stop(); else moving(); } catch { } });
 
 /* ---------- the shell ---------- */
+const making = () => stack.slice(stack.findIndex(s => /^class/.test(s.id)));
 export const M = {
   screens: {}, api: {}, prof: {}, save() { }, open: false, over: false, note: '', el, glyph, sfx, nav, card, hold, moving, mapInfo: id => ({ name: id || '', desc: '' }), mapPic() { }, modeName: m => m || '', onBase: null, onStart: null,
   get cur() { return top() || null; }, get zomb() { return M.open && root?.dataset.bg === 'zm' || stack.some(s => s.id === 'zm'); }, get depth() { return stack.length; },
@@ -110,8 +111,12 @@ export const M = {
   back() { if (stack.length < 2) { if (M.onBase) { sfx('back'); M.onBase(); } return; } sfx('back'); def()?.close?.(); stack.pop(); M.note = ''; def()?.open?.(top().arg); draw(true); },
   refresh() { if (M.open && def()) { quiet = true; draw(false); quiet = false; } },
   // start over with these screens on the way back: M.show(['title', 'mp']). over: drawn on top of the match
-  show(ids, { over = false, arg = {}, base = null } = {}) { ids = [ids].flat().filter(i => M.screens[i]); if (!ids.length) return false; if (M.open) def()?.close?.(); stack = ids.map((id, i) => ({ id, arg: i === ids.length - 1 ? arg : {}, f: M.screens[id].start || 0 })); M.over = over; M.onBase = base; M.open = true; M.note = ''; since = performance.now(); root.hidden = false; body().classList.add('menu'); def().open?.(arg); draw(true); return true; },
-  hide() { if (!M.open) return; def()?.close?.(); M.open = false; M.over = false; stack = []; moving(); drawn = null; scr.replaceChildren(); root.hidden = true; body().classList.remove('menu'); doc.activeElement?.blur?.(); },
+  show(ids, { over = false, arg = {}, base = null } = {}) { ids = [ids].flat().filter(i => M.screens[i]); if (!ids.length) return false; if (!over && M.editing) { /* somebody is making a class: that stays, only what lies behind it changes */ stack = [...ids.map(id => ({ id, arg: {}, f: M.screens[id].start || 0 })), ...making()]; M.over = false; M.onBase = base; root.classList.remove('over', 'float'); drawn?.querySelector('.k-wait')?.remove(); moving(); return true; } if (M.open) def()?.close?.(); stack = ids.map((id, i) => ({ id, arg: i === ids.length - 1 ? arg : {}, f: M.screens[id].start || 0 })); M.over = over; M.onBase = base; M.open = true; M.note = ''; since = performance.now(); root.hidden = false; body().classList.add('menu'); def().open?.(arg); draw(true); return true; },
+  get editing() { return M.open && /^class/.test(top()?.id); },
+  // a match starts while somebody is making a class: the screen stays up, over the loading picture and then over the match. base: what the way back does
+  float(base) { stack = making(); M.over = true; M.onBase = base; M.note = ''; root.classList.add('over', 'float'); moving(); let e = drawn.querySelector('.k-wait'); if (!e) { e = el('p', 'k-wait', drawn); } e.textContent = 'The match is loading. What you change now counts after it'; },
+  land() { if (!root?.classList.contains('float')) return; root.classList.remove('float'); const e = M.over && drawn?.querySelector('.k-wait'); if (e) e.textContent = 'The match is on, go back to play. What you change now counts after it'; },
+  hide() { if (!M.open) return; def()?.close?.(); M.open = false; M.over = false; stack = []; moving(); drawn = null; scr.replaceChildren(); root.hidden = true; root.classList.remove('float'); body().classList.remove('menu'); doc.activeElement?.blur?.(); },
   say(t) { M.note = t || ''; const e = scr?.querySelector('.m-say'); if (e) e.textContent = M.note; }, toast(t) { if (news) news.textContent = t; },
   init(r, o) { root = r; Object.assign(M, o); root.dataset.in = M.api.phone ? 'touch' : 'key'; calm(true); root.replaceChildren(); const bg = el('div', 'm-bg', root); el('div', 'm-live', bg); for (const c of ['m-s1', 'm-s2', 'm-glow']) el('i', c, bg); scr = el('div', 'm-scr', root); news = el('p', '', el('div', 'm-news', root)); mouse(); if (pads().length) startPoll(); },
 };

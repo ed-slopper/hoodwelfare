@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { materials } from './world.js';
 import { WEAR } from './surface.js';
-import { tagTexture } from './world-parts.js';
+import { graffiti } from './graffiti.js';
 import { phone, shrink } from './touch.js';
 export const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 export const pk = (R, a) => a[Math.floor(R() * a.length)];
@@ -100,7 +100,7 @@ export function kit() {
 /* ---------- one sheet of signs, tags, lists. place: [x, y, w, h] in 1024 parts ---------- */
 export const P = { barn: [0, 0, 1024, 96], out: [0, 100, 300, 60], power: [304, 100, 300, 60], volt: [608, 100, 160, 160], hat: [772, 100, 120, 160], exit: [896, 100, 128, 64], t1: [896, 168, 60, 92], t2: [960, 168, 60, 92], wash: [0, 164, 300, 60], shop: [304, 164, 300, 60], dest: [0, 228, 300, 46], destX: [304, 228, 300, 46], order: [0, 280, 220, 300], sched: [224, 280, 300, 220], board: [528, 268, 496, 232], tools: [0, 584, 480, 200], clock: [484, 504, 90, 90], note: [578, 504, 120, 150], note2: [702, 504, 120, 150], cal: [826, 504, 90, 120], dial: [920, 504, 100, 100], stripe: [484, 660, 540, 40], gauge: [920, 608, 100, 50], num: [484, 704, 540, 80], tag: i => [(i % 3) * 341, 788 + (i / 3 | 0) * 118, 340, 116] };
 export const NUMS = ['4127', '4133', '4108', '4119', '3', 'A', 'B', 'C', 'D'];
-export const TAGS = ['RUSTO', 'NITE OWL', 'SKEEM', 'VAPOR', 'KRUM', 'DOZE'];
+export const TAGS = [[['END OF', 'THE LINE'], 'fat'], [['NOBODY', 'RIDES FREE'], 'chisel'], [['STAY', 'ON THE TRAIN'], 'mop'], [['DEAD', 'STOP'], 'fat'], [['MIND', 'THE BITE'], 'tall'], [['LAST CAR'], 'mop']];
 function sheet() {
   const [c, g] = cv(1024), R = rng(3), box = (p, f) => { g.fillStyle = f; g.fillRect(...p); }, txt = (t, x, y, s, f, a = 'center', font = 'Arial', w = 700, mx) => { g.font = `${w} ${s}px ${font}, Arial, sans-serif`; if (mx) { const l = g.measureText(t).width; if (l > mx) g.font = `${w} ${s * mx / l}px ${font}, Arial, sans-serif`; } g.textAlign = a; g.textBaseline = 'middle'; g.fillStyle = f; g.fillText(t, x, y); };
   const worn = (p, n, k = 1, dark = '26,20,14') => { g.save(); g.beginPath(); g.rect(...p); g.clip(); for (let i = 0; i < n; i++) { const X = p[0] + R() * p[2], Yy = p[1] + R() * p[3] * .6, l = p[3] * (.2 + R() * .7), q = g.createLinearGradient(0, Yy, 0, Yy + l); q.addColorStop(0, `rgba(${dark},${(.1 + R() * .3) * k})`); q.addColorStop(1, `rgba(${dark},0)`); g.fillStyle = q; g.fillRect(X, Yy, 1 + R() * 9, l); g.fillStyle = `rgba(${R() < .6 ? '70,40,22' : '20,17,14'},${R() * .5 * k})`; g.beginPath(); g.ellipse(p[0] + R() * p[2], p[1] + R() * p[3], R() * 5, R() * 3, R() * 3, 0, 7); g.fill(); } g.restore(); };
@@ -124,7 +124,7 @@ function sheet() {
   g.fillStyle = '#d8d4c4'; g.beginPath(); g.arc(970, 554, 46, 0, 7); g.fill(); g.strokeStyle = '#26262a'; g.lineWidth = 6; g.stroke(); g.lineWidth = 2; for (let i = 0; i < 11; i++) { const a = -2.4 + i * .48; g.beginPath(); g.moveTo(970 + Math.sin(a) * 30, 554 - Math.cos(a) * 30); g.lineTo(970 + Math.sin(a) * 38, 554 - Math.cos(a) * 38); g.stroke(); } g.strokeStyle = '#8a1d14'; g.lineWidth = 3; g.beginPath(); g.moveTo(970, 554); g.lineTo(944, 540); g.stroke(); txt('AMP', 970, 578, 11, '#222');
   { const [x, y, w, h] = P.stripe; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); box(P.stripe, '#c49a18'); g.fillStyle = '#15130f'; for (let i = -1; i < 16; i++) { g.beginPath(); g.moveTo(x + i * 40, y + h); g.lineTo(x + i * 40 + 20, y + h); g.lineTo(x + i * 40 + 60, y); g.lineTo(x + i * 40 + 40, y); g.fill(); } g.restore(); worn(P.stripe, 60, .8); } box(P.gauge, '#101312'); txt('600', 970, 634, 34, '#7dff8a', 'center', '"Courier New"');
   NUMS.forEach((t, i) => { const X = 484 + (i < 4 ? i * 100 : 400 + (i - 4) * 28); txt(t, X + (i < 4 ? 50 : 14), 744, i < 4 ? 44 : 34, '#e2dccb', 'center', '"Arial Narrow"'); });
-  TAGS.forEach((t, i) => { const [x, y, w, h] = P.tag(i); g.globalAlpha = .82; g.drawImage(tagTexture(t, ['#9fb8c4', '#c4623a', '#8fae4a', '#b04a78', '#c9c2ae', '#5f8fc0'][i]).image, x, y, w, h); g.globalAlpha = 1; });
+  TAGS.forEach((t, i) => { const [x, y, w, h] = P.tag(i); g.globalAlpha = .82; g.drawImage(graffiti(...t, ['#d8d2c4', '#12100f', '#d8d2c4', '#7f1512', '#12100f', '#12100f'][i]).image, x, y, w, h); g.globalAlpha = 1; });
   const t = new THREE.CanvasTexture(c); t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; shrink(t); return t;
 }
 export const numR = i => i < 4 ? [484 + i * 100, 704, 100, 80] : [884 + (i - 4) * 28, 704, 28, 80];

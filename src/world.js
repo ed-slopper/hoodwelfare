@@ -9,7 +9,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 import { weather, worn, rusty, grimy } from './surface.js';
-import { windowMat, windowMesh, farMesh, litterMeshes, signTexture, tagTexture } from './world-parts.js';
+import { graffiti, saying } from './graffiti.js';
+import { windowMat, windowMesh, farMesh, litterMeshes, signTexture } from './world-parts.js';
 import { vehicleMats } from './streetmat.js';
 import { propMats } from './propmat.js';
 export const rand = (a = 1, b) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a));
@@ -146,7 +147,7 @@ export class World {
   constructor(id) {
     this.id = id; this.time = MAPS[id]?.time || 'day'; /* day, dusk or night */ this.day = this.time === 'day'; this.group = new THREE.Group(); this.col = []; this.lamps = []; this.batches = {}; this.R = seeded(id.length * 77 + 5); this.D = seeded(id.length * 31 + 9); this.E = seeded(id.length * 53 + 3); /* E: looks only, so R and D stay in step with the collision */ this.putList = []; this.wins = []; this.stains = []; this.kerbs = []; this.spots = [];
     this.spawns = [[], []]; this.zones = []; this.gates = []; this.shops = []; this.drive = null; this.anim = [];
-    this[id](); this.finish(); loadGaps(this);
+    this[id](); this.tagAll(); this.finish(); loadGaps(this);
   }
   add(g, mat, color = '#fff', solid = false, scale = .25) {
     g = prep(g, mat === 'brick' ? lift.set(color).lerp(WH, .12) : color); const p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv;
@@ -176,9 +177,19 @@ export class World {
     if (this.day) Object.assign(m.material, { emissiveMap: T, emissive: new THREE.Color(.24, .24, .24), roughness: .55, transparent: false }); grimy(m.material, .9);
     this.box('paint', x - nx * k, y - h / 2 - .04, z - nz * k, nx ? k * 1.9 : w + .1, h + .08, nx ? w + .1 : k * 1.9, '#33302b', false); return m;
   }
-  tag(t, x, y, z, w, ry, fg) {
-    const h = w * .375, m = this.plane(tagTexture(t, fg), x, y, z, w, h, ry), nx = Math.round(Math.sin(ry)), nz = Math.round(Math.cos(ry)), q = nx ? -nx : nz, k = .4;
-    materials().ready.then(() => { const n = materials().brick.normalMap?.clone(); if (!n) return; n.repeat.set(q * w * k, h * k); n.offset.set(((nx ? z : x) - q * w / 2) * k, (y - h / 2) * k); m.material.normalMap = n; m.material.needsUpdate = true; }); return m;
+  // graffiti: kept back until every wall stands, see tagAll. The wall decides the ink
+  tag(t, x, y, z, w, ry) { (this.tagL ??= []).push([t, x, y, z, w, ry]); }
+  tagAll() {
+    const B = []; for (const [m, L] of Object.entries(this.batches)) for (const g of L) { g.computeBoundingBox(); const b = g.boundingBox; if (b.max.y - b.min.y > .5) B.push([b, m, g]); } let n = 0; this.tags = [];
+    for (let [t, x, y, z, w, ry] of this.tagL || []) {
+      const nx = Math.round(Math.sin(ry)), nz = Math.round(Math.cos(ry)), wall = (u, v) => { const X = x + (nz ? u : 0), Z = z + (nx ? u : 0), Y = y + v; let r = null, f = -9; for (const q of B) { const b = q[0]; if (Y < b.min.y || Y > b.max.y || (nx ? Z < b.min.z || Z > b.max.z : X < b.min.x || X > b.max.x)) continue; const e = nx ? nx > 0 ? b.max.x - x : x - b.min.x : nz > 0 ? b.max.z - z : z - b.min.z; if (e > .012 && e < .7) return null; /* a pillar or a frame sticks out in front */ if (e <= .012 && e > -.5 && e > f) { f = e; r = q; } } return r; };
+      const glass = (u, k) => this.wins.some(q => (nx ? q.nx === nx && Math.abs(q.x - x) < .5 && Math.abs(q.z - z - u) < q.w / 2 + k * .4 : q.nz === nz && Math.abs(q.z - z) < .5 && Math.abs(q.x - x - u) < q.w / 2 + k * .4) && Math.abs(q.y + q.h / 2 - y) < q.h / 2 + k * .1) || this.putList.some(q => /^shutter|^door/.test(q.k) && Math.abs(q.y + 1 - y) < 1.5 && ((nx ? q.x - x : q.z - z) * (nx || nz)) > -.05 && Math.abs((nx ? q.x - x : q.z - z)) < 1 && Math.abs((nx ? q.z - z : q.x - x) - u) < q.s[0] * .56 + k * .53);
+      /* a corner, a doorway or a window under it: a bit to the side, then smaller */ let ok = null; for (const k of [w, w * .82, w * .66]) { for (const d of [0, .15, -.15, .3, -.3, .5, -.5, .75, -.75, 1, -1, 1.3, -1.3, 1.7, -1.7]) { const u = d * w; if (!glass(u, k) && [...Array(29).keys()].map(i => i * .034 - .476).every(e => wall(u + e * k, 0) && wall(u + e * k, k * .12))) { ok = [u, k]; break; } } if (ok) break; }
+      if (!ok) continue; x += nz ? ok[0] : 0; z += nx ? ok[0] : 0; w = ok[1]; const at = wall(0, 0), [say, pen] = saying(t, this.id, /^(EBT|WIC|KEEP|EAST|WEST)/.test(t) ? 0 : n++), big = pen === 'whole' && [-.3, 0, .3].every(e => wall(e * w, .3 * w) && wall(e * w, -.3 * w) && !glass(e * w, w * .6)), h = w * (big ? .62 : .375); /* a whole piece is nearly as high as it is wide */
+      let lum = .5; if (at) { const c = at[2].attributes.color; lum = (c.getX(0) * .3 + c.getY(0) * .59 + c.getZ(0) * .11) * ({ brick: .22, plaster: .8, conc: .6, siding: .8, panel: .5 }[at[1]] ?? .6); } const ink = lum < .16 ? ['#e6e2d8', '#e6e2d8', '#d9d4c6', '#c9372c'][n % 4] : ['#12100f', '#12100f', '#12100f', '#7f1512'][n % 4];
+      const m = this.plane(big ? graffiti(say, pen, ink, 640, 400) : graffiti(say, pen, ink), x, y, z, w, h, ry), q = nx ? -nx : nz, k = .4; m.name = 'tag'; this.tags.push([say.join(' '), x, y, z, w, ry, at?.[1], +lum.toFixed(2), ok ? 1 : 0]);
+      if (at?.[1] === 'brick') materials().ready.then(() => { const n = materials().brick.normalMap?.clone(); if (!n) return; n.repeat.set(q * w * k, h * k); n.offset.set(((nx ? z : x) - q * w / 2) * k, (y - h / 2) * k); m.material.normalMap = n; m.material.needsUpdate = true; });
+    }
   }
   // a window in a wall facing nx,nz. k: picture 0-7 rooms, 16-19 shops
   win(x, y, z, nx, nz, w, h, k, lit = 0, c = '#fff') { this.wins.push({ x: x + nx * .012, y, z: z + nz * .012, nx, nz, w, h, k, lit, c: lift.set(c).lerp(WH, .12).getStyle(), s: this.E() }); }

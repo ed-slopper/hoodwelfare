@@ -10,7 +10,7 @@ const P = () => M.prof, C = () => classes(P()), cur = () => picked(P()), use = i
 M.screens.classes = {
   title: () => inPrivate() ? 'Private Classes' : 'Custom Classes', cls: 'k-list',
   open() { M.cur.f = cur(); },
-  items: () => C().map((c, i) => ({ t: c.n, cls: i === cur() ? 'k-use' : '', desc: (inPrivate() ? 'Only for private matches. Everything is unlocked. ' : '') + (i === cur() ? 'The class you spawn with.' : `${valueOf(c, 'a')}, ${valueOf(c, 'b')}`), on() { use(i); M.go('class-edit', { i }); } })),
+  items: () => C().map((c, i) => ({ t: c.n, cls: i === cur() ? 'k-use' : '', desc: (M.over && !M.api.match()?.G.rng ? 'What you change here counts once this match is over or you leave it. ' : '') + (inPrivate() ? 'Only for private matches. Everything is unlocked. ' : '') + (i === cur() ? 'The class you spawn with.' : `${valueOf(c, 'a')}, ${valueOf(c, 'b')}`), on() { use(i); M.go('class-edit', { i }); } })),
   side(R, i) { const c = C()[i]; if (c) classCard(R)(c); },
 };
 
@@ -23,6 +23,7 @@ M.screens['class-edit'] = {
     const c = () => C()[i], left = el('div', 'm-left', p), head = el('h2', 'm-h', left, 'Edit Class'), list = el('div', 'm-list', left), info = el('p', 'm-desc', left), mid = el('div', 'k-mid', p), right = el('div', 'm-right', p), put = classCard(right, s => open(s, true));
     let slot = ed?.slot || 'a', opts = [], desc, stat, inp; const rows = new Map(); head.id = 'k-h';
     for (const [s, t] of SLOTS) { const b = el('div', 'm-row' + ('ln'.includes(s) || s === 'k1' || s === 's' || s === 'b' ? ' sep' : ''), list); b.setAttribute('role', 'button'); b.tabIndex = -1; b.dataset.nav = ''; b.dataset.slot = s; el('span', 'm-t', b, t); b.append(glyph('A')); b.onclick = b.onpick = () => open(s, true); rows.set(s, b); }
+    if (M.over && !M.api.match()?.G.rng) el('p', 'k-wait', p, 'Changes count once this match is over or you leave it');
     const preview = q => { const n = q && !q.no ? withPick(c(), slot, q.i) : c(); put(n, slot); if (stat) drawBars(stat, statGun(c(), slot), statGun(n, slot)); if (desc) desc.textContent = q?.d || opts.find(o => o.on)?.d || ''; };
     const mine = () => { info.textContent = valueOf(c(), p.querySelector('.on[data-slot]')?.dataset.slot || slot); };
     // draw what fits in slot s; into = also move there

@@ -76,7 +76,7 @@ function frag(q) {
    beat(n, [gun jolt]) is called once as each moment n goes by */
 const Q1 = new THREE.Quaternion(), SHAFT = new THREE.Quaternion(-.2861, -.5742, .7028, .3075); // the left fist on a rocket that lies along the gun
 export function hands(o, v, p, g, dt, jolt) {
-  const id = g.id, H = HAND[id] || HAND.repo, L = LD[id] || NONE, pis = g.slot === 2 && !g.rocket, A = o.act; let G = zero(), on = 0, r = null, P = null, ron = 0; o.shell = false; o.fast = 0; o.gr = null; o.off = false; o.fist = null; o.sd = 3; o.actL = null; A.slide = A.bolt = A.handle = A.pump = A.lift = A.open = A.turn = A.cover = 0; o.mag = null;
+  const id = g.id, H = HAND[id] || HAND.repo, L = LD[id] || NONE, pis = g.slot === 2 && !g.rocket, A = o.act; let G = zero(), on = 0, r = null, P = null, ron = 0; o.shell = false; o.fast = 0; o.gr = null; o.off = false; o.fist = null; o.sd = 3; o.actL = null; let Gw = null; /* what the left gun does, when it is not the same */ A.slide = A.bolt = A.handle = A.pump = A.lift = A.open = A.turn = A.cover = 0; o.mag = null;
   let now = 0; const W0 = o.ph === (o.ph = p.toss > 0 ? 't' : p.call > 0 ? 'c' : p.rl > 0 ? 'r' : v.since < 60 / g.rpm ? 's' : v.first > 0 ? 'f' : p.ins?.k === 0 ? 'i' : '') ? o.now : 0, beat = (n, j, cam, snd) => { if (now >= n && !(W0 >= n)) jolt(j, cam, snd); }, place = (at, rot) => { P = at; r = rot; };
   // the action cycles by itself: back at once, forward again within a few frames. An empty pistol stays open
   const s = v.since, dry = pis && id !== 'deuce' && p.ammo?.[p.slot]?.[0] === 0; if (H.cyc) { const c = min(H.cyc, 48 / g.rpm); A.slide = A.bolt = s < c * .45 ? 1 : 1 - go(s, c * .45, c); } if (dry) A.slide = 1; if (id === 'deuce') { A.turn = sm(s, .05, .2) - 1; A.hammer = sm(s, .1, .24) * (1 - sm(s, .3, .4)); }
@@ -87,9 +87,12 @@ export function hands(o, v, p, g, dt, jolt) {
   if (p.gr) o.gr = frag(p.gr); else if (p.toss > 0) { const q = 1 - p.toss / .5, w = sm(q, 0, .22), t = go(q, .2, .42), e = sm(q, .6, 1); on = 1; o.fast = 1; /* the elbow stays low and to the left, or the sleeve would cross the whole view */ place([-.3 + .22 * t - .1 * e, -.34 + .21 * w + .16 * t - .5 * e, .04 * w - .42 * t + .3 * e], [.8 + .7 * w - .75 * t, -.15 - .3 * t, .35 - .5 * t]); G = [.03 * w * (1 - e), -.05 * w * (1 - e), .02 * w * (1 - e), -.1 * w * (1 - e), -.12 * t * (1 - e), -.18 * w * (1 - e)]; }
   else if (p.call > 0) { const q = 1 - p.call / 1.15, u = sm(q, 0, .22) * (1 - sm(q, .84, 1)), tap = max(0, sin(q * 34)) * (q > .26 && q < .6 ? 1 : 0); on = 1; place([-.25, -.36 + .5 * u - tap * .003, -.05], [.62, .3, -.12]); G = g.ak ? zero() : [.02 * u, -.1 * u, 0, -.2 * u, 0, .12 * u]; }
   else if (g.ak && p.rl > 0) { // both hands full: the empties drop out by themselves, the guns go down out of sight and come back loaded
-    const q = now = cl(1 - p.rl / g.rl), up = sm(q, 0, .1), low = sm(q, .2, .36) * (1 - sm(q, .68, .86)), f = go(q, .09, .24), e = 1 - sm(q, .9, 1); o.sd = p.rs || 3; const rt = o.sd & 1, A2 = o.actL = rt ? A : { ...A }; /* a gun that is full stays up. A2: the parts of the gun that is being filled */ G = [.02 * up * e, .05 * up * e - .5 * low, .02 * up * e + .07 * low, (.42 * up - .75 * low) * e, -.12 * up * e, -.32 * up * e];
-    if (id === 'deuce') { A2.open = hit(q, .04, .1) * (1 - go(q, .86, .9)); A2.turn = -4 * sm(q, .3, .6); } else { if (q > .09 && q < .5) o.mag = { p: [0, -.75 * f, .05 * f], a: -.25 * f, top: L.top || [0, 0, 0] }; if (dry) A2.slide = A2.bolt = 1 - go(q, .885, .92); } o.magL = o.sd & 2 ? o.mag : null; if (!rt) o.mag = null;
-    beat(.1, [0, .012, 0, .06, 0, .03], .003); beat(.92, [0, .006, -.016, -.07, 0, -.03], .006);
+    // One hand goes first and takes its time, the other starts later and hurries: both are done at the same moment. They take turns being first
+    const q = now = cl(1 - p.rl / g.rl); o.sd = p.rs || 3; if (!(o.rq <= q)) o.ord = !o.ord; o.rq = q; const both = o.sd === 3, early = q ** .84, late = cl((q - .15) / .85) ** 1.12, qr = !both ? q : o.ord ? early : late, ql = !both ? q : o.ord ? late : early;
+    const one = (u, k, B) => { const up = sm(u, 0, .1), low = sm(u, .2, .36) * (1 - sm(u, .68, .86)), f = go(u, .09, .24), w = 1 - sm(u, .9, 1); if (id === 'deuce') { B.open = hit(u, .04, .1) * (1 - go(u, .86, .9)); B.turn = -4 * sm(u, .3, .6); } else if (dry) B.slide = B.bolt = 1 - go(u, .885, .92);
+      return [[.02 * up * w, .05 * up * w * k - .5 * low, .02 * up * w + .07 * low, (.42 * up * k - .75 * low) * w, -.12 * up * w, -.32 * up * w * k], id !== 'deuce' && u > .09 && u < .5 ? { p: [0, -.75 * f, .05 * f], a: -.25 * f, top: L.top || [0, 0, 0] } : null]; };
+    const A2 = o.actL = { ...A }, [Gr, mr] = one(qr, both && !o.ord ? 1.25 : 1, o.sd & 1 ? A : {}), [Gl, ml] = one(ql, both && o.ord ? 1.25 : 1, A2); /* a gun that is full stays up. A2: the parts of the left gun */ G = Gr; Gw = Gl; o.ql = ql; o.mag = o.sd & 1 ? mr : null; o.magL = o.sd & 2 ? ml : null;
+    for (const [t, j, c] of [[.1, [0, .012, 0, .06, 0, .03], .003], [.92, [0, .006, -.016, -.07, 0, -.03], .006]]) if (both) { beat(t ** (1 / .84), j.map(x => x * .6), c); beat(.15 + .85 * t ** (1 / 1.12), j.map(x => x * .6), c); } else beat(t, j, c);
   } else if (g.ak && v.first > 0) { const w = sm(v.firstT, .1, .3) * (1 - sm(v.firstT, .6, .92)); G = [-.015 * w, .035 * w, -.02 * w, .22 * w, .12 * w, .34 * w]; now = v.firstT; }
   else if (g.ak && p.ins?.k === 0) { G = along(PAIR, p.ins.t); now = p.ins.t; }
   else if (p.rl > 0) {
@@ -126,7 +129,7 @@ export function hands(o, v, p, g, dt, jolt) {
       const tr = sm(q, set + .012, r0 - .012), gone = r0 + home; on = sm(q, 0, .11); let a = onMag(), ra = [L.r[0] + tip, L.r[1], L.r[2]];
       if (L.rack) { const b = rack(t - r0 * R, .05, home * R), rb = RACK_R[id], arc = sin(tr * PI); a = mix(a, b, tr); a[0] -= .045 * arc; a[1] += .015 * arc; ra = mix(ra, rb, tr); on *= 1 - sm(q, gone + .005, min(.995, gone + .11)); beat(r0 + back, [0, -.006, .02, .035, 0, .02], .003); beat(gone, [0, .004, -.022, -.05, 0, -.03], .005); }
       else if (id === 'pastdue') { on *= 1 - sm(q, set + .02, .77); bolt((q - .72) / .25); beat(r0 + back, [0, -.004, .02, .03, 0, .02], .003); beat(r0 + home, [0, .003, -.02, -.03, 0, -.03], .004); }
-      else if (id === 'm249') { A.cover = hit(q, .06, .14) * (1 - go(q, .8, .85)); const w = sm(q, set + .02, .76) * (1 - sm(q, .89, .98)); a = mix(a, [-.022, .062 + .05 * A.cover, -.07 + .02 * A.cover], sm(q, set + .015, .77)); ra = mix(ra, [.6, -.5, -1], w); on *= 1 - sm(q, .89, .98); beat(.14, [0, -.006, .004, .05, 0, .02], .003); beat(.85, [0, -.012, 0, -.07, 0, .02], .006); }
+      else if (id === 'm249') { A.cover = g.box ? 0 : hit(q, .06, .14) * (1 - go(q, .8, .85)); const w = sm(q, set + .02, .76) * (1 - sm(q, .89, .98)); a = mix(a, [-.022, .062 + .05 * A.cover, -.07 + .02 * A.cover], sm(q, set + .015, .77)); ra = mix(ra, [.6, -.5, -1], w); on *= 1 - sm(q, .89, .98); beat(.14, [0, -.006, .004, .05, 0, .02], .003); beat(.85, [0, -.012, 0, -.07, 0, .02], .006); }
       else { on *= 1 - sm(q, .88, .97); const w = go(q, .74, .775) - sm(q, .775, .86); a[0] -= .05 * sin(PI * cl((q - set) / (.775 - set))); beat(.775, [.008, -.006, 0, 0, .05, .06], .004); }
       place(a, ra); beat(out, [-.003, -.014, 0, -.07, 0, -.04], .003); beat(in1, [0, .006, 0, .02, 0, .01]); beat(set, [.004, .024, .004, .1, 0, .06], .007);
     }
@@ -144,17 +147,17 @@ export function hands(o, v, p, g, dt, jolt) {
   }
   o.hide = id === 'rpg' && !(p.rl > 0) && p.ammo?.[p.slot]?.[0] === 0; o.now = now;
   // the gun drifts to where this wants it, quickly; a cancelled reload eases out instead of jumping
-  const k = 1 - exp(-dt * (p.rl > 0 ? 60 : p.ins ? 16 : 24)); for (let i = 0; i < 6; i++) o.g[i] += (G[i] - o.g[i]) * k; { const q = 1 - exp(-dt * 40); o.wr = (o.wr ?? 1) + ((o.sd & 1 ? 1 : 0) - (o.wr ?? 1)) * q; o.wl = (o.wl ?? 1) + ((o.sd & 2 ? 1 : 0) - (o.wl ?? 1)) * q; }
+  const k = 1 - exp(-dt * (p.rl > 0 ? 60 : p.ins ? 16 : 24)); for (let i = 0; i < 6; i++) { o.g[i] += (G[i] - o.g[i]) * k; o.gl[i] += ((Gw || G)[i] - o.gl[i]) * k; } { const q = 1 - exp(-dt * 40); o.wr = (o.wr ?? 1) + ((o.sd & 1 ? 1 : 0) - (o.wr ?? 1)) * q; o.wl = (o.wl ?? 1) + ((o.sd & 2 ? 1 : 0) - (o.wl ?? 1)) * q; }
   o.on = on > o.on || P ? on : o.on * exp(-dt * 20); if (o.on < .015) o.on = 0; if (P) { o.p.set(...P); r.length > 3 ? o.q.set(...r) : o.q.setFromEuler(E.set(...r)); }
   o.ron = ron; if (ron > 0) { const a = A.lift * 1.02, x = .05, y = -.03, C = cos(a), S = sin(a); o.rp.set(x * C - y * S, .0245 + x * S + y * C, .037 + A.bolt * H.tr); o.rq.setFromEuler(E.set(.15, .25, -.35 + a * .55)); }
   return o;
 }
 // the moving parts of the gun in the left hand: what the right one does, but its own action after its own shots. s: seconds since its last one
 export function leftAct(v, s, p, g, A) {
-  const H = HAND[g.id], dry = g.id !== 'deuce' && p.ammo?.[p.slot]?.[2] === 0, o = { ...A }, on = p.rl > 0 && (p.rs || 3) & 2, q = on ? 1 - p.rl / g.rl : 0; if (g.id === 'deuce') { if (!on) { o.open = 0; o.turn = sm(s, .05, .2) - 1; o.hammer = sm(s, .1, .24) * (1 - sm(s, .3, .4)); } return o; }
+  const H = HAND[g.id], dry = g.id !== 'deuce' && p.ammo?.[p.slot]?.[2] === 0, o = { ...A }, on = p.rl > 0 && (p.rs || 3) & 2, q = on ? v.H.ql : 0; if (g.id === 'deuce') { if (!on) { o.open = 0; o.turn = sm(s, .05, .2) - 1; o.hammer = sm(s, .1, .24) * (1 - sm(s, .3, .4)); } return o; }
   if (dry) o.slide = o.bolt = on ? 1 - go(q, .885, .92) : 1; else if (on || !H.cyc) o.slide = o.bolt = 0; else { const c = min(H.cyc, 48 / g.rpm); o.slide = o.bolt = s < c * .45 ? 1 : 1 - go(s, c * .45, c); } return o;
 }
-export const atRest = () => ({ g: zero(), on: 0, p: new THREE.Vector3(), q: new THREE.Quaternion(), ron: 0, rp: new THREE.Vector3(), rq: new THREE.Quaternion(), act: {}, mag: null });
+export const atRest = () => ({ g: zero(), gl: zero(), on: 0, p: new THREE.Vector3(), q: new THREE.Quaternion(), ron: 0, rp: new THREE.Vector3(), rq: new THREE.Quaternion(), act: {}, mag: null });
 // put the loose parts where the action says
 export function setParts(m, parts, mag, o, id) {
   const A = o.act, tr = HAND[id]?.tr || 0; const click = m.children.find(c => c.name === 'sw'); if (click) click.position.z = A.slide * tr; const z = (n, k) => { if (parts[n]) parts[n].position.z = k; };

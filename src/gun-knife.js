@@ -4,7 +4,7 @@ import { SURF as S } from './surface.js';
 import { Gun, DK } from './gunkit.js';
 let made;
 export function knifeGeo() {
-  if (made) return made; const G = new Gun(), A = [-.43, .903], N = [-.903, -.43], at = (t, u) => [.004 + A[0] * t + N[0] * u, -.004 + A[1] * t + N[1] * u]; // t runs to the tip, u towards the edge
+  if (made) return made; const G = new Gun(), A = [-.43, .903], N = [-.903, -.43], UP = .054 /* the fist closes round the cloth, clear of the steel */, at = (t, u) => [.004 + A[0] * (t + UP) + N[0] * u, -.004 + A[1] * (t + UP) + N[1] * u]; // t runs to the tip, u towards the edge
   const poly = (P, w, c, sf, bev, x = 0, holes = []) => { const turn = L => { const q = L.map(([t, u]) => at(t, u)); let ar = 0; q.forEach((a, i) => { const b = q[(i + 1) % q.length]; ar += a[0] * b[1] - b[0] * a[1]; }); return ar < 0 ? q.reverse() : q; }; G.ex(turn(P), w, c, sf, bev, x, holes.map(h => turn(h).reverse())); };
   const skin = (R, c, sf, closed) => { const P = [], m = R[0].length; for (let i = 0; i < R.length - 1; i++) for (let j = 0; j < m - (closed ? 0 : 1); j++) { const k = (j + 1) % m, a = R[i][j], b = R[i][k], d = R[i + 1][j], e = R[i + 1][k]; P.push(...a, ...b, ...d, ...b, ...e, ...d); } if (closed) for (const r of [R[0], R[R.length - 1]]) for (let j = 1; j < m - 1; j++) P.push(...r[0], ...r[j], ...r[j + 1]); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.put(g, c, sf); };
   const wob = (i, k) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x) - .5; };
