@@ -13,8 +13,8 @@ const shown = o => { for (; o; o = o.parent) if (!o.visible) return false; retur
 // triangle k of a geometry against a ray; T holds the best so far
 const T = { t: 0, x: 0, y: 0, z: 0 };
 function tri(a, ix, k, ox, oy, oz, dx, dy, dz) {
-  let p = k * 3, q = p + 1, r = p + 2; if (ix) { p = ix[p]; q = ix[q]; r = ix[r]; } p *= 3; q *= 3; r *= 3; const ax = a[p], ay = a[p + 1], az = a[p + 2], e1 = a[q] - ax, e2 = a[q + 1] - ay, e3 = a[q + 2] - az, f1 = a[r] - ax, f2 = a[r + 1] - ay, f3 = a[r + 2] - az, px = dy * f3 - dz * f2, py = dz * f1 - dx * f3, pz = dx * f2 - dy * f1, det = e1 * px + e2 * py + e3 * pz; if (det > -1e-10 && det < 1e-10) return false;
-  const v = 1 / det, tx = ox - ax, ty = oy - ay, tz = oz - az, u = (tx * px + ty * py + tz * pz) * v; if (u < 0 || u > 1) return false; const qx = ty * e3 - tz * e2, qy = tz * e1 - tx * e3, qz = tx * e2 - ty * e1, w = (dx * qx + dy * qy + dz * qz) * v; if (w < 0 || u + w > 1) return false; const t = (f1 * qx + f2 * qy + f3 * qz) * v; if (t < 0 || t >= T.t) return false;
+  let p = k * 3, q = p + 1, r = p + 2; if (ix) { p = ix[p]; q = ix[q]; r = ix[r]; } p *= 3; q *= 3; r *= 3; const ax = a[p], ay = a[p + 1], az = a[p + 2], e1 = a[q] - ax, e2 = a[q + 1] - ay, e3 = a[q + 2] - az, f1 = a[r] - ax, f2 = a[r + 1] - ay, f3 = a[r + 2] - az, px = dy * f3 - dz * f2, py = dz * f1 - dx * f3, pz = dx * f2 - dy * f1, det = e1 * px + e2 * py + e3 * pz; if (!(det <= -1e-10 || det >= 1e-10)) return false; /* asked this way round so that a broken number never counts as a hit */
+  const v = 1 / det, tx = ox - ax, ty = oy - ay, tz = oz - az, u = (tx * px + ty * py + tz * pz) * v; if (!(u >= 0 && u <= 1)) return false; const qx = ty * e3 - tz * e2, qy = tz * e1 - tx * e3, qz = tx * e2 - ty * e1, w = (dx * qx + dy * qy + dz * qz) * v; if (!(w >= 0 && u + w <= 1)) return false; const t = (f1 * qx + f2 * qy + f3 * qz) * v; if (!(t >= 0 && t < T.t)) return false;
   T.t = t; T.x = e2 * f3 - e3 * f2; T.y = e3 * f1 - e1 * f3; T.z = e1 * f2 - e2 * f1; return true;
 }
 const wide = G => { if (!G.boundingSphere) G.computeBoundingSphere(); return G.boundingSphere.radius > 8; };
@@ -71,22 +71,22 @@ export class Hits {
     for (let [lo, hi, ax, c] of L) {
       if (lo >= best) break;
       if (!c.burnt && this.known(c)) {
-        const s = Math.max(0, lo - .15), m = Math.min(hi + .15, best) - s; if (m <= 0) continue; const x = ox + dx * s, y = oy + dy * s, z = oz + dz * s; let h = this.trace(x, y, z, dx, dy, dz, m, true);
+        const s = Math.max(0, lo - .15), m = Math.min(hi + .15, best) - s; if (!(m > 0)) continue; const x = ox + dx * s, y = oy + dy * s, z = oz + dz * s; let h = this.trace(x, y, z, dx, dy, dz, m, true);
         if (!h && !c.gap) { const k = .012 / (Math.hypot(dx, dz) || 1); h = this.trace(x - dz * k, y + .008, z + dx * k, dx, dy, dz, m, true) && this.trace(x + dz * k, y - .008, z - dx * k, dx, dy, dz, m, true); } // a hairline seam between two boards is no hole
         if (h) { best = s + h.t; n = [h.nx, h.ny, h.nz]; } continue;
       }
-      if (c.gap) { const h = through(c, ox, oy, oz, dx, dy, dz, lo, Math.min(hi, best), ax); if (!h || h.t <= 0 || h.t >= best) continue; lo = h.t; ax = h.ax; } best = lo; n = ax === 0 ? [-Math.sign(dx), 0, 0] : ax === 1 ? [0, -Math.sign(dy), 0] : [0, 0, -Math.sign(dz)];
+      if (c.gap) { const h = through(c, ox, oy, oz, dx, dy, dz, lo, Math.min(hi, best), ax); if (!h || !(h.t > 0 && h.t < best)) continue; lo = h.t; ax = h.ax; } best = lo; n = ax === 0 ? [-Math.sign(dx), 0, 0] : ax === 1 ? [0, -Math.sign(dy), 0] : [0, 0, -Math.sign(dz)];
     }
     return n ? { t: best, n } : null;
   }
   // nearest drawn surface from o along d (unit), at most max metres away. shot: glass, mesh, wire and lattice do not count
   trace(ox, oy, oz, dx, dy, dz, max, shot = false) {
-    const g = this.g; if (!g) return null; T.t = max; let best = null, bk = 0, bi = -1, L = -1; const c = g.c, st = c * .23;
+    const g = this.g; if (!g || !(max > 0 && max < 1e4) || !Number.isFinite(ox + oy + oz + dx + dy + dz)) return null; /* the walk along the ray below only ends for real numbers */ T.t = max; let best = null, bk = 0, bi = -1, L = -1; const c = g.c, st = c * .23;
     const test = id => { const m = g.mesh[id >>> 24]; if (shot && m.holes || m.in && !shown(m.o)) return; if (tri(m.a, m.ix, id & 0xffffff, ox, oy, oz, dx, dy, dz)) { best = m; bk = id & 0xffffff; } };
     for (let s = 0; ; s += st) { const q = Math.min(s, max), x = Math.floor((ox + dx * q - g.x) / c), y = Math.floor((oy + dy * q - Y0) / c), z = Math.floor((oz + dz * q - g.z) / c); if (x >= 0 && y >= 0 && z >= 0 && x < g.nx && y < g.ny && z < g.nz) { const h = (z * g.ny + y) * g.nx + x; if (h !== L) { L = h; for (let e = g.head[h]; e >= 0; e = g.next[e]) test(g.ent[e]); } } if (s >= max || best && s > T.t + c) break; }
     for (const id of g.big) test(id); let wx = T.x, wy = T.y, wz = T.z; const A = g.loc;
     for (let i = 0; i < A.length; i += 6) { const x = A[i] - ox, y = A[i + 1] - oy, z = A[i + 2] - oz, b = x * dx + y * dy + z * dz, q = x * x + y * y + z * z; if (q - b * b > A[i + 3] || b < 0 && q > A[i + 3] || b > T.t && (b - T.t) ** 2 > A[i + 3]) continue; const E = g.ents[A[i + 4]]; if (shot && E.holes || !shown(E.o)) continue;
-      if (A[i + 5] >= 0) { E.o.getMatrixAt(A[i + 5], M4); M4.premultiply(E.o.matrixWorld); } else M4.copy(E.o.matrixWorld); I.copy(M4).invert(); O.set(ox, oy, oz).applyMatrix4(I); D.set(ox + dx, oy + dy, oz + dz).applyMatrix4(I).sub(O); let hit = false; for (let k = 0; k < E.n; k++) if (tri(E.a, E.ix, k, O.x, O.y, O.z, D.x, D.y, D.z)) { hit = true; bk = k; } if (hit) { best = E; I.transpose(); const e = I.elements; wx = e[0] * T.x + e[4] * T.y + e[8] * T.z; wy = e[1] * T.x + e[5] * T.y + e[9] * T.z; wz = e[2] * T.x + e[6] * T.y + e[10] * T.z; } }
+      if (A[i + 5] >= 0) { E.o.getMatrixAt(A[i + 5], M4); M4.premultiply(E.o.matrixWorld); } else M4.copy(E.o.matrixWorld); if (!(Math.abs(M4.determinant()) > 1e-12)) continue; /* shot to bits: what is gone is shrunk to nothing */ I.copy(M4).invert(); O.set(ox, oy, oz).applyMatrix4(I); D.set(ox + dx, oy + dy, oz + dz).applyMatrix4(I).sub(O); let hit = false; for (let k = 0; k < E.n; k++) if (tri(E.a, E.ix, k, O.x, O.y, O.z, D.x, D.y, D.z)) { hit = true; bk = k; } if (hit) { best = E; I.transpose(); const e = I.elements; wx = e[0] * T.x + e[4] * T.y + e[8] * T.z; wy = e[1] * T.x + e[5] * T.y + e[9] * T.z; wz = e[2] * T.x + e[6] * T.y + e[10] * T.z; } }
     if (!best) return null; const o = this.out, l = (wx * dx + wy * dy + wz * dz > 0 ? -1 : 1) / (Math.hypot(wx, wy, wz) || 1); o.t = T.t; o.x = ox + dx * T.t; o.y = oy + dy * T.t; o.z = oz + dz * T.t; o.nx = wx * l; o.ny = wy * l; o.nz = wz * l; o.k = best.k; o.r = o.g = o.b = .25;
     if (best.col) { const v = best.ix ? best.ix[bk * 3] : bk * 3; o.r = best.col.getX(v); o.g = best.col.getY(v); o.b = best.col.getZ(v); if (best.base) { o.r *= best.base[0]; o.g *= best.base[1]; o.b *= best.base[2]; } } else if (best.base) [o.r, o.g, o.b] = best.base; else if (best.k === 'conc') { o.r = .3; o.g = .28; o.b = .25; } return o;
   }

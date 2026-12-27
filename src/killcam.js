@@ -19,7 +19,7 @@ export class Reel {
   tick() {
     const G = this.G, c = G.clock; if (c < this.t) return; this.t = c + RATE; const p = new Map(), o = new Map();
     for (const q of G.ps.values()) { const g = q.guns?.[q.slot] ?? 0, k = q.pk;
-      p.set(q.id, [q.x, q.y, q.z, q.yaw + (k ? k.y.x : 0), q.pitch + (k ? k.x.x : 0), q.eye, q.vx, q.vz, q.vy || 0, (q.alive ? 1 : 0) | (q.crouch ? 2 : 0) | (q.sprint ? 4 : 0) | (q.ads ? 8 : 0) | (q.ground ? 16 : 0) | (q.prone ? 32 : 0) | (q.slip ? 64 : 0), q.lx || 0, G.gunOf(q) ?? g, q.rl, q.melee, q.toss || 0, q.call || 0, q.cool, q.adsF || 0, q.slide || 0, q.rz || 0]); }
+      p.set(q.id, [q.x, q.y, q.z, q.yaw + (k ? k.y.x : 0), q.pitch + (k ? k.x.x : 0), q.eye, q.vx, q.vz, q.vy || 0, (q.alive ? 1 : 0) | (q.crouch ? 2 : 0) | (q.sprint ? 4 : 0) | (q.ads ? 8 : 0) | (q.ground ? 16 : 0) | (q.prone ? 32 : 0) | (q.slip ? 64 : 0), q.lx || 0, G.gunOf(q) ?? g, q.rl, q.melee, q.toss || 0, q.call || 0, q.cool, q.adsF || 0, q.slide || 0, q.rz || 0, q.rs || 0]); }
     for (const [id, m] of G.pch || []) { const q = G.props.get(id); if (q && q.kind !== 'crate') { const r = m.root || m; o.set(id, [r.position.x, r.position.y, r.position.z, r.rotation.y, q.kind, q.by]); } }
     this.f.push({ t: c, p, o }); const old = c - KEEP; let n = 0; while (this.f[n] && this.f[n].t < old) n++; if (n > 20) this.f.splice(0, n); while (this.ev[0] && this.ev[0].t < old) this.ev.shift();
     for (const s of this.best.values()) if (!s.f && c > s.t + AFTER) this.cut(s);
@@ -55,7 +55,7 @@ class Show {
     this.a = this.sample(t); const r = this.row(this.s.a), P = this.P; if (!r) return null; const f = r[9]; [P.x, P.y, P.z, P.yaw, P.pitch, P.eye, P.vx, P.vz, P.vy] = r;
     // bots and far-off players turn in small jerks: average the aim over a few frames
     { let y = 0, p = 0, n = 0; for (let i = -2; i <= 2; i++) { const q = this.f[this.at + i]?.p.get(this.s.a); if (q) { const w = 3 - Math.abs(i + .5 - this.k); y += wrap(q[3] - P.yaw) * w; p += q[4] * w; n += w; } } P.yaw += y / n; P.pitch = p / n; }
-    Object.assign(P, { crouch: !!(f & 2), sprint: !!(f & 4), ads: !!(f & 8), ground: !!(f & 16), prone: !!(f & 32), slip: !!(f & 64), lx: r[10], rl: r[12], melee: r[13], toss: r[14], call: r[15], cool: r[16], adsF: r[17], slide: r[18], rz: r[19] }); P.guns[0] = P.guns[1] = r[11]; return r;
+    Object.assign(P, { crouch: !!(f & 2), sprint: !!(f & 4), ads: !!(f & 8), ground: !!(f & 16), prone: !!(f & 32), slip: !!(f & 64), lx: r[10], rl: r[12], melee: r[13], toss: r[14], call: r[15], cool: r[16], adsF: r[17], slide: r[18], rz: r[19], rs: r[20] }); P.guns[0] = P.guns[1] = r[11]; return r;
   }
   set(t) { this.t = t; return this.pose(t); }
   step(dt, now, live) {
