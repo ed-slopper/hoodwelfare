@@ -9,7 +9,7 @@ button,input,select{font:inherit;color:inherit}
 .split .hud{outline:2px solid #000}
 .hud>*{position:absolute}
 .x{left:50%;top:50%;width:0;height:0}.x i{position:absolute;background:#fff;box-shadow:0 0 2px #000}.x i:nth-child(1),.x i:nth-child(2){width:2px;height:9px;left:-1px}.x i:nth-child(3),.x i:nth-child(4){height:2px;width:9px;top:-1px}
-.hm{left:50%;top:50%;width:26px;height:26px;margin:-13px;opacity:0;background:linear-gradient(45deg,transparent 47%,#fff 47% 53%,transparent 53%),linear-gradient(-45deg,transparent 47%,#fff 47% 53%,transparent 53%);-webkit-mask:radial-gradient(circle,transparent 32%,#000 34%);mask:radial-gradient(circle,transparent 32%,#000 34%)}.hm.hd{filter:sepia(1) saturate(9) hue-rotate(-15deg)}
+.hm{left:50%;top:50%;width:26px;height:26px;margin:-13px;opacity:0;will-change:transform,opacity;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath d='M0 0L8.7 8.7M26 0L17.3 8.7M0 26L8.7 17.3M26 26L17.3 17.3' stroke='%23fff' stroke-width='2.2'/%3E%3C/svg%3E") center/100% 100% no-repeat}.hm.hd{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath d='M0 0L8.7 8.7M26 0L17.3 8.7M0 26L8.7 17.3M26 26L17.3 17.3' stroke='%23ffd23c' stroke-width='2.2'/%3E%3C/svg%3E") center/100% 100% no-repeat}
 .hp{left:22px;bottom:20px;width:210px}.hp b{font-size:40px;font-weight:400;line-height:1}.hp small{font:13px var(--body);color:var(--dim)}.bar{height:9px;background:rgba(0,0,0,.6);margin-top:3px;overflow:hidden}.bar i{display:block;height:100%;width:100%;background:var(--ink);transform-origin:left}.bar.a{height:5px}.bar.a i{background:#58b7ff}
 .am{right:22px;bottom:18px;text-align:right}.am b{font-size:46px;font-weight:400;line-height:1}.am span{font-size:22px;color:var(--dim)}.am div{font-size:17px}
 .st{right:22px;bottom:104px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}.st div{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--dim);background:rgba(0,0,0,.5);padding:3px 9px}.st .on{color:#191204;background:var(--cheese);text-shadow:none}.st em{font-style:normal}
@@ -31,7 +31,7 @@ button,input,select{font:inherit;color:inherit}
 body,button,#menu,#huds{user-select:none;-webkit-user-select:none}img,canvas{-webkit-user-drag:none}input{user-select:text;-webkit-user-select:text}
 
 .raid{left:0;right:0;top:13%;display:none;text-align:center;line-height:1;color:#ffcf4a}.raid span{display:block;font-size:20px;letter-spacing:.06em}.raid b{font-size:76px}.raid.foe{color:#ff5a4c}.split .raid span{font-size:14px}.split .raid b{font-size:48px}
-.hm.kl{filter:brightness(.55) sepia(1) saturate(14) hue-rotate(-38deg);width:34px;height:34px;margin:-17px}
+.hm.kl{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath d='M0 0L8.7 8.7M26 0L17.3 8.7M0 26L8.7 17.3M26 26L17.3 17.3' stroke='%23f0201c' stroke-width='2.2'/%3E%3C/svg%3E") center/100% 100% no-repeat;width:34px;height:34px;margin:-17px}
 
 :root{--bg:#17130e;--panel:rgba(16,27,78,.94);--cheese:#ffb81f;--line:rgba(255,255,255,.26);--hud:Bahnschrift,"Eurostile Extended","Segoe UI",Arial,sans-serif}
 /* ---- in-game HUD: map corner, score block, ammo ticks, streak stack ---- */
@@ -162,3 +162,5 @@ html:not(.phone) .w2 .pip{right:calc(29*var(--u));bottom:calc(91*var(--u));width
 .sco u i,.w2 .sco u i{background:linear-gradient(#7cc4ff,#2f7fd6)}.sco .r1 u i,.w2 .sco .r1 u i{background:linear-gradient(#ff8b7d,#d8301f)}.sco .r0::before{border-left-color:#5cb2ff}.w2 #feed .us{color:#6dbcff}.w2 #feed .them{color:#ff6558}
 /* a grenade nearby */
 .nin{--nr_:min(17vh,150px);left:50%;top:50%;width:38px;height:38px;margin:-19px}.nin i{display:block;width:38px;height:38px;color:#fff;filter:drop-shadow(0 0 2px #000) drop-shadow(0 1px 2px #000)}.nin i svg{width:100%;height:100%;display:block}.nin u{position:absolute;left:50%;top:-15px;margin-left:-10px;border:10px solid transparent;border-top:0;border-bottom:11px solid #ff4a3d;filter:drop-shadow(0 0 2px #000)}.phone .nin,.split .nin{--nr_:72px;scale:.72}.kcon .nin,.gunv .nin{visibility:hidden}
+
+.loose,.loose *{cursor:none!important}

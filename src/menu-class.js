@@ -37,7 +37,7 @@ M.screens['class-edit'] = {
       for (const q of opts) {
         const b = el('div', 'k-o' + (q.on ? ' eq' : '') + (q.no || q.lock ? ' no' : '') + (q.lock ? ' lk' : ''), box); b.setAttribute('role', 'button'); b.setAttribute('aria-pressed', !!q.on); b.tabIndex = -1; b.dataset.nav = ''; b._q = q;
         if (q.icon) el('i', 'k-ic', b).innerHTML = q.icon; el('b', '', b, q.t); if (q.lock) el('em', 'k-lv', b, q.lock); else if (q.tag) el('em', '', b, q.tag); if (slot[1] === 'm' && q.lock) el('em', 'k-sl', b, q.tag); if (q.gun) { const [g, f, m, at, solo] = q.gun; gunOn(el('canvas', '', b), g, f, m, { at, solo, first: q.on ? 1 : 0 }); }
-        b.onclick = b.onpick = () => { if (q.no || q.lock) return M.sfx('no'); M.sfx('ok'); Object.assign(c(), withPick(c(), slot, q.i)); if (!inPrivate()) legal(P(), c()); M.save(); const L = choices(c(), slot, P()); [...box.children].forEach((e, j) => { Object.assign(e._q, { on: L[j].on }); e.classList.toggle('eq', !!L[j].on); e.setAttribute('aria-pressed', !!L[j].on); }); preview(); mine(); };
+        b.onclick = b.onpick = () => { if (q.no || q.lock) return M.sfx('no'); M.sfx('ok'); Object.assign(c(), withPick(c(), slot, q.i)); if (!inPrivate()) legal(P(), c()); M.save(); /* a gun is picked: straight on to what goes on it */ if ((slot === 'a' || slot === 'b') && choices(c(), slot + 'm', P()).length) return open(slot + 'm', true); const L = choices(c(), slot, P()); [...box.children].forEach((e, j) => { Object.assign(e._q, { on: L[j].on }); e.classList.toggle('eq', !!L[j].on); e.setAttribute('aria-pressed', !!L[j].on); }); preview(); mine(); };
       }
       const f = el('div', 'k-info', mid); desc = el('p', '', f); if (hasStats(slot)) stat = el('div', 'k-bars', f); preview();
     };

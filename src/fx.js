@@ -78,8 +78,8 @@ export class FX {
   land(from, layer) {
     const n = this.qn; this.qn = 0; let many = 0; for (let i = 0; i < n; i++) if (this.q[i].k === 1) many++; const cut = many > 3 ? .5 : 1; if (layer && this.guns[layer].c) from = this.guns[layer].c.position;
     for (let i = 0; i < n; i++) { const e = this.q[i], p = e.p; if (from) V.subVectors(p, from).normalize(); else V.copy(e.n).negate(); if (V.lengthSq() < .5) V.set(0, -1, 0); const dx = V.x, dy = V.y, dz = V.z, far = p.distanceToSquared(this.fo), k = this.k * cut * (far > 2500 ? .4 : far > 700 ? .7 : 1);
-      if (e.k === 2) { this.gore(p.x, p.y, p.z, dx, dy, dz, from ? 1 : .7); continue; }
-      const h = this.hits.trace(p.x - dx * .5, p.y - dy * .5, p.z - dz * .5, dx, dy, dz, 3); if (h) this.strike(h, dx, dy, dz, k); else { const air = e.n.y > .9 && p.y > .1; this.burst(p.x, p.y, p.z, e.n.x, e.n.y, e.n.z, dx, dy, dz, air ? 'metal' : 'conc', .3, .28, .25, k); }
+      if (e.k === 2) { this.ears?.struck('flesh', p.x, p.y, p.z); this.gore(p.x, p.y, p.z, dx, dy, dz, from ? 1 : .7); continue; }
+      const h = this.hits.trace(p.x - dx * .5, p.y - dy * .5, p.z - dz * .5, dx, dy, dz, 3); if (h) { this.ears?.struck(h.k || 'conc', p.x, p.y, p.z); this.strike(h, dx, dy, dz, k); } else { const air = e.n.y > .9 && p.y > .1; this.ears?.struck(air ? 'metal' : 'conc', p.x, p.y, p.z); this.burst(p.x, p.y, p.z, e.n.x, e.n.y, e.n.z, dx, dy, dz, air ? 'metal' : 'conc', .3, .28, .25, k); }
     }
   }
   strike(h, dx, dy, dz, k) {

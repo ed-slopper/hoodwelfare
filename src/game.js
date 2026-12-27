@@ -9,7 +9,7 @@ import { Carry } from './moving.js';
 import { SHANK, statsFor, cleanLoad, pbit, fits, ATT, LETHAL, TACT } from './kit.js';
 import { FEEL, Spring, settle, wander, spreadOf, recoil, glide, zoomOf } from './feel.js';
 import { Character, GUNS, GI, TEAMS, DADS, NPCS, outfit, gunMesh, slipperMesh, knifeMesh, FINISH, finOf } from './models.js';
-import { gun as gunSnd, play, say, sayDead } from './audio.js';
+import { gun as gunSnd, play, say, sayDead, strike } from './audio.js';
 import Vault from './vault.js';
 import { feet, wall, train } from './ambience.js';
 const HUSTLE = pbit('hustle'), GHOST = pbit('ghost'), QUIET = pbit('quiet'), REACH = pbit('reach'), DEEP = pbit('deep'), SCAV = pbit('scav'), SLICK = pbit('slick'), AID = pbit('aid'), COAT = pbit('coat'), ROAD = pbit('road'), BLAST = new Set(['GRENADE', 'TRAP DRONE', 'SUICIDE BOMBER', 'EXPLODING CAR', 'PROPANE TANK', 'RPG-7']), LUNGE = 4.8; // metres a knife lunge starts from
@@ -53,6 +53,9 @@ export const STREAKS = [
 // where a streak stands in a list: by kills. The numbers saved in classes stay what they are
 export const byKills = (a, b) => STREAKS[a].n - STREAKS[b].n || a - b;
 export const named = p => p ? (p.bot ? '[BOT] ' : '') + p.name : ''; // bots always say so
+// rifles: metres a second out of the barrel. The fall is four times the real one, because a street here is short
+const SPEED = { pastdue: 910, repo: 900, taco: 640, sks: 735, m249: 915, ghost: 880 }, LEG = 25, fallOf = (p, g) => SPEED[g.id] && !p.bot ? 19.6 / SPEED[g.id] ** 2 : 0;
+const JOULE = { repo: 1700, taco: 1800, sks: 2100, pastdue: 6500, m249: 1750, ghost: 1700, deuce: 850, deagle: 2000, babyblue: 650, switchy: 480, mp5: 550, hipoint: 470, mac10: 470, tec9: 480, sweeper: 250, twin: 250, defroster: 900 }; // what a round carries
 const bulletAt = (g, d) => g.d * (1 - clamp((d - g.fall[0]) / (g.fall[1] - g.fall[0]), 0, 1) * (1 - g.fall[2])); // what one bullet takes after d metres
 const KNOCK = { brick: 'conc', conc: 'conc', road: 'conc', metal: 'metal', wood: 'wood', glass: 'glass', fence: 'fence', dirt: 'soft', leaf: 'soft', soft: 'soft', water: 'soft' };
 const STROKE = .56; // seconds one stab takes
@@ -146,8 +149,15 @@ export class Game {
   }
   // Pocket Check: everybody keeps their own list of who fell where. Walking over one gives a magazine for both guns, once
   pockets(p) { for (const f of this.fell) if (f.i !== p.id && !f.by.has(p.id) && this.clock - f.t < 25 && Math.hypot(p.x - f.x, p.z - f.z) < 1.4 && Math.abs(p.y - f.y) < 1.6) { let n = 0; p.guns.forEach((q, i) => { if (q < 0) return; const d = this.def(p, q), a = p.ammo[i]; if (a[1] < d.res) { a[1] = Math.min(d.res, a[1] + d.mag); n = 1; } }); if (!n) return; f.by.add(p.id); if (p.local >= 0) { play('mag', .8); this.hud.center(p.local, '', 'Ammo taken'); } } }
-  // aiming with a wall in your face and open air just past its edge: lean the head and gun out that side. Returns metres, right is positive
+  // once out past a corner you stay out while you look around: only turning well away from it, walking off or lowering the gun ends it
   peek(p) {
+    const H = p.pkh, s = this.edge(p); if (!p.alive || !p.ads || (p.adsF || 0) < .15 || !p.ground || p.prone || p.slide > 0) { p.pkh = null; return 0; }
+    const off = H ? Math.abs(wrap(p.yaw - H.yaw)) : 9; if (s && (!H || Math.sign(s) === Math.sign(H.s) || off > .6)) { if (!H || Math.sign(s) !== Math.sign(H.s)) p.pkh = { x: p.x, z: p.z }; Object.assign(p.pkh, { yaw: p.yaw, s, x: p.x, z: p.z }); return s; }
+    if (!H) return 0; if (off > 1.05 || Math.hypot(p.x - H.x, p.z - H.z) > 1.1) { p.pkh = null; return 0; }
+    const y = p.y + p.eye, rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw), k = Math.sign(H.s); let q = Math.abs(H.s); while (q > .1 && !this.world.clear(p.x, y, p.z, p.x + rx * k * (q + .14), y, p.z + rz * k * (q + .14))) q -= .08; return q > .1 ? k * q : 0;
+  }
+  // aiming with a wall in your face and open air just past its edge: lean the head and gun out that side. Returns metres, right is positive
+  edge(p) {
     if (!p.alive || !p.ads || (p.adsF || 0) < .15 || !p.ground || p.prone || p.slide > 0) return 0; const W = this.world, y = p.y + p.eye, fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), rx = -fz, rz = fx, w = W.ray(p.x, y, p.z, fx, 0, fz, 1.9); if (!w || w.t >= 1.89) return 0;
     const open = m => { const x = p.x + rx * m, z = p.z + rz * m, h = W.ray(x, y, z, fx, 0, fz, w.t + 3); return !h || h.t >= w.t + 2.9; };
     let best = 0; for (const s of (p.lt || 0) < 0 ? [-1, 1] : [1, -1]) for (const m of [.25, .4, .55, .7]) { if (best && m + .22 >= Math.abs(best)) break; if (!W.clear(p.x, y, p.z, p.x + rx * s * (m + .14), y, p.z + rz * s * (m + .14), true)) break; if (open(s * m) && open(s * (m + .1))) { let q = m + .22; while (q > m && !W.clear(p.x, y, p.z, p.x + rx * s * (q + .14), y, p.z + rz * s * (q + .14))) q -= .06; best = s * Math.max(m, q); break; } }
@@ -175,15 +185,22 @@ export class Game {
   shoot(p, low = 0, left = 0) { // left: the gun in the left hand
     const gi = this.gunOf(p), g = this.def(p, gi); left ? p.cooL = 60 / g.rpm : p.cool = 60 / g.rpm; const sp = spreadOf(p, g), ay = p.yaw + (p.pk ? p.pk.y.x : 0), ap = p.pitch + (p.pk ? p.pk.x.x : 0), o = v3(p.x + Math.cos(p.yaw) * (p.lx || 0), p.y + p.eye - Math.abs(p.lx || 0) * .1, p.z - Math.sin(p.yaw) * (p.lx || 0)), hits = new Map(); p.bloom = Math.min(1, p.bloom + (g.d > 40 ? .5 : .17)); const ends = []; if (g.rocket) { const d = this.dir(ay, ap, sp); this.host ? this.rocket(p, Math.atan2(-d.x, -d.z), Math.asin(d.y)) : this.net.send({ k: 'rk', i: p.id, y: Math.atan2(-d.x, -d.z), p: Math.asin(d.y) }); }
     if (g.rocket) ends.push(o.clone().add(this.dir(ay, ap, 0))); else for (let n = 0; n < (g.pellets || 1); n++) {
-      const d = this.dir(ay, ap, sp + (p.err || 0)), far = this.world.far || 160, w = this.fx.hits.bullet(this.world, o.x, o.y, o.z, d.x, d.y, d.z, far); let t = w ? w.t : far, tg = null, hd = false, lg = 0;
-      for (const e of this.targets(p)) { const h = this.hitTest(o, d, e, t); if (h) { t = h[0]; hd = h[1]; tg = e; lg = h[2] ? 1 : 0; } } const paper = this.rng ? this.rng.shot(p, o, d, t, x => bulletAt(g, x), g.hs) : t, thru = paper < t; t = paper; const end = o.clone().addScaledVector(d, t); if (n % 2 === 0) ends.push(end);
+      const d0 = this.dir(ay, ap, sp + (p.err || 0)), all = this.world.far || 160, fl = fallOf(p, g), T_ = this.targets(p); let d = d0, w, t, tg = null, hd = false, lg = 0, thru = false, end;
+      /* a rifle round goes out in short straight pieces, each a little steeper */ for (let s = 0, a = o; ; s += LEG) {
+        const far = fl ? Math.min(LEG, all - s) : all; let len = far, b = null; if (fl) { const q = s + far; b = o.clone().addScaledVector(d0, q); b.y -= fl * q * q; d = b.clone().sub(a); len = d.length(); d.divideScalar(len); }
+        w = this.fx.hits.bullet(this.world, a.x, a.y, a.z, d.x, d.y, d.z, len); t = w ? w.t : len; for (const e of T_) { const h = this.hitTest(a, d, e, t); if (h) { t = h[0]; hd = h[1]; tg = e; lg = h[2] ? 1 : 0; } } const paper = this.rng ? this.rng.shot(p, a, d, t, x => bulletAt(g, s + x), g.hs) : t; thru = paper < t; t = paper; end = a.clone().addScaledVector(d, t); if (tg || thru || w && w.t < len || !fl || s + LEG >= all) { if (w && w.t >= len) w = null; t += s; break; } a = b;
+      } if (n % 2 === 0) ends.push(end);
       if (tg?.ch && !tg.kind && !tg.mob) GORE.wound(tg.ch, end);
-      if (tg) { const h = hits.get(tg) || [0, 0, t, 0]; h[0]++; h[3] += lg; if (hd) h[1]++; hits.set(tg, h); const bd = tg.ch || this.mch?.get(tg.id); if (bd?.flinch) bd.flinch(d.x, d.z, hd ? 1.5 : 1); tg.kind ? this.fx.impact(end, [0, 1, 0]) : this.fx.blood(end); } else if (w && w.t < far && !thru) this.fx.impact(end, w.n);
+      if (tg) { const h = hits.get(tg) || [0, 0, t, 0]; h[0]++; h[3] += lg; if (hd) h[1]++; hits.set(tg, h); const bd = tg.ch || this.mch?.get(tg.id); if (bd?.flinch) bd.flinch(d.x, d.z, hd ? 1.5 : 1); tg.kind ? this.fx.impact(end, [0, 1, 0]) : this.fx.blood(end); } else if (w && !thru) this.fx.impact(end, w.n);
     }
     for (const [t, [n, h, d, l]] of hits) { if (p.local >= 0) this.hud.hit(p.local, h > 0); this.claim(p, t, n, h, d, gi, l); } this.fireFx(p, gi, ends, left); if (p.pk) { if (left) p.shl = (p.shl || 0) + 1; const [u, y] = recoil(p, g); p.pitch = clamp(p.pitch + u, -1.45, 1.45); p.yaw += y; if (low) play('low', .35 + low * .5); }
     if (g.rocket && p.local >= 0) p.rkr = .55; if (this.net) { const m = { k: 'f', i: p.id, w: gi, e: [ends[0].x, ends[0].y, ends[0].z].map(v => +v.toFixed(1)), ...(left ? { h: 1 } : {}) }; this.host ? this.net.cast(m) : this.net.send(m); }
   }
-  fireFx(p, gi, ends, left = 0) { p.ins = null; this.reel?.shot(p, gi, ends, left); const sd = (left ? -.2 : .2) + (p.lx || 0); const g = this.def(p, gi); if (g.rocket) this.backblast(p); else { const o = { x: p.x + Math.cos(p.yaw) * (p.lx || 0), y: p.y + p.eye, z: p.z - Math.sin(p.yaw) * (p.lx || 0) }; for (const e of ends) this.sm.shot(o, e, p, g.d * (g.pellets || 1) / ends.length); } const m = p.local >= 0 && p.vm ? p.vm(left) : v3(p.x - Math.sin(p.yaw) * .85 + Math.cos(p.yaw) * sd, p.y + p.eye - .22, p.z - Math.cos(p.yaw) * .85 - Math.sin(p.yaw) * sd); p.kick = 1; if (p.ch) p.ch.kick = .25; const c = g.wonder ? 0xff5a1a : 0xffa24a; this.fx.muzzle(m, g.sup ? .16 : g.pellets ? .7 : g.d > 50 ? .8 : .42, c, p.local >= 0 ? 1 + p.local : 0); if (!g.rocket) for (const e of ends) this.fx.tracer(m, e, g.wonder ? 0xff4a10 : 0xffd9a0); const [d, pan] = this.hear(p); gunSnd(g.id, d, pan, g.sup, wall(p)); p.last = this.clock; if (!g.sup) p.loud = this.clock; }
+  // a round struck something: one set of sounds for every gun, louder for a heavy fast one. m: what it hit
+  struck(m, x, y, z) {
+    const g = this.ball; if (!g || this.clock < (this.stT || 0)) return; const [d, pan] = this.hear({ x, z }); if (d > 75) return; const a = this.locals.find(Boolean), up = a ? Math.abs(y - a.y - 1.5) : 0, j = JOULE[g.id] ?? 500, v = (j / 1500) ** .32 * (g.sup ? .8 : 1) / (1 + Math.hypot(d, up) * .06); this.stT = this.clock + (g.pellets ? .012 : .03); strike(m, v, pan, Math.min(.2, d / 343), j);
+  }
+  fireFx(p, gi, ends, left = 0) { this.ball = this.def(p, gi); this.fx.ears = this; p.ins = null; this.reel?.shot(p, gi, ends, left); const sd = (left ? -.2 : .2) + (p.lx || 0); const g = this.def(p, gi); if (g.rocket) this.backblast(p); else { const o = { x: p.x + Math.cos(p.yaw) * (p.lx || 0), y: p.y + p.eye, z: p.z - Math.sin(p.yaw) * (p.lx || 0) }; for (const e of ends) this.sm.shot(o, e, p, g.d * (g.pellets || 1) / ends.length); } const m = p.local >= 0 && p.vm ? p.vm(left) : v3(p.x - Math.sin(p.yaw) * .85 + Math.cos(p.yaw) * sd, p.y + p.eye - .22, p.z - Math.cos(p.yaw) * .85 - Math.sin(p.yaw) * sd); p.kick = 1; if (p.ch) p.ch.kick = .25; const c = g.wonder ? 0xff5a1a : 0xffa24a; this.fx.muzzle(m, g.sup ? .16 : g.pellets ? .7 : g.d > 50 ? .8 : .42, c, p.local >= 0 ? 1 + p.local : 0); if (!g.rocket) for (const e of ends) this.fx.tracer(m, e, g.wonder ? 0xff4a10 : 0xffd9a0); const [d, pan] = this.hear(p); gunSnd(g.id, d, pan, g.sup, wall(p)); p.last = this.clock; if (!g.sup) p.loud = this.clock; }
   // where somebody else's bullet landed: only the end point travels, so look the wall up here. Close shots only, at most 12 a second each
   landed(p, e) {
     if (!(this.clock >= (p.imT || 0)) || this.hear(e)[0] > 45) return; p.imT = this.clock + .08; const o = v3(p.x, p.y + p.eye, p.z), d = e.clone().sub(o), l = d.length(); if (!(l > .3 && l < 200)) return; d.divideScalar(l);

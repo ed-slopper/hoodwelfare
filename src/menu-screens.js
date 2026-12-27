@@ -38,6 +38,14 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Bullet drop', 'Rifle and sniper rounds fall on the way. Aim a little high on long shots.'],
+  ['Hear what you hit', 'Walls, metal, wood, dirt, glass, water and people all sound different when a bullet lands.'],
+  ['Lasers', 'From the hip a gun with a laser is as accurate as aiming.'],
+  ['Corner lean stays', 'You stay out past the corner while you look around, until you really turn away.'],
+  ['Straight back in', 'Leaving the menu gives the mouse back to the game by itself.'],
+  ['No more hitch', 'The first kill no longer stops the picture for a moment.'],
+  ['Straight to the attachments', 'Pick a gun in Create a Class and its attachments open right away.'],
+  ['Heavier guns', 'Every gun has more bass and punch and less of the thin, tinny top. The hit marker has a new sound too.'],
   ['F to respawn', 'Press F after you die to skip the killcam and get back in.'],
   ['Donuts in the Parking Lot', 'About once a minute somebody does donuts in the middle of the lot. Hear the engine rev, get out of the ring.'],
   ['Chicago Mall', 'You come off the escalators behind cover now, and the sides of the escalators are closed. Better boxes, chairs, theft gates and gas tanks.'],

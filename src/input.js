@@ -2,14 +2,15 @@
 import { phone, Touch, padUI, tapped } from './touch.js';
 export const settings = Object.assign({ sens: 1, pad: 1, touch: 1, quality: phone ? 'low' : 'med', look: 2, full: true, kc: true, gore: true, invert: false }, (() => { try { return JSON.parse(localStorage.getItem('hw_set') || '{}'); } catch { return {}; } })());
 const keys = new Set(), pressed = new Set(); let mdx = 0, mdy = 0, wheel = 0, mb = [0, 0, 0];
-export let locked = false;
+export let locked = false; let free = false; // free: the lock is on its way, the mouse works as if it were there
+export function loose(on) { free = on; document.body.classList.toggle('loose', on); }
 export function initInput(canvas, onUnlock) {
   addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return; if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Quote', 'Slash'].includes(e.code) && document.body.classList.contains('playing')) e.preventDefault(); if (e.ctrlKey && document.body.classList.contains('playing')) e.preventDefault(); if (!e.repeat) pressed.add(e.code); keys.add(e.code); });
   addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => { keys.clear(); mb = [0, 0, 0]; });
-  addEventListener('mousemove', e => { if (locked) { mdx += Math.max(-300, Math.min(300, e.movementX)); mdy += Math.max(-300, Math.min(300, e.movementY)); } });
-  addEventListener('mousedown', e => { if (e.button === 1 && document.body.classList.contains('playing')) e.preventDefault(); /* no scroll wheel cross */ if (locked) { mb[e.button] = 1; pressed.add('M' + e.button); } }); addEventListener('mouseup', e => mb[e.button] = 0); addEventListener('wheel', e => { if (locked) wheel += Math.sign(e.deltaY); }, { passive: true });
+  addEventListener('mousemove', e => { if (locked || free) { mdx += Math.max(-300, Math.min(300, e.movementX)); mdy += Math.max(-300, Math.min(300, e.movementY)); } });
+  addEventListener('mousedown', e => { if (e.button === 1 && document.body.classList.contains('playing')) e.preventDefault(); /* no scroll wheel cross */ if (locked || free) { mb[e.button] = 1; pressed.add('M' + e.button); } }); addEventListener('mouseup', e => mb[e.button] = 0); addEventListener('wheel', e => { if (locked) wheel += Math.sign(e.deltaY); }, { passive: true });
   addEventListener('contextmenu', e => { if (document.body.classList.contains('playing')) e.preventDefault(); });
-  document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === canvas; if (!locked) { mb = [0, 0, 0]; keys.clear(); onUnlock(); } });
+  document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === canvas; if (locked) loose(false); else { mb = [0, 0, 0]; keys.clear(); onUnlock(); } });
 }
 export const down = k => keys.has(k), hit = k => pressed.has(k);
 export function endFrame() { pressed.clear(); mdx = mdy = wheel = 0; }

@@ -30,6 +30,8 @@ const sm = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); retur
 export const aside = t => sm(0, .08, t) * (1 - sm(.38, .56, t));
 // with the knife on the gun, the gun goes in: back a little, hard forward, and home
 export const thrust = t => sm(.05, .13, t) * (1 - sm(.2, .5, t)) - .35 * sm(0, .05, t) * (1 - sm(.05, .11, t));
+// how much of the running pose is left: the arm comes up straight for the stroke and goes back to running after it
+export const steadyRun = t => 1 - sm(-.02, .06, t) * (1 - sm(.42, .6, t));
 export const cutting = t => t < .46;
 // looking at the knife: up in front, flat side round to the other, then once over in the air
 const SHOW = [[0, 0, 0, 0, 0, 0, 0], [.5, -.11, .07, .01, -.15, .2, .95], [.8, -.115, .075, .01, -.1, .22, 1.05], [1.2, -.1, .07, .01, .1, .24, -1.15], [1.42, -.09, .05, .01, 0, .1, -.2], [2.1, -.09, .04, .01, 0, .1, -.1], [2.55, 0, 0, 0, 0, 0, 0], [3, 0, 0, 0, 0, 0, 0]], UP = [1.5, 2.06];

@@ -51,7 +51,7 @@ export function wander(p, g, dt, steady, easy) {
 // the cone bullets land in, in radians. The crosshair draws this same number, so it never lies
 export function spreadOf(p, g) {
   const mv = Math.min(1.2, Math.hypot(p.vx, p.vz) / 4.9), b = p.bloom, a = p.adsF >= 1 ? 1 : (p.adsF || 0) * .7, hip = g.sp * (g.pellets ? .9 + .2 * b : .58 + .8 * b) * (p.prone ? .55 : p.crouch ? .75 : 1) + mv * .013, aim = g.ads * (1 + .5 * b) + mv * .0035;
-  return (hip + (aim - hip) * a) * (p.ground ? 1 : 1.6);
+  return (g.las && !g.ak ? Math.min(hip, aim) : hip + (aim - hip) * a) * (p.ground ? 1 : 1.6);
 }
 // one shot's worth of recoil on the shooter's own camera
 export function recoil(p, g) { const F = g.F || FEEL[g.id], r = Math.random() * 2 - 1, k = (p.adsF >= 1 ? 1 : 1.15) * (p.prone ? g.bi ? .3 : .7 : g.bi && p.crouch ? .75 : 1); p.pk.x.w = p.pk.y.w = F.w; p.pk.x.hit(F.cam * k * (.9 + Math.random() * .2)); p.pk.y.hit(F.cam * F.side * r * k); p.shots = (p.shots || 0) + 1; return [F.climb * k, F.climb * F.side * (Math.random() * 1.5 - .75)]; }

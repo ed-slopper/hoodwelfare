@@ -10,7 +10,7 @@ export const ATT = [
   { id: 'can', sl: 'Muzzle', n: 'Oil Filter', d: 'Quiet. Firing does not show you on the map. Less range.' },
   { id: 'brake', sl: 'Muzzle', n: 'Fat Brake', d: 'A quarter less kick. Raises slightly slower.' },
   { id: 'grip', sl: 'Under', n: 'Broom Handle', d: 'Recoil climbs less and stops wandering.' },
-  { id: 'laser', sl: 'Under', n: 'Cat Laser', d: 'A third tighter from the hip.' },
+  { id: 'laser', sl: 'Under', n: 'Cat Laser', d: 'From the hip as accurate as aiming.' },
   { id: 'ext', sl: 'Magazine', n: 'Tall Mag', d: '40% more in the gun. Reloads a little slower.' },
   { id: 'fast', sl: 'Magazine', n: 'Taped Mags', d: 'Reloads 28% faster.' },
   // saved classes and other players keep these by their place in the list: new ones only ever go at the end
@@ -74,7 +74,7 @@ export function statsFor(gi, m = 0, k = 0) {
   const g = GUNS[gi]; if (!g || !m && !k) return g; const key = gi + '.' + m + '.' + k; if (memo.has(key)) return memo.get(key); const o = { ...g }, F = o.F = { ...FEEL[g.id] }, L = g.slot !== 2, has = b => m & b, p = id => k & pbit(id);
   if (has(DOT)) { F.up *= .92; o.zoom = Math.max(o.zoom, 1.35); o.optic = 1; } if (has(SCOPE)) { F.up *= 1.15; o.zoom = L ? 2.8 : 2.4; o.ads *= .8; o.optic = 1; }
   if (has(CAN)) { o.sup = 1; o.fall = [g.fall[0] * .78, g.fall[1] * .85, g.fall[2]]; F.cam *= .92; } if (has(BRAKE)) { for (const q of ['cam', 'climb', 'push', 'tip']) F[q] *= .75; F.up *= 1.06; } if (has(GRIP)) { F.climb *= .72; F.side *= .6; F.roll *= .7; }
-  if (has(LASER)) o.sp *= .67; if (has(EXT)) { o.mag = Math.ceil(g.mag * (g.slot !== 2 ? 1.4 : g.mag > 20 ? 1.5 : 2)); o.rl *= 1.1; } if (has(FAST)) o.rl *= .72;
+  if (has(LASER)) { o.sp *= .67; o.las = 1; } if (has(EXT)) { o.mag = Math.ceil(g.mag * (g.slot !== 2 ? 1.4 : g.mag > 20 ? 1.5 : 2)); o.rl *= 1.1; } if (has(FAST)) o.rl *= .72;
   if (has(GLASS | IRON) && g.scope) { o.scope = 0; o.zoom = has(IRON) ? 1.85 : has(SCOPE) ? 2.8 : 1.7; F.up *= has(IRON) ? .72 : .85; o.mob *= 1.04; o.ads = Math.max(o.ads, .0012); } else if (has(IRON)) { F.up *= .82; F.out *= .85; o.zoom = Math.max(1.25, g.zoom * .92); o.mob *= 1.03; }
   if (has(HOLO)) { o.zoom = Math.max(o.zoom, 1.4); F.up *= .95; F.cam *= .95; o.optic = 1; } if (has(TUBE)) { o.zoom = L ? 2.15 : 1.7; o.ads *= .85; o.optic = 1; } if (has(ACOG)) { o.zoom = 3.4; F.up *= 1.18; o.ads *= .75; o.optic = 1; } if (has(HI)) { o.zoom = 8; F.up *= 1.12; }
   if (has(CHOKE)) { o.sp *= .75; o.ads *= .75; o.fall = [o.fall[0] * 1.1, o.fall[1] * 1.1, o.fall[2]]; }
