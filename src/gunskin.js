@@ -44,7 +44,7 @@ export function bakeShade(geos) {
 }
 
 const HEAD = `
-uniform mat3 normalMatrix;uniform highp sampler2DArray gDet;uniform highp sampler3D gVol;uniform vec3 gO;uniform vec3 gS;uniform vec4 gFin;uniform vec3 gF2;uniform vec3 gF3;
+uniform mat3 normalMatrix;uniform highp sampler2DArray gDet;uniform highp sampler3D gVol;uniform vec3 gO;uniform vec3 gS;uniform vec4 gFin;uniform vec3 gF2;uniform vec3 gF3;uniform sampler2D gPic;
 varying vec3 vB;varying vec3 vO;varying vec4 vS;
 vec3 gBump;float gSun=1.,gAO,gRough,gMetal,gSpec;
 float lum(vec3 c){return dot(c,vec3(.3,.59,.11));}
@@ -52,7 +52,8 @@ float gH(vec2 i){return fract(sin(dot(i,vec2(127.1,311.7)))*43758.5453);}
 float gN(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(gH(i),gH(i+vec2(1,0)),f.x),mix(gH(i+vec2(0,1)),gH(i+vec2(1,1)),f.x),f.y);}
 // painted patterns, laid on from the side and wrapped a little over the top. s: metres
 vec3 gPat(vec3 p,vec3 n){vec2 s=vec2(p.z,p.y+p.x*.8),q=vec2(0.),f=vec2(0.);float t=gFin.w;vec3 o=gFin.rgb;
-  if(t<3.5){float a=gN(s*34.)*.65+gN(s*78.+7.)*.35,b=gN(s*30.+31.)*.65+gN(s*70.+3.)*.35;o=mix(mix(o,gF2,smoothstep(.5,.53,a)),gF3,smoothstep(.62,.65,b));}
+  if(gFin.w>9.2&&gFin.w<9.8){ /* a picture, laid on from three sides, the right way round on each */vec3 b=n*n;b*=b;b/=b.x+b.y+b.z;vec2 z=1./gF2.xy;o=texture2D(gPic,vec2(n.x<0.?p.z:-p.z,p.y)*z).rgb*b.x+texture2D(gPic,vec2(p.x,-p.z)*z).rgb*b.y+texture2D(gPic,vec2(n.z<0.?-p.x:p.x,p.y)*z).rgb*b.z;}
+  else if(t<3.5){float a=gN(s*34.)*.65+gN(s*78.+7.)*.35,b=gN(s*30.+31.)*.65+gN(s*70.+3.)*.35;o=mix(mix(o,gF2,smoothstep(.5,.53,a)),gF3,smoothstep(.62,.65,b));}
   else if(t<4.5){float k=abs(fract(s.x*46.+s.y*22.+gN(s*26.)*3.4)-.5)*2.;o=mix(gF2,o,smoothstep(.42,.5,k+gN(s*60.)*.22-.1));}
   else if(t<5.5){q=floor(s*210.);float a=gN(q*.17)+gH(q)*.28;o=a>.86?gF3:a>.58?gF2:o;}
   else if(t<6.5){q=s*vec2(34.,72.);q.x+=step(1.,mod(q.y,2.))*.5;f=fract(q);o=mix(gF3,mix(o,gF2,gH(floor(q))),step(.05,f.x)*step(f.x,.97)*step(.1,f.y)*step(f.y,.94));}
@@ -75,13 +76,13 @@ const BODY = `
   float dirt=smoothstep(.1,.62,o1),deep=smoothstep(.08,.6,o2);gAO=(1.-.72*dirt)*(1.-.6*deep);
   float open=smoothstep(.46,.2,o0)*(1.-dirt);
   float thin=smoothstep(.27,.12,o0);w*=1.-.8*thin;open*=1.-.8*thin;vec3 c=diffuseColor.rgb;gRough=vS.y;gMetal=vS.z;gSpec=1.;
-  if(gFin.w>1.5&&gFin.w<2.5||gFin.w>7.5&&gFin.w<8.5||gFin.w>9.5){ if(ty<6.5){vec3 fc=gFin.w<2.5?gFin.rgb:gFin.w<8.5?.42+.4*cos(6.283*(vec3(0.,.33,.67)+n.y*.55+n.x*.35+p.z*2.6+p.y*3.+m1*.25)):gPat(p,n);c=fc*(.55+.45*smoothstep(.0,.25,lum(c)));gMetal=1.;gRough=.17+.2*sm*m1+(wood||poly?.1:0.);gBump*=metal?.1:.2;gSpec=2.6;
+  if(gFin.w>1.5&&gFin.w<2.5||gFin.w>7.5&&gFin.w<8.5||gFin.w>9.5){ if(ty<6.5){vec3 fc=gFin.w<2.5?gFin.rgb:gFin.w<8.5?.42+.4*cos(6.283*(vec3(0.,.33,.67)+n.y*.55+n.x*.35+p.z*2.6+p.y*3.+m1*.25)):gPat(p,n);c=fc*(.55+.45*smoothstep(.0,.25,lum(c)));gMetal=1.;gRough=(gFin.w>9.6&&gFin.w<9.8?.34:.17)+.2*sm*m1+(wood||poly?.1:0.);if(gFin.w>9.6&&gFin.w<9.8){gMetal=.6;c*=1.5;}gBump*=metal?.1:.2;gSpec=2.6;
     // gold that has been carried for years: dull, rubbed to dark metal on the edges, scratched, old dirt in the corners
     if(gFin.w>2.1&&gFin.w<2.4){float e=w*.62+open*.34+(m2-.5)*.95+(m1-.5)*.6+(d.w-.55)*.6,kx=smoothstep(.45,.9,e),sc=smoothstep(.44,.26,d.w)*smoothstep(.42,.66,m1),pat=smoothstep(.35,.7,m1*.6+m2*.4);
       c*=mix(vec3(.60,.58,.74),vec3(.80,.80,1.0),pat);c=mix(c,vec3(.16,.135,.10),kx*.5);c=mix(c,c*1.5+.02,sc*.45*(1.-dirt));gRough=clamp(.33+.2*sm+.2*(1.-pat)-.08*kx,.24,.8);gBump*=2.6;gSpec=1.9;
       float gd=clamp(dirt*.85+deep*.3,0.,1.)*(.6+.6*m2);c=mix(c,vec3(.035,.027,.018),clamp(gd,0.,1.)*.8);gRough=mix(gRough,.85,gd*.8);gMetal*=1.-.6*gd;}} }
   else {
-    if(gFin.w>.5&&ty<6.5&&!(metal&&vS.y<.26)){c=(gFin.w>2.5?gPat(p,n):gFin.rgb)*(.42+.75*smoothstep(0.,.2,lum(c)))*(wood?.55+.8*d.w:1.);if(metal||wood){gRough=.44;gMetal=.12;}}
+    if(gFin.w>.5&&ty<6.5&&!(metal&&vS.y<.26)){c=(gFin.w>2.5?gPat(p,n):gFin.rgb)*(gFin.w>9.2?(.74+.3*smoothstep(0.,.2,lum(c)))*(wood?.8+.4*d.w:1.):(.42+.75*smoothstep(0.,.2,lum(c)))*(wood?.55+.8*d.w:1.));if(metal||wood){gRough=.44;gMetal=.12;}}
     if(metal){
       float L0=lum(c),br=smoothstep(.06,.25,L0);
       gRough=clamp(gRough*mix(.82+.4*sm,.78+.22*sm,br)+mix(.05,.03,br)*(m1-.5),.13,.9);c*=mix(.96+.08*m1,.95+.08*m1,br)+mix(.06,.16,br)*(d.w*2.-1.);
@@ -109,11 +110,17 @@ export function farParts(m) {
   m.onBeforeRender = (r, s, cam) => { const a = m.matrixWorld.elements, b = cam.matrixWorld.elements; if (cam.isPerspectiveCamera && Math.hypot(a[12] - b[12], a[13] - b[13], a[14] - b[14]) * cam.fov > 300) few(); };
   m.onBeforeShadow = few; m.onAfterRender = m.onAfterShadow = all;
 }
+// the pictures come when a gun first wears them; until then the plain colour of it
+const PICS = new Map(), flat = c => { const k = new THREE.Color(c).getRGB({ r: 0, g: 0, b: 0 }, THREE.SRGBColorSpace), t = new THREE.DataTexture(new Uint8Array([k.r * 255, k.g * 255, k.b * 255, 255]), 1, 1); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; }, none = flat('#808080');
+export function skinPic(f) {
+  if (!f?.pic) return { u: { value: none }, ok: true }; const n = f.pic[0]; if (PICS.has(n)) return PICS.get(n); const e = { u: { value: flat(f.c) }, ok: false }; PICS.set(n, e);
+  e.p = new Promise(end => new THREE.TextureLoader().load(new URL(`../assets/skins/${n}.avif${new URL(import.meta.url).search}`, import.meta.url).href, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; e.u.value.dispose(); e.u.value = t; e.ok = true; end(); }, undefined, () => { e.ok = true; end(); })); return e;
+}
 /* f: a FINISH entry, shade: what bakeShade returned for this gun */
 export function gunMaterial(f, shade) {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1, metalness: 1 }), fin = new THREE.Vector4(1, 1, 1, 0); if (f?.ice || f?.p || f?.pt) { const c = new THREE.Color(f.c); fin.set(c.r, c.g, c.b, f.ice ? f.old ? 2.2 : 2 : f.pt || 1); } const f2 = new THREE.Color(f?.c2 || '#000'), f3 = new THREE.Color(f?.c3 || '#000');
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1, metalness: 1 }), fin = new THREE.Vector4(1, 1, 1, 0); if (f?.ice || f?.p || f?.pt || f?.pic) { const c = new THREE.Color(f.c); fin.set(c.r, c.g, c.b, f.ice ? f.old ? 2.2 : 2 : f.pic ? f.foil ? 9.7 : 9.3 : f.pt || 1); } const f2 = new THREE.Color(f?.c2 || '#000'), f3 = new THREE.Color(f?.c3 || '#000'); if (f?.pic) { const k = f.pic[1] === 1 ? .115 : .17; /* metres, the lettered ones smaller */ f2.setRGB(f.pic[1] * k, f.pic[2] * k, 0); } const pic = skinPic(f).u;
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { gDet: { value: DET }, gVol: { value: shade?.t || FLAT }, gO: { value: shade?.o || new THREE.Vector3() }, gS: { value: shade?.s || new THREE.Vector3() }, gFin: { value: fin }, gF2: { value: f2 }, gF3: { value: f3 } });
+    Object.assign(s.uniforms, { gDet: { value: DET }, gVol: { value: shade?.t || FLAT }, gO: { value: shade?.o || new THREE.Vector3() }, gS: { value: shade?.s || new THREE.Vector3() }, gFin: { value: fin }, gF2: { value: f2 }, gF3: { value: f3 }, gPic: pic });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 surf;attribute float wear;varying vec3 vB;varying vec3 vO;varying vec4 vS;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB=position;vO=normal;vS=vec4(surf,wear);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + HEAD).replace('#include <color_fragment>', '#include <color_fragment>\n' + BODY)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=clamp(gMetal,0.,1.);')
@@ -123,5 +130,5 @@ export function gunMaterial(f, shade) {
       {vec3 r=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix);float z=atan(r.x,r.z),top=.36+.1*sin(z*3.)+.07*sin(z*7.+1.),s=gRough*.45+.05;radiance*=gSpec*mix(1.2,.46,smoothstep(top+s,top-s,r.y)*smoothstep(-.4,-.08,r.y)*step(1.01,gSpec));}`)
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=gAO;reflectedLight.indirectSpecular*=gAO*gAO;reflectedLight.directDiffuse*=mix(1.,gAO,.55);reflectedLight.directSpecular*=mix(1.,gAO,.8)*gSun;'); shadePatch(s, true);
   }; m.vs = 1;
-  m.customProgramCacheKey = () => 'gun5'; return m;
+  m.customProgramCacheKey = () => 'gun6'; return m;
 }

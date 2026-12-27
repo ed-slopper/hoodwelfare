@@ -38,6 +38,7 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['36 new skins', 'Cloud camos, paisley, tweed, denim, quilted leather, trap curtains and more, for every gun. Six are open from the start, the rest come every five kills with that gun.'],
   ['Capture the Flag', 'A new mode. Take their flag from its pole, bring it to yours. First to three.'],
   ['Red and blue', 'Your side is always blue and theirs always red, on the flags, the bandanas and everything written in the match.'],
   ['Graffiti', 'The bubble letters are gone. The walls are tagged with marker and spray paint, and killcam, kills and rounds are written in the same hand.'],

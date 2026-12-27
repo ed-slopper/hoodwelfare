@@ -43,7 +43,7 @@ export function withPick(c, s, i) {
 }
 // what can be picked: { i, t name, d text, on, lock?: level needed, no?: cannot be used, gun?: [gun, finish, mask, look at], icon?, tag? }
 // easiest skin first
-const hard = i => { const f = FINISH[i]; return !i ? 0 : f.pr ? 1e4 + f.pr : f.all ? 9e3 : f.k || f.hs * 3.5; };
+const hard = i => { const f = FINISH[i]; return !i ? 0 : f.pr ? 1e4 + f.pr : f.all ? 9e3 : f.k ?? f.hs * 3.5; };
 // prof decides what is open; lock says what is missing
 export function choices(c, s, prof) {
   const lv = (kind, id) => priv || isOpen(prof, kind, id) ? {} : { lock: 'Level ' + openAt(kind, id) };

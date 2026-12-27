@@ -18,6 +18,7 @@ import { LOOK, WET } from './surface.js';
 import { statsFor, cleanLoad, dots, AKIMBO } from './kit.js';
 import { TWO } from './grips.js';
 import { inkReady } from './graffiti.js';
+import { skinPic } from './gunskin.js';
 import { newClasses, loadOf, packed, classes, picked, cleanClasses, isPrivate, inPrivate, usePrivate, moved, setups } from './cac.js';
 import { levelAt, code, migrate } from './ranks.js';
 import { Progress } from './progress.js';
@@ -223,9 +224,9 @@ function lights(foci) { const L = world.lamps.filter(l => !world.day || !l.cone)
 /* ---------- gun pictures ---------- */
 const pics = new Map(); let PS;
 function gunPic(i, fin = 0, mask = 0) {
-  const key = `${i}.${fin}.${mask}`; if (pics.has(key)) return pics.get(key); const W = 640, H = 260; if (!PS) { PS = { s: new THREE.Scene(), c: new THREE.OrthographicCamera(-1, 1, 1, -1, .01, 5), t: new THREE.WebGLRenderTarget(W, H, { samples: 4, type: THREE.HalfFloatType }) }; const k = new THREE.DirectionalLight(0xfff1dd, 3.4), f = new THREE.DirectionalLight(0x9fc0ff, 1.6); k.position.set(-2, 3, -1.4); f.position.set(-1.5, -.4, 2); PS.s.add(k, f, new THREE.HemisphereLight(0xffffff, 0x555555, 1.5)); PS.s.environment = envs.day; PS.s.environmentIntensity = .7; }
+  const key = `${i}.${fin}.${mask}`; if (pics.has(key)) return pics.get(key); const inked = skinPic(FINISH[fin]).ok, W = 640, H = 260; if (!PS) { PS = { s: new THREE.Scene(), c: new THREE.OrthographicCamera(-1, 1, 1, -1, .01, 5), t: new THREE.WebGLRenderTarget(W, H, { samples: 4, type: THREE.HalfFloatType }) }; const k = new THREE.DirectionalLight(0xfff1dd, 3.4), f = new THREE.DirectionalLight(0x9fc0ff, 1.6); k.position.set(-2, 3, -1.4); f.position.set(-1.5, -.4, 2); PS.s.add(k, f, new THREE.HemisphereLight(0xffffff, 0x555555, 1.5)); PS.s.environment = envs.day; PS.s.environmentIntensity = .7; }
   const m = gunMesh(i, fin, mask).clone(); PS.s.add(m); m.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(m), c = b.getCenter(new THREE.Vector3()), d = b.getSize(new THREE.Vector3()), h = Math.max(d.z / W * H, d.y) * .56, C = PS.c; C.top = h; C.bottom = -h; C.left = -h * W / H; C.right = h * W / H; C.position.set(-1, c.y, c.z); C.lookAt(0, c.y, c.z); C.updateProjectionMatrix(); const old = R.getRenderTarget(), a = R.getClearAlpha(), col = R.getClearColor(new THREE.Color()); R.setClearColor(0, 0); R.setRenderTarget(PS.t); R.clear(); R.render(PS.s, C); const px = new Uint16Array(W * H * 4); R.readRenderTargetPixels(PS.t, 0, 0, W, H, px); R.setRenderTarget(old); R.setClearColor(col, a); m.removeFromParent();
-  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), im = g.createImageData(W, H), hf = THREE.DataUtils.fromHalfFloat; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const q = ((H - 1 - y) * W + x) * 4, o = (y * W + x) * 4, al = hf(px[q + 3]); for (let j = 0; j < 3; j++) { const v = al > .01 ? hf(px[q + j]) / al : 0; im.data[o + j] = 255 * Math.min(1, (v / (1 + v * .25)) ** (1 / 2.2)); } im.data[o + 3] = al * 255; } g.putImageData(im, 0, 0); const u = cv.toDataURL(); pics.set(key, u); return u;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), im = g.createImageData(W, H), hf = THREE.DataUtils.fromHalfFloat; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const q = ((H - 1 - y) * W + x) * 4, o = (y * W + x) * 4, al = hf(px[q + 3]); for (let j = 0; j < 3; j++) { const v = al > .01 ? hf(px[q + j]) / al : 0; im.data[o + j] = 255 * Math.min(1, (v / (1 + v * .25)) ** (1 / 2.2)); } im.data[o + 3] = al * 255; } g.putImageData(im, 0, 0); const u = cv.toDataURL(); if (inked) pics.set(key, u); /* a skin still on its way is drawn again when it is here */ return u;
 }
 
 // after a switch of the graphics setting: all shaders for it are made while the menu still covers the match

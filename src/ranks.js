@@ -31,7 +31,7 @@ export const attNeed = (gi, i) => attPath(gi).find(q => q[0] === i)?.[1] ?? 0, a
 // skins: k kills or hs headshots with that gun, pr a prestige, all every other skin that is not a prestige one. Heavy guns need half the headshots
 const need = (f, gi) => f.hs ? GUNS[gi].rocket ? f.hs * 2 : ['sweeper', 'pastdue', 'twin'].includes(GUNS[gi].id) ? Math.ceil(f.hs / 2) : f.hs : f.k || 0;
 export function skinLeft(p, gi, i) { // '' when open, else what is missing
-  const f = FINISH[i]; if (!i || has(p, 'f:' + i)) return ''; if (f.pr) return (p.pr | 0) >= f.pr ? '' : 'Prestige ' + f.pr; if (f.all) return FINISH.every((q, j) => q.pr || q.all || !skinLeft(p, gi, j)) ? '' : 'All other skins';
+  const f = FINISH[i]; if (!i || has(p, 'f:' + i)) return ''; if (f.pr) return (p.pr | 0) >= f.pr ? '' : 'Prestige ' + f.pr; if (f.all) return FINISH.every((q, j) => q.pr || q.all || q.pic || !skinLeft(p, gi, j)) ? '' : 'All painted skins';
   const n = need(f, gi), hs = f.hs && !GUNS[gi].rocket, v = hs ? p.st?.g?.[GUNS[gi].id]?.[1] || 0 : gunKills(p.st, GUNS[gi].id); return v >= n ? '' : `${v}/${n} ${hs ? 'headshots' : 'kills'}`;
 }
 // names of what a level gives

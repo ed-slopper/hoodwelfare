@@ -1,9 +1,9 @@
 // Pictures of the real gun models for the menus: seen slightly from the front, clear background, cropped to the gun.
 // One is made per frame, the wanted ones first, so opening a screen never stalls.
 import * as THREE from 'three';
-import { gunMesh } from './models.js';
+import { gunMesh, FINISH } from './models.js';
 import { AKIMBO, DRUM } from './kit.js';
-import { gunReady } from './gunskin.js';
+import { gunReady, skinPic } from './gunskin.js';
 let S, C, T, lut, px; const LONG = 900, TALL = 520, done = new Map(), wait = new Map(); let src, R, busy = false;
 const setup = () => {
   S = new THREE.Scene(); C = new THREE.OrthographicCamera(-1, 1, 1, -1, .01, 8); T = new THREE.WebGLRenderTarget(LONG, TALL, { samples: 4, type: THREE.HalfFloatType });
@@ -45,10 +45,11 @@ function paint(e, c, at) {
   const r = Math.min(2, devicePixelRatio || 1), W = e.width = Math.max(1, Math.round(e.clientWidth * r)), H = e.height = Math.max(1, Math.round(e.clientHeight * r)), g = e.getContext('2d'); g.imageSmoothingQuality = 'high';
   let k = Math.min(W / c.width, H / c.height), x = (W - c.width * k) * +(e.dataset.ax ?? .5), y = (H - c.height * k) / 2; if (at) { k = W / c.width * at[2]; x = W / 2 - at[0] * c.width * k; y = H / 2 - at[1] * c.height * k; x = Math.max(W - c.width * k, Math.min(0, x)); } g.drawImage(c, x, y, c.width * k, c.height * k); e.classList.add('ok');
 }
-function run() { let j; for (const [k, L] of wait) { L.e = L.e.filter(x => x[0].isConnected); if (!L.e.length) wait.delete(k); else if (!j || L.first > j.first) j = L; } if (!j) { busy = false; return; } wait.delete(j.k); const c = make(...j.a); done.set(j.k, c); if (done.size > 60) done.delete(done.keys().next().value); for (const [e, at] of j.e) if (e.dataset.k === j.k) paint(e, c, at); requestAnimationFrame(run); }
+function run() { let j; for (const [k, L] of wait) { L.e = L.e.filter(x => x[0].isConnected); if (!L.e.length) wait.delete(k); else if (!j || L.first > j.first) j = L; } if (!j) { busy = false; return; } wait.delete(j.k); const c = make(...j.a); done.set(j.k, c); if (done.size > 90) done.delete(done.keys().next().value); for (const [e, at] of j.e) if (e.dataset.k === j.k) paint(e, c, at); requestAnimationFrame(run); }
 // put gun i on canvas e. The canvas must have its size from css.
 export function gunOn(e, i, fin = 0, mask = 0, { at, first = 0, solo = 0 } = {}) {
   const k = `${i}.${fin}.${mask}.${solo}`; e.dataset.k = k; const c = get(k); if (c) { if (e.isConnected) paint(e, c, at); else requestAnimationFrame(() => e.isConnected && e.dataset.k === k && paint(e, c, at)); return; }
+  const s = skinPic(FINISH[fin]); if (!s.ok) { s.p.then(() => e.dataset.k === k && gunOn(e, i, fin, mask, { at, first, solo })); return; } /* its skin is still on the way */
   const q = wait.get(k) || { k, a: [i, fin, mask, solo], e: [], first: 0 }; q.e.push([e, at]); q.first = Math.max(q.first, first); wait.set(k, q); if (!busy) { busy = true; gunReady.then(() => requestAnimationFrame(run)); }
 }
 export const picsFrom = f => { src = f; }; // f gives { R: the renderer, envs }
