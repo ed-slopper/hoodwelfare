@@ -22,7 +22,7 @@ export function slim(P, ix, eps) {
 }
 const same = m => { m.updateMatrix(); const e = m.matrix.elements; return e[0] === 1 && e[5] === 1 && e[10] === 1 && !e[12] && !e[13] && !e[14]; };
 // a fresh map, before anything has looked up where its triangles are
-export function liteMap(g, M) {
+export function liteMap(g, M, loose = []) {
   for (const o of g.children) {
     const m = o.material, G = o.geometry, p = G?.attributes.position; if (!o.isMesh || o.isInstancedMesh || G.index || !p || !(p.array instanceof Float32Array) || p.isInterleavedBufferAttribute || p.count < 600 || Array.isArray(m) || !m.isMeshStandardMaterial || m.transparent || m === M.pane || m === M.glass || G.groups.length || !same(o)) continue;
     const [Q, keep] = slim(p.array, null, .042), order = [], parts = [], mx = t => (Q[t * 3] + Q[t * 3 + 3] + Q[t * 3 + 6]) / 3, mz = t => (Q[t * 3 + 2] + Q[t * 3 + 5] + Q[t * 3 + 8]) / 3, most = Math.min(MOST, Math.max(60, keep.length / 12)), long = t => { for (const a of [0, 2]) { const x = Q[t * 3 + a], y = Q[t * 3 + 3 + a], z = Q[t * 3 + 6 + a]; if (Math.max(x, y, z) - Math.min(x, y, z) > BIG) return true; } return false; };
@@ -31,6 +31,7 @@ export function liteMap(g, M) {
     const halve = L => { if (L.length < most) return done(L); let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const t of L) { const x = mx(t), z = mz(t); a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, z); d = Math.max(d, z); } if (Math.max(b - a, d - c) < 14) return done(L); const f = b - a > d - c ? mx : mz, V = Float32Array.from(L, f).sort(), v = V[V.length >> 1], A = L.filter(t => f(t) < v), B = L.filter(t => !(f(t) < v)); if (!A.length || !B.length) return done(L); halve(A); halve(B); };
     { const w = keep.filter(long); done(w); halve(w.length ? keep.filter(t => !long(t)) : keep); }
     for (const [k, a] of Object.entries(G.attributes)) { const s = a.itemSize, from = k === 'position' ? Q : a.array, to = new a.array.constructor(order.length * 3 * s); order.forEach((t, i) => { for (let j = 0; j < 3 * s; j++) to[i * 3 * s + j] = from[t * s + j]; }); G.setAttribute(k, new THREE.BufferAttribute(to, s, a.normalized)); }
+    { /* carts, chairs and grills are cut out of the map when somebody runs into them: tell them where their triangles went */ let at = null; for (const it of loose) { if (!it.part.some(q => q[0] === o)) continue; if (!at) { at = new Int32Array(p.count / 3).fill(-1); order.forEach((t, i) => { at[t / 3] = i; }); } it.part = it.part.flatMap(q => { if (q[0] !== o) return [q]; const T = []; for (let t = q[1]; t < q[1] + q[2]; t++) if (at[t] >= 0) T.push(at[t]); T.sort((a, b) => a - b); const R = []; for (const t of T) { const e = R.at(-1); if (e && e[1] + e[2] === t) e[2]++; else R.push([o, t, 1]); } return R; }); } }
     G.boundingSphere = G.boundingBox = null; if (parts.length > 1) o.userData.parts = parts;
   }
 }
