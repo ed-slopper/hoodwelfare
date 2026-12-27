@@ -38,6 +38,12 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['New knife swing', 'A big slash across the screen, with the arm where it belongs, also at a sprint.'],
+  ['Throwing knives', 'They stick when they hit straight on and ricochet off walls and floors at an angle.'],
+  ['Direct hits hurt', 'Hit somebody with a smoke, flash, stun or frag and it does a little damage.'],
+  ['Run right through it', 'Shopping carts, grills, chairs, tires and boxes go flying when you bump or shoot them.'],
+  ['Suburbs', 'A real neighborhood all around, a better truck, grill and porta potty, and a water tower that leaks when you shoot it.'],
+  ['Car glass', 'Every window on every car and truck breaks.'],
   ['Bullet drop', 'Rifle and sniper rounds fall on the way. Aim a little high on long shots.'],
   ['Hear what you hit', 'Walls, metal, wood, dirt, glass, water and people all sound different when a bullet lands.'],
   ['Lasers', 'From the hip a gun with a laser is as accurate as aiming.'],

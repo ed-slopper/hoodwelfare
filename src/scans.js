@@ -1,11 +1,14 @@
 // Photo-scanned walls, ground and props (Poly Haven, CC0), shrunk to about 4 MB. They stream in after the menu shows.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { shrink, phone } from './touch.js';
 import { liteProp } from './lite.js';
 import { unpack } from './unpack.js';
 import { WEAR } from './surface.js';
 const Q = new URL(import.meta.url).search, at = f => new URL('../assets/' + f + Q, import.meta.url).href, TL = new THREE.TextureLoader();
 const load = async (f, srgb, flip = false) => { const t = await TL.loadAsync(at(f)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.flipY = flip; shrink(t); if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+// the scan of the milk crate is open underneath: a moulded grid closes it
+function crateFloor({ g, e }) { g.computeBoundingBox(); const b = g.boundingBox, s = [(b.max.x - b.min.x) * e, (b.max.z - b.min.z) * e], c = [(b.max.x + b.min.x) / 2 * e, (b.max.z + b.min.z) / 2 * e], y = b.min.y * e + .02, L = []; for (const q of [0, 1]) for (let i = 0; i <= 8; i++) { const t = new THREE.BoxGeometry(q ? s[0] * .93 : .011, .012, q ? .011 : s[1] * .93), o = (i / 8 - .5) * s[q] * .91; t.translate(c[0] + (q ? 0 : o), y, c[1] + (q ? o : 0)); L.push(t); } return { e: 1, g: mergeGeometries(L), m: new THREE.MeshStandardMaterial({ color: '#5e1d19', roughness: .62, envMapIntensity: 1 }) }; }
 let props = null;
 function kinds() {
   return props ??= (async () => {
@@ -14,7 +17,7 @@ function kinds() {
       out[k] = { size: d.size, parts: await Promise.all(d.parts.map(async p => {
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Int16Array(B, p.p, p.n * 3), 3, true)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(B, p.nr, p.n * 3), 3, true)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(B, p.u, p.n * 2), 2)); g.setIndex(new THREE.BufferAttribute(p.w === 4 ? new Uint32Array(B, p.i, p.c) : new Uint16Array(B, p.i, p.c), 1));
         const [map, normalMap, arm] = await Promise.all([T(p.map, true), T(p.nor), T(p.arm)]); return { e: d.e, g: phone ? liteProp(g) : g, m: new THREE.MeshStandardMaterial({ map, normalMap, roughnessMap: arm, metalnessMap: arm, metalness: arm ? 1 : 0, roughness: 1, envMapIntensity: 1.3, side: p.a ? 2 : 0 }) };
-      })) };
+      })) }; if (k === 'tray') out[k].parts.push(crateFloor(out[k].parts[0]));
     })); return out;
   })().catch(e => { console.warn('props not loaded', e); return {}; });
 }

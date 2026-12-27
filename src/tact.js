@@ -1,7 +1,7 @@
 // The other grenade slot: smoke, stun and flashbang. And the throwing knife, which flies like one but ends in somebody
 import { play, deaf } from './audio.js';
 import { clamp } from './world.js';
-export const LIFE = 14, WIDE = 5.6, SOFT = new Set(['smoke', 'stun', 'flash']);
+export const KNOCK = 15, LIFE = 14, WIDE = 5.6, SOFT = new Set(['smoke', 'stun', 'flash']);
 // how big and how thick a cloud is after t seconds
 export const cloud = t => [WIDE * (1 - Math.exp(-t * 1.5)), clamp(t / .5, 0, 1) * clamp((LIFE - t) / 3.5, 0, 1)];
 // does the line from a to b go through thick smoke
@@ -30,14 +30,30 @@ export const Tact = {
     if (p.local >= 0) deaf(e.s, e.k); if (by && by !== p && by.local >= 0) this.hud?.hit(by.local, false); // he knows it worked
   },
   /* ---- the throwing knife ---- */
+  // is somebody he may hurt in the way of this throw? [who, how far]
+  inWay(own, o, dx, dy, dz, far, fat = 0) { let hit = null, at = far; if (own) for (const q of this.ps.values()) { if (q === own || !q.alive || !this.enemy(own, q)) continue; const top = q.prone ? .55 : q.crouch || q.slide > 0 ? 1.3 : 1.85, X = q.x - o.x, Z = q.z - o.z, k = clamp((X * dx + Z * dz) / (dx * dx + dz * dz || 1), 0, far), y = o.y + dy * k - q.y; if (Math.hypot(X - dx * k, Z - dz * k) < (q.prone ? .6 : .42) + fat && y > -.1 - fat && y < top + fat && k <= at) { at = k; hit = q; } } return hit && [hit, at]; },
+  // a grenade, a smoke, whatever: getting it thrown at you hurts a little, and he sees that it hit
+  knock(o, dt) {
+    const L = Math.hypot(o.vx, o.vy, o.vz); if (L < 5 || o.src) return false; const own = this.ps.get(o.by), dx = o.vx / L, dy = o.vy / L, dz = o.vz / L, w = this.world.ray(o.x, o.y, o.z, dx, dy, dz, L * dt + .05), far = Math.min(L * dt, w?.n ? w.t : 1e9); let c = this.inWay(own, o, dx, dy, dz, far, .06), mob = null;
+    if (!c && own) for (const m of this.mobs.values()) { if (!(m.hp > 0)) continue; const X = m.x - o.x, Z = m.z - o.z, k = clamp(X * dx + Z * dz, 0, far), y = o.y + dy * k - m.y; if (Math.hypot(X - dx * k, Z - dz * k) < .45 && y > 0 && y < 1.85) { mob = m; c = [m, k]; break; } } if (!c) return false;
+    const [q, k] = c; o.knk = true; o.x += dx * Math.max(0, k - .1); o.y += dy * Math.max(0, k - .1); o.z += dz * Math.max(0, k - .1); const n = (o.L.n || 'Grenade').toUpperCase(); if (mob) this.mobHurt(mob, 30, own, false, 0, 'GRENADE', o); else { this.damage(q, KNOCK, own, n, false, false, o); this.emit({ t: 'knk', i: own.id, x: +o.x.toFixed(1), y: +o.y.toFixed(1), z: +o.z.toFixed(1) }); }
+    if (o.L.id === 'gum' && q.alive) { o.stk = 1; o.on = q.id; o.oy = o.y - q.y; } else if (o.imp) o.fu = 0; else { o.vx *= -.18; o.vz *= -.18; o.vy = Math.max(0, o.vy * .2) + .8; } return true;
+  },
+  // stuck to somebody: it goes where they go
+  ride(o) { const q = this.ps.get(o.on); if (!q?.alive) { o.on = 0; o.stk = 0; return; } o.x = q.x - Math.sin(q.yaw) * .24; o.z = q.z - Math.cos(q.yaw) * .24; o.y = q.y + Math.min(o.oy, q.prone ? .4 : q.crouch ? 1 : 1.5); },
   tickKnife(o, dt) {
     const own = this.ps.get(o.by); if ((o.t -= dt) <= 0) return void this.props.delete(o.id);
     if (o.hp) { if (own?.alive && o.age > .5 && Math.hypot(own.x - o.x, own.z - o.z) < 1.15 && Math.abs(own.y + .8 - o.y) < 1.9 && own.nades < own.lethal.c + 1 && own.lethal.kn) { this.props.delete(o.id); this.emit({ t: 'kback', i: own.id }); } o.age = (o.age || 0) + dt; return; }
-    o.vy -= 8 * dt; const L = Math.hypot(o.vx, o.vy, o.vz) || 1, dx = o.vx / L, dy = o.vy / L, dz = o.vz / L, h = this.world.ray(o.x, o.y, o.z, dx, dy, dz, L * dt + .05), far = Math.min(L * dt, h?.n ? h.t : 1e9); let hit = null, at = far;
-    for (const q of this.ps.values()) { if (q === own || !q.alive || !own || !this.enemy(own, q)) continue; const top = q.prone ? .55 : q.crouch || q.slide > 0 ? 1.3 : 1.85, X = q.x - o.x, Z = q.z - o.z, k = clamp((X * dx + Z * dz) / (dx * dx + dz * dz || 1), 0, far), y = o.y + dy * k - q.y; if (Math.hypot(X - dx * k, Z - dz * k) < (q.prone ? .6 : .42) && y > -.1 && y < top && k <= at) { at = k; hit = q; } }
+    o.vy -= 8 * dt; const L = Math.hypot(o.vx, o.vy, o.vz) || 1, dx = o.vx / L, dy = o.vy / L, dz = o.vz / L, h = this.world.ray(o.x, o.y, o.z, dx, dy, dz, L * dt + .05), far = Math.min(L * dt, h?.n ? h.t : 1e9); const [hit, at] = this.inWay(own, o, dx, dy, dz, far) || [null, far];
     const rest = lie => { o.vx = o.vy = o.vz = 0; o.hp = lie ? 2 : 1; o.age = 0; o.t = 45; };
     if (hit) { o.x += dx * at; o.z += dz * at; this.damage(hit, 500, own, 'THROWING KNIFE', false, false, o); const f = this.world.ray(o.x, o.y, o.z, 0, -1, 0, 30); o.y = Math.max(.03, f ? o.y - f.t + .03 : .03); rest(true); return; }
-    if (h?.n && h.t <= L * dt + .05) { const k = Math.max(0, h.t - .03); o.x += dx * k; o.y += dy * k; o.z += dz * k; this.emit({ t: 'kstick', x: +o.x.toFixed(1), y: +o.y.toFixed(1), z: +o.z.toFixed(1) }); rest(h.n[1] > .5 && dy > -.45); if (o.hp === 2) o.y += .02; return; }
-    o.x += dx * L * dt; o.y += dy * L * dt; o.z += dz * L * dt; if (o.y < .03) { o.y = .03; rest(true); }
+    if (h?.n && h.t <= L * dt + .05) {
+      // point first and it goes in. At a slant, more than 45 degrees off, it skips away and slows down, the more the harder it hit. On the ground a slow one stays lying
+      const k = Math.max(0, h.t - .03), [nx, ny, nz] = h.n, inc = clamp(-(dx * nx + dy * ny + dz * nz), 0, 1), up = ny > .7; o.x += dx * k; o.y += dy * k; o.z += dz * k; const e = { t: 'kstick', x: +o.x.toFixed(1), y: +o.y.toFixed(1), z: +o.z.toFixed(1) };
+      if (inc > .7 && L > 6) { this.emit(e); rest(false); if (up) o.hp = 3; return; }
+      const f = .66 - .36 * inc, s = L * f; o.vx = (dx + 2 * inc * nx) * s; o.vy = (dy + 2 * inc * ny) * s; o.vz = (dz + 2 * inc * nz) * s; if (up) o.vy *= .8; o.x += nx * .02; o.y += ny * .02; o.z += nz * .02; o.yaw = Math.atan2(-o.vx, -o.vz);
+      if (up && s < 2.2) { rest(true); o.y += .01; } else this.emit({ ...e, b: Math.min(1, +(L * .04).toFixed(2)), n: h.n.map(v => +v.toFixed(1)), d: [dx, dy, dz].map(v => +v.toFixed(1)) }); return;
+    }
+    o.x += dx * L * dt; o.y += dy * L * dt; o.z += dz * L * dt; if (o.y < .03) o.y = .03;
   },
 };

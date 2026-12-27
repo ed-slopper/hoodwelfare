@@ -33,7 +33,7 @@ export class Trash {
   }
   puff(x, y, z, n, s) { for (let i = 0; i < n; i++) { const c = rand(.2, .34); this.G.fx.puff(x + rand(-.1, .1), y, z + rand(-.1, .1), rand(-1.8, 1.8), rand(.1, 1.7), rand(-1.8, 1.8), rand(.4, .9), .12 * s, rand(.5, .95) * s, c, c * .95, c * .86, .42, 3.2, -.2); } }
   burst(n, dx = 0, dz = 0, quiet) {
-    const j = this.W.junkL[n]; if (!j || this.off.has(n)) return false; this.off.add(n); if (j.col) j.col.on = false; if (j.o) { j.o.gone = true; for (const [m, i] of j.o.im || []) { m.setMatrixAt(i, Z4); m.instanceMatrix.needsUpdate = true; } } else this.sm.fold2(j);
+    const j = this.W.junkL[n]; if (!j || this.off.has(n)) return false; this.off.add(n); this.sm.lo?.gone(j); if (j.col) j.col.on = false; if (j.o) { j.o.gone = true; for (const [m, i] of j.o.im || []) { m.setMatrixAt(i, Z4); m.instanceMatrix.needsUpdate = true; } } else this.sm.fold2(j);
     // whatever stood on it comes down with it
     this.W.junkL.forEach((q, i) => { if (q !== j && q.y > j.y + .12 && q.y < j.y + j.h + .12 && Math.hypot(q.x - j.x, q.z - j.z) < j.r + .1) this.burst(i, dx, dz, quiet); });
     if (quiet) return true; const { x, z } = j, y = j.y, can = j.k === 'can' || j.k === 'canr' || j.k === 'bin', k = can ? 'bin' : j.k; this.fly(k, x, y, z, j.r, j.h, dx, dz, phone ? .5 : 1, j.c || '#7b8084'); this.puff(x, y + j.h * .5, z, can ? 9 : k === 'bag' ? 7 : 4, can ? 1.25 : 1); this.noise(x, z, can ? 'trashcan' : k === 'bag' ? 'trashbag' : 'trashbox'); return true;

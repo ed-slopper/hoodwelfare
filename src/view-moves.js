@@ -62,7 +62,17 @@ const NONE = {}, zero = () => [0, 0, 0, 0, 0, 0], mix = (a, b, k) => a.map((v, i
 /* A grenade: the gun sinks, the right hand comes up with it, the left pulls the pin and is gone. Then it is held back beside the head until it goes.
    down: how far the gun is away. r, l: [x, y, z, pitch, yaw, roll] of the hands from where the gun would be. pin: 0 in it, 1 pulled off with the left hand. have: still in the hand */
 const GH = { low: [.02, -.36, .08, .5, 0, 0], up: [-.075, .005, -.02, .55, .35, .1], back: [-.03, .11, -.12, 2.77, 0, 1.3], out: [-.1, .215, -.36, .72, 0, 1.95], end: [-.05, -.42, -.2, .8, 0, 1.95], guide: [.05, .125, -.15, 1.5, 0, -.2], lLow: [-.34, -.36, .06, .6, -.3, .2], lOn: [-.115, .035, .0, .5, -.75, .5], lOff: [-.25, .0, .04, .5, -.4, .9] };
+/* a throwing knife: the blade stands straight up all the way, back beside the head, then chopped over the top. The other hand stays out of it */
+const KH = { low: [.02, -.36, .08, .3, 0, 0], up: [-.03, -.02, -.04, .1, .06, 0], back: [.0, .075, .0, .62, .04, 0], out: [-.08, .03, -.3, .34, .02, .0], end: [-.05, -.42, -.2, .2, 0, .2] };
+function toss(q) {
+  const t = q.t, o = { down: q.s === 2 ? 1 - sm(t, UP - .2, UP) : sm(q.s ? 9 : t, 0, .13), have: !q.gone, pin: 2, lv: 0, rv: 1, rs: null, ls: null };
+  if (q.s === 0) o.r = mix(mix(KH.low, KH.up, sm(t, .05, .2)), KH.back, sm(t, .24, .4));
+  else if (q.s === 1) { const n = q.h; o.r = KH.back.map((x, i) => x + (i === 1 ? .003 * sin(n * 3.3) : i === 3 ? .02 * sin(n * 2.1) : 0)); }
+  else { const u = hit(t, .01, LET + .03), e = sm(t, UP - .24, UP - .08); o.r = mix(mix(KH.back, KH.out, u), KH.end, e); o.r[1] += .05 * sin(PI * cl(t / (LET + .03))); o.rv = e < .98 ? 1 : 0; }
+  return o;
+}
 function frag(q) {
+  if (q.L?.kn) return toss(q);
   const t = q.t, L = q.s === 0 ? t : 9, o = { down: q.s === 2 ? 1 - sm(t, UP - .2, UP) : sm(L, 0, .13), have: !q.gone, pin: L > .33 ? 1 : 0, lv: 0, rv: 1, rs: null, ls: null };
   if (q.s === 0) { o.r = mix(mix(GH.low, GH.up, sm(t, .07, .22)), GH.back, sm(t, .35, .46)); if (t > .4) o.rs = 'cock'; o.l = mix(mix(GH.lLow, GH.lOn, sm(t, .12, .26)), GH.lOff, hit(t, .3, .37)); if (t > .37) o.l = mix(GH.lOff, GH.guide, sm(t, .37, PULL)); if (t > .4) { o.ls = 'palm'; o.pin = 2; } o.lv = t > .1 ? 1 : 0; const j = go(t, .3, .33) * (1 - sm(t, .33, .4)); o.r = o.r.map((x, i) => x + [.012, .006, 0, 0, .08, -.1][i] * j); }
   else if (q.s === 1) { const w = Math.min(1, q.h * 2), n = q.h, m = [.003 * sin(n * 2.1), .003 * sin(n * 3.3) - .006 * w, .008 * w, .05 * w, 0, 0]; o.r = GH.back.map((x, i) => x + m[i]); o.l = GH.guide.map((x, i) => x + (i < 3 ? m[i] : 0)); o.rs = 'cock'; o.ls = 'palm'; o.lv = 1; o.pin = 2; }
