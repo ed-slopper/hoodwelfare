@@ -38,6 +38,9 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Round over', 'In Search & Destroy everybody stands still once a round is decided, until the next one loads.'],
+  ['Drum mags', 'New drums, facing the right way: a ribbed steel one for the Draco, a twin drum for the M4A1 with the bullets showing in the back, a chunky one for the MP5 and the pistols.'],
+  ['Public matches', 'The bots are a mix now: some have never held a gun, most are decent, one or two will carry the lobby.'],
   ['Dropped guns', 'The yellow circle under a gun on the ground is gone.'],
   ['Freezes fixed', 'The game could stop for good when a bullet passed where a trash bag or can had been shot to bits, and after a turn in the chopper gunner.'],
   ['Akimbo reload', 'Only the gun that needs bullets reloads, and one gun is quicker than two. The other one stays up and keeps shooting. The right one also shoots while the left hand is on the phone.'],

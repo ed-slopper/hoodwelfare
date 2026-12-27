@@ -50,6 +50,8 @@ export const Modes = {
     m.has = [0, 1].map(t => this.side(t).length); this.emit({ t: 'rnd', n: m.rn, a: m.atk, i: 0 });
   },
   // nothing runs out and nothing goes off between two rounds
+  /* the round is decided: everybody still on their feet stands where they are until the next one loads. The dead can go on watching the others */
+  still(p) { return this.over || !!this.snd && p.alive && this.md?.st === 'end'; },
   calm() { return !!this.snd && !this.over && /end|pre/.test(this.md?.st); },
   // the pack goes down here, on whatever is under it
   lay(x, y, z) { const m = this.md, f = this.world.ray(x, y + .6, z, 0, -1, 0, 40); m.bx = x; m.bz = z; m.by = f ? Math.max(0, y + .6 - f.t) : 0; if (m.by > 1.2 && !this.side(m.atk, true).some(p => !p.bot)) m.by = 0; /* bots only look for it downstairs */ },

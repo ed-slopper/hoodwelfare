@@ -40,12 +40,15 @@ const friends = (G, p) => { const L = []; for (const q of G.ps.values()) if (q !
 const foeProp = (G, p, o) => o.hp > 0 && (G.ffa ? o.by !== (p.hm || p.id) : o.team !== p.team);
 
 /* ---- a person: stays the same all match ---- */
-const persona = () => ({ luck: rand(-.15, .15), push: rand(.15, 1), camp: Math.random() ** 1.7, nade: rand(.2, 1) });
+/* a public match is a mix, like with real people: in every six somebody who has never played, one who is not good, three around the middle and one who carries.
+   Dealt from a shuffled deck, so there is always a spread and both teams get the same one. In a private match the difficulty that was picked counts */
+const CROWD = [[0, .1], [.16, .28], [.34, .46], [.44, .56], [.54, .68], [.88, 1]];
+const persona = G => ({ ...G?.cfg.pub && !G.dad ? { lv: rand(...((G.deck?.length ? G.deck : G.deck = CROWD.map(q => [Math.random(), q]).sort((a, b) => a[0] - b[0])).pop()[1])) } : {}, luck: rand(-.15, .15), push: rand(.15, 1), camp: Math.random() ** 1.7, nade: rand(.2, 1) });
 // hands are dealt in pairs: the first bot of each team gets the same guns, perks and character, so does the second, and so on. Dealt freely, one team is simply better all match
-export function hand(G, team) { const H = G.hands ??= [], used = new Set(); for (const p of G.ps.values()) if (p.bot && !p.hm && p.team === team && p.hand) used.add(p.hand); let h = H.find(q => !used.has(q)); if (!h) H.push(h = { cl: { t: pick([0, 0, 1, 1, 2]), a: pick([1, 1, 2, 2, 3, 4, 8, 8, 9, 10, 11]), b: pick([0, 5, 6, 12, 13, 14, 15]), am: 1 << Math.floor(rand(8)), bm: 0, k: [1, 2, 3].reduce((m, t) => m | 1 << pick(PERKS.flatMap((q, i) => q.t === t ? [i] : [])), 0) }, me: persona(), picks: [pick([0, 1]), pick([2, 3, 4, 8]), pick([5, 6, 7, 10, 11])] }); if (chance(.3)) h.cl.bm = cleanMask(h.cl.b, AKIMBO); return h; }
+export function hand(G, team) { const H = G.hands ??= [], used = new Set(); for (const p of G.ps.values()) if (p.bot && !p.hm && p.team === team && p.hand) used.add(p.hand); let h = H.find(q => !used.has(q)); if (!h) H.push(h = { cl: { t: pick([0, 0, 1, 1, 2]), a: pick([1, 1, 2, 2, 3, 4, 8, 8, 9, 10, 11]), b: pick([0, 5, 6, 12, 13, 14, 15]), am: 1 << Math.floor(rand(8)), bm: 0, k: [1, 2, 3].reduce((m, t) => m | 1 << pick(PERKS.flatMap((q, i) => q.t === t ? [i] : [])), 0) }, me: persona(G), picks: [pick([0, 1]), pick([2, 3, 4, 8]), pick([5, 6, 7, 10, 11])] }); if (chance(.3)) h.cl.bm = cleanMask(h.cl.b, AKIMBO); return h; }
 // how many people short this player's side is: 0, 1, ...
 export function short(G, p) { if (G.ffa || G.dad || p.hm) return 0; let n = 0; for (const q of G.ps.values()) if (!q.hm) n += q.team === p.team ? -1 : 1; return Math.max(0, n); }
-const persOf = (G, p) => ({ ...(p.hand?.me || persona()), ...p.hm ? { push: 1, camp: 0 } : {}, seed: 1 + Math.floor(rand(900)) });
+const persOf = (G, p) => ({ ...(p.hand?.me || persona(p.hm ? null : G)), ...p.hm ? { push: 1, camp: 0 } : {}, seed: 1 + Math.floor(rand(900)) });
 const fresh = () => ({ sc: rand(.15), tg: null, vis: 0, nt: new Map(), ex: 0, ey: 0, yv: 0, pv: 0, tt: 0, mode: 'go', mt: 0, path: [], pi: 0, str: 1, st: 0, ft: 0, fm: '', use: rand(2, 5), bu: 5, gl: 0, glt: 0, stk: 0, born: 1, sk2: 0, prone: 0, lane: -1, been: [] });
 
 // what this bot can see of q: 0 nothing, 1 the body, 2 only the head
@@ -167,7 +170,7 @@ function streaks(G, p, a, B) {
 
 /* ---- one frame ---- */
 export function think(G, p, dt) {
-  const B = boardOf(G); B.tick(); const N = B.N, W = G.world, c = G.clock, me = p.bt ??= persOf(G, p), a = p.ai ??= fresh(); if (me.sk === undefined || a.born && !a.lvl) { a.lvl = 1; me.sk = clamp((G.cfg.diff ?? 1) / 2 + me.luck + Math.min(2, short(G, p)) * .12, 0, 1); } let g = G.def(p, gunOf(p)), am = p.ammo[p.slot]; const slot = p.slot, kind = g.id, R = RANGE[kind] || [15, 50];
+  const B = boardOf(G); B.tick(); const N = B.N, W = G.world, c = G.clock, me = p.bt ??= persOf(G, p), a = p.ai ??= fresh(); if (me.sk === undefined || a.born && !a.lvl) { a.lvl = 1; me.sk = clamp((me.lv ?? (G.cfg.diff ?? 1) / 2 + me.luck) + Math.min(2, short(G, p)) * .12, 0, 1); } let g = G.def(p, gunOf(p)), am = p.ammo[p.slot]; const slot = p.slot, kind = g.id, R = RANGE[kind] || [15, 50];
   a.mt -= dt; a.st -= dt; a.ft -= dt; a.use -= dt; a.gt -= dt; a.glt -= dt; p.rl -= dt; if (a.re && p.rl <= 0) { a.re = 0; am[0] = g.mag; if (g.ak) am[2] = g.mag; } if (am[0] <= 0 && p.rl <= 0) { const side = p.guns[0] >= 0 && p.slot === 0 && a.tg && a.vis && hyp(a.tg.x - p.x, a.tg.z - p.z) < 15 && p.ammo[1][0] > 0; side ? swap(G, p, a) : reload(G, p, a, g); }
   if ((a.sc -= dt) <= 0) { const s = rand(.12, .19); scan(G, p, a, me, B, s); a.sc = s; for (const o of G.props.values()) if (o.kind === 'nade' && o.by !== p.id && a.nf !== o.id && hyp(o.x - p.x, o.z - p.z) < 5.5 && o.fu < 1.7 && (G.ffa || o.team !== p.team)) { a.nf = o.id; G.bark(p, 'grenade', .6); if (chance(.35 + me.sk * .55)) hide(G, p, a, B, o, 1.3, 'nade'); } }
   // a car full of shooters: out of the street, behind something. A bomber close by: turn to him at once

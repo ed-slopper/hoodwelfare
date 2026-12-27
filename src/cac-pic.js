@@ -2,7 +2,7 @@
 // One is made per frame, the wanted ones first, so opening a screen never stalls.
 import * as THREE from 'three';
 import { gunMesh } from './models.js';
-import { AKIMBO } from './kit.js';
+import { AKIMBO, DRUM } from './kit.js';
 import { gunReady } from './gunskin.js';
 let S, C, T, lut, px; const LONG = 900, TALL = 520, done = new Map(), wait = new Map(); let src, R, busy = false;
 const setup = () => {
@@ -12,13 +12,13 @@ const setup = () => {
 };
 // one attachment by itself: the same gun is drawn with and without it, what differs is the part. A first small pair finds it, a second one is a close-up.
 // The rest of the gun stays as a faint shape around it. cut: something comes off the gun, and that shows in red
-const PW = 480, PH = 270; let T2, pa, pb;
+const PW = 480, PH = 270; let T2, pa, pb, hide;
 function part(i, fin, mask, cut) {
-  R = src().R; if (!S) setup(); T2 ??= new THREE.WebGLRenderTarget(PW, PH, { samples: 4, type: THREE.HalfFloatType }); pa ??= new Uint16Array(PW * PH * 4); pb ??= new Uint16Array(PW * PH * 4); const v = new THREE.Vector3(), G = [gunMesh(i, fin, mask), gunMesh(i, fin, 0)].map(m => { m = m.clone(); m.rotation.y = -.3; m.updateMatrixWorld(true); return m; });
+  R = src().R; if (!S) setup(); T2 ??= new THREE.WebGLRenderTarget(PW, PH, { samples: 4, type: THREE.HalfFloatType }); pa ??= new Uint16Array(PW * PH * 4); pb ??= new Uint16Array(PW * PH * 4); const v = new THREE.Vector3(), G = [gunMesh(i, fin, mask), gunMesh(i, fin, 0)].map(m => { m = m.clone(); m.rotation.y = mask & DRUM ? .95 : -.3; /* a drum is shown by its round face */ m.updateMatrixWorld(true); return m; }); const whole = !!(mask & DRUM); if (whole) { /* the second picture is only what shows of the magazine: the rest of the gun hides it but is not drawn */ G[1] = G[0].clone(); G[1].updateMatrixWorld(true); hide ??= new THREE.MeshBasicMaterial({ colorWrite: false }); const own = new Set(); G[1].traverse(o => { if (o.name === 'mag') o.traverse(q => own.add(q)); }); G[1].traverse(o => { if (o.isMesh && !own.has(o)) { o.material = hide; o.renderOrder = -1; } }); }
   C.position.set(-3, .42, 0); C.lookAt(0, 0, 0); C.updateMatrixWorld(); const I = C.matrixWorldInverse, b = [1e9, 1e9, -1e9, -1e9]; for (const m of G) m.traverse(o => { const p = o.isMesh && o.geometry.attributes.position; if (!p) return; const st = Math.max(1, p.count / 5000 | 0); for (let k = 0; k < p.count; k += st) { v.fromBufferAttribute(p, k).applyMatrix4(o.matrixWorld).applyMatrix4(I); b[0] = Math.min(b[0], v.x); b[1] = Math.min(b[1], v.y); b[2] = Math.max(b[2], v.x); b[3] = Math.max(b[3], v.y); } });
   const old = R.getRenderTarget(), a = R.getClearAlpha(), col = R.getClearColor(new THREE.Color()), hf = THREE.DataUtils.fromHalfFloat; R.setClearColor(0, 0); R.setRenderTarget(T2);
   let cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, h = Math.max(b[3] - b[1], (b[2] - b[0]) * PH / PW) * 1.04; const shoot = () => { const w = h * PW / PH; C.left = cx - w / 2; C.right = cx + w / 2; C.bottom = cy - h / 2; C.top = cy + h / 2; C.updateProjectionMatrix(); for (const [m, px2] of [[G[0], pa], [G[1], pb]]) { S.add(m); R.clear(); R.render(S, C); R.readRenderTargetPixels(T2, 0, 0, PW, PH, px2); m.removeFromParent(); } };
-  const dif = q => { const x = hf(pa[q + 3]), y = hf(pb[q + 3]); if (y - x > .25) return cut ? 1 : 0; if (x - y > .25) return 1; if (x < .1) return 0; let d = 0; for (let j = 0; j < 3; j++) d += Math.abs(lut[pa[q + j]] - lut[pb[q + j]]); return d > 40 ? 1 : 0; };
+  const dif = q => { const x = hf(pa[q + 3]), y = hf(pb[q + 3]); if (whole) return y > .3 ? 1 : 0; if (y - x > .25) return cut ? 1 : 0; if (x - y > .25) return 1; if (x < .1) return 0; let d = 0; for (let j = 0; j < 3; j++) d += Math.abs(lut[pa[q + j]] - lut[pb[q + j]]); return d > 40 ? 1 : 0; };
   // small marks that landed elsewhere on the metal do not count: only the biggest patch of differences, and others at least a third its size
   shoot(); const Q = 6, gw = PW / Q, gh = PH / Q, cell = new Uint8Array(gw * gh); for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) if (dif((y * PW + x) * 4)) cell[(y / Q | 0) * gw + (x / Q | 0)]++; const seen = new Uint8Array(gw * gh), L = []; for (let c = 0; c < cell.length; c++) { if (seen[c] || cell[c] < 7) continue; const o = { n: 0, b: [1e9, 1e9, -1, -1] }, st = [c]; seen[c] = 1; while (st.length) { const k = st.pop(), x = k % gw, y = k / gw | 0; o.n += cell[k]; o.b = [Math.min(o.b[0], x), Math.min(o.b[1], y), Math.max(o.b[2], x), Math.max(o.b[3], y)]; for (let dy = -1; dy < 2; dy++) for (let dx = -1; dx < 2; dx++) { const X = x + dx, Y = y + dy, j = Y * gw + X; if (X >= 0 && Y >= 0 && X < gw && Y < gh && !seen[j] && cell[j] > 6) { seen[j] = 1; st.push(j); } } } L.push(o); }
   const most = Math.max(0, ...L.map(o => o.n)), keep = L.filter(o => o.n * 3 >= most), n = most, x0 = Math.min(...keep.map(o => o.b[0])) * Q, y0 = Math.min(...keep.map(o => o.b[1])) * Q, x1 = Math.max(...keep.map(o => o.b[2])) * Q + Q - 1, y1 = Math.max(...keep.map(o => o.b[3])) * Q + Q - 1;

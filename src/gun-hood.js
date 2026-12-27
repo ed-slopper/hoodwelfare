@@ -55,10 +55,47 @@ export const pstock = (G, z, y, h, b, c, W = .017) => {
   for (const u of [.02, .98]) for (const m of [-1, 1]) for (let k = 0; k < 3; k++) { const a = L(.02, u), q = L(.98, u), v = k * .0016 * (u > .5 ? -1 : 1), l = Math.hypot(q[0] - a[0], q[1] - a[1]); G.box(.0005, .0006, l, m * W / 2, (a[1] + q[1]) / 2 + v, (a[0] + q[0]) / 2, dim(c, .72), PLA, -Math.atan2(q[1] - a[1], q[0] - a[0]), 0); }
   G.box(W + .008, h * 2 + .006, .024, 0, y, z + .008, c, PLA, 0, .002); G.screw(y, z + .008, W / 2 + .004, .003, '#6a6e73', 'hex'); G.box(W + .012, hi - lo + .008, .009, 0, (lo + hi) / 2, e + .003, c, PLA, 0, .002); G.box(W + .011, hi - lo + .006, .011, 0, (lo + hi) / 2, e + .0115, '#17181a', S.rubber, 0, .003); for (let i = 1; i < 7; i++) G.box(W + .0112, .0014, .0114, 0, lo + (hi - lo) * i / 7, e + .0122, '#0b0b0c', S.rubber, 0, 0);
 };
-/* a fat round drum on the end of a magazine */
-export const drum = (G, y, z, r, w) => {
-  G.side(r, w, 0, y, z, '#26282b', S.steel, 44); for (const m of [-1, 1]) { G.side(r * .94, .003, m * (w / 2 + .001), y, z, '#2d3033', S.steel, 44); for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2, q = r * .6; G.box(.0022, .0045, r * .5, m * (w / 2 + .0026), y + Math.sin(a) * q, z + Math.cos(a) * q, '#3a3d41', S.steel, -a, .0008); } G.side(r * .2, .005, m * (w / 2 + .003), y, z, '#45494d', S.steel, 26); G.side(r * .07, .0062, m * (w / 2 + .0036), y, z, STL, S.steel, 6); }
-  for (const x of [-w * .5, w * .5]) G.side(r * 1.02, .003, x, y, z, '#1b1d1f', S.steel, 44);
+/* Drums on the end of a magazine. The round faces look forward and back, along the barrel, like the real ones.
+   Every one is built upright round (0, 0, 0), then leaned back by k like the magazine and moved to y, z. top: where the magazine comes in, w, d: half its width and depth there */
+const lean = (G, k, y, z) => { const M = new THREE.Matrix4().makeRotationX(k).setPosition(0, y, z), n = G.L.length; return () => { for (let i = n; i < G.L.length; i++) G.L[i].applyMatrix4(M); }; };
+// a plate cut to an outline and drawn out along the barrel: P = [[x, y], ...] from z0 to z1
+const plate = (G, P, z0, z1, c, s, bev = .0008) => { const g = new THREE.ExtrudeGeometry(new THREE.Shape(P.map(p => new THREE.Vector2(...p))), { depth: z1 - z0 - bev * 2, bevelEnabled: true, bevelSize: bev, bevelOffset: -bev, bevelThickness: bev, bevelSegments: 2 }); g.translate(0, 0, z0 + bev); G.put(g, c, s); };
+const turn = (P, a, x = 0, y = 0) => P.map(([u, v]) => [x + u * Math.cos(a) - v * Math.sin(a), y + u * Math.sin(a) + v * Math.cos(a)]), rect = (x0, x1, y0, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], arc = (r0, r1, a, h, n = 9) => { const P = []; for (let i = 0; i <= n; i++) { const t = a - h + 2 * h * i / n; P.push([Math.cos(t) * r1, Math.sin(t) * r1]); } for (let i = n; i >= 0; i--) { const t = a - h + 2 * h * i / n; P.push([Math.cos(t) * r0, Math.sin(t) * r0]); } return P; };
+// pressed steel: rings stamped into the front, a hinged lid with a winder on the back, two beads round the rim
+const steel = (G, r, l, w, d) => {
+  const C = '#303338', h = l / 2, P = [[-h - .003, 0], [-h - .003, .0062], [-h - .0022, .0072], [-h, .0074], [-h, r * .24], [-h - .0016, r * .27], [-h - .0016, r * .4], [-h, r * .43]]; for (const q of [.52, .64, .76, .88]) P.push([-h, r * q - .0036], [-h - .0019, r * q - .0016], [-h - .0019, r * q + .0016], [-h, r * q + .0036]);
+  P.push([-h, r - .0052], [-h + .0014, r - .0016], [-h + .0048, r]); for (const q of [-h * .5, h * .42]) P.push([q - .0034, r], [q - .0016, r + .002], [q + .0016, r + .002], [q + .0034, r]); P.push([h - .0072, r], [h - .0068, r + .0026], [h - .001, r + .0026], [h, r + .0014], [h, r * .9], [h - .0016, r * .87], [h - .0016, r * .3], [h + .001, r * .27], [h + .001, 0]);
+  G.lathe(P, 0, 0, C, S.steel, 60); G.cyl(.0035, .0032, 0, 0, -h - .0028, STL, S.steel, .0035, 20);
+  plate(G, turn(rect(-.0045, .0045, -.021, .021), .6), h + .001, h + .0052, STL, S.steel); G.cyl(.0062, .005, 0, 0, h + .0034, '#54585e', S.steel, .0062, 22);
+  for (const a of [.62, 2.5, -.9, -2.3]) { plate(G, turn(rect(r - .001, r + .0042, -.0075, .0075), a), h - .024, h + .0016, '#3b3f45', S.steel); plate(G, turn(rect(r + .003, r + .0062, -.004, .004), a), h - .021, h - .016, STL, S.steel, .0005); }
+  G.box((w + .0026) * 2, .034, d * 2 + .004, 0, r + .006, 0, C, S.steel, 0, .0016); G.box((w + .0042) * 2, .0045, d * 2 + .0068, 0, r + .021, 0, '#3b3f45', S.steel, 0, .001); G.box((w + .0075) * 2, .006, Math.min(l, d * 2 + .012), 0, r - .0002, 0, '#26292d', S.steel, 0, .0015); for (const q of [-.6, .6]) for (const v of [.006, .015]) G.screw(r + v, d * q, w + .0026, .0021, STL, 'pin');
+};
+// one wheel of the twin drum: a scalloped cap in front, and a clear lid behind with the bullets lying in rings under it
+const wheel = (G, x, r, l) => {
+  const C = '#232528', h = l / 2, n = 14, O = []; for (let i = 0; i < n * 8; i++) { const t = i / (n * 8), u = Math.abs(t * n % 1 - .5) * 2, q = r - .0026 * (1 - u ** 4), a = t * PI * 2; O.push([x + Math.cos(a) * q, Math.sin(a) * q]); }
+  plate(G, O, -h, -h + l * .34, C, S.poly, .0022); G.lathe([[-h - .0004, r * .3], [-h - .0016, r * .34], [-h - .0016, r * .8], [-h + .0008, r * .84]], x, 0, '#2a2c30', S.poly, 44); G.lathe([[-h - .003, 0], [-h - .003, r * .13], [-h - .0004, r * .15], [-h - .0004, r * .34]], x, 0, C, S.poly, 30); for (const a of [.5, .5 + PI / 2]) plate(G, turn(rect(-.0036, .0036, -.0006, .0006), a, x), -h - .0036, -h - .0029, DK, S.plain, .0001); G.ring(.0056, .0042, .0016, x, 0, -h - .0034, STL, S.steel);
+  G.lathe([[-h + l * .33, 0], [-h + l * .33, r - .0016], [h - .0085, r - .0012], [h - .0085, r * .9]], x, 0, C, S.poly, 44); G.lathe([[h - .0094, r - .001], [h - .009, r + .0008], [h - .0012, r + .0008], [h, r - .0006], [h, r - .0042], [h - .0062, r - .005]], x, 0, '#7c7f7a', glass, 44); G.lathe([[h - .006, r * .92], [h - .006, 0]], x, 0, '#141517', S.poly, 44);
+  for (const [q, m] of [[.76, 19], [.47, 11]]) for (let i = 0; i < m; i++) { const a = i / m * PI * 2 + q, X = x + Math.cos(a) * r * q, Y = Math.sin(a) * r * q; G.cyl(.0046, .0036, X, Y, h - .0045, '#b08a45', S.bright, .0046, 12); G.cyl(.0019, .0008, X, Y, h - .0025, '#c9a560', S.bright, .0019, 8); }
+  G.cyl(r * .2, .006, x, 0, h - .003, C, S.poly, r * .2, 26); G.cyl(.0036, .002, x, 0, h + .0006, STL, S.steel, .0036, 6);
+};
+const twins = (G, r, l, w, d) => {
+  const C = '#232528', X = r + w + .0045, h = l / 2; for (const m of [-1, 1]) wheel(G, m * X, r, l);
+  plate(G, [[-X, -r + .0002], [X, -r + .0002], [X, -r * .3], [w + .007, -r * .02], [w + .007, r * .3], [-w - .007, r * .3], [-w - .007, -r * .02], [-X, -r * .3]], -h + .003, h - .012, C, S.poly, .002);
+  G.box((w + .0035) * 2, r * 1.5, d * 2 + .004, 0, r * .62, 0, '#292b2f', S.poly, 0, .002); G.box((w + .0055) * 2, .012, d * 2 + .009, 0, r * .34, 0, C, S.poly, 0, .002); plate(G, rect(-.0125, .0125, -r - .003, -r * .06), -h - .001, -h + .008, '#34373b', S.steel, .0012); G.cyl(.0044, .0026, 0, -r * .5, -h - .0018, '#54585e', S.steel, .0044, 22); G.cyl(.002, .0008, 0, -r * .5, -h - .003, DK, S.plain, .002, 6);
+  for (const m of [-1, 1]) for (let i = 0; i < 3; i++) plate(G, rect(m * r * .72 - .013, m * r * .72 + .013, -r * .8 + i * .0052, -r * .8 + i * .0052 + .0016), -h + .0022, -h + .0034, '#34373b', S.poly, .0003);
+};
+// chunky moulded plastic: three finger clips round the rim, straps over the sides and a big slotted knob in the middle
+const moulded = (G, r, l, w, d) => {
+  const C = '#212224', h = l / 2, e = r * .09; G.lathe([[-h - .001, 0], [-h - .001, r * .52], [-h + .0006, r * .56], [-h + .0006, r * .8], [-h, r * .83], [-h, r - e], [-h + e * .9, r], [-h * .1, r], [-h * .1 + .0004, r + .0014], [h * .62, r + .0014], [h * .62 + .0004, r], [h - e * .9, r], [h, r - e], [h, r * .8], [h - .0014, r * .76], [h - .0014, 0]], 0, 0, C, S.poly, 56);
+  for (const a of [PI * .2, PI * .8, PI * 1.5]) { plate(G, arc(r * .74, r + .0034, a, .36), -h - .0034, -h * .3, '#292b2e', S.poly, .0014); for (const k of [-.17, .17]) { plate(G, arc(r * .81, r * .95, a + k, .115, 5), -h - .0039, -h - .0032, DK, S.plain, .0002); plate(G, arc(r * .85, r * .93, a + k, .085, 5), -h - .0044, -h - .0036, C, S.poly, .0002); } }
+  for (const a of [.05, PI - .05, PI * 1.24, PI * 1.76]) plate(G, arc(r - .001, r + .0026, a, .07, 3), -h * .45, h - .001, '#292b2e', S.poly, .0008);
+  plate(G, arc(r * .27, r * .5, PI / 2, .85, 14), -h - .0032, -h, '#303236', S.poly, .0008); G.cyl(r * .19, .0052, 0, 0, -h - .002, '#2f3135', S.poly, r * .19, 32); G.cyl(r * .13, .0014, 0, 0, -h - .005, '#54585e', S.steel, r * .13, 28); for (const a of [.35, .35 + PI / 2]) plate(G, turn(rect(-r * .1, r * .1, -.0009, .0009), a), -h - .0062, -h - .0055, DK, S.plain, .0001);
+  G.cyl(r * .3, .0026, 0, 0, h, '#292b2e', S.poly, r * .3, 32); plate(G, turn(rect(-r * .24, r * .24, -.0022, .0022), .5), h + .001, h + .004, '#2f3135', S.poly);
+  G.box((w + .0075) * 2, .019, Math.min(l + .002, d * 2 + .013), 0, r + .003, 0, '#292b2e', S.poly, 0, .003); G.box((w + .0045) * 2, .008, d * 2 + .007, 0, r + .0135, 0, C, S.poly, 0, .0016); for (const m of [-1, 1]) G.box(.0012, .0042, .013, m * (w + .0075), r + .004, 0, DK, S.plain, 0, .0003);
+};
+/* y, z: the end of the magazine */
+export const drum = (G, id, y, z, w, d, k) => {
+  const [f, r, l, up] = id === 'taco' ? [steel, .068, .054, .001] : id === 'repo' ? [twins, .046, .062, .03] : id === 'mp5' ? [moulded, .053, .056, .001] : [moulded, id === 'mac10' || id === 'tec9' ? .045 : .042, .046, .001], q = r - up, end = lean(G, k, y - q * Math.cos(k), z - q * Math.sin(k)); f(G, r, l, w, d); end();
 };
 /* an old phone in landscape, screen gone, taped down. eye line: y + .036 */
 export const phone = (G, y, z) => {
