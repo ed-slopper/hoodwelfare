@@ -231,7 +231,7 @@ export const FINISH = [{ n: 'Factory', c: '#ffffff' }, { n: 'Bodega Teal', k: 15
   { n: 'Loud Tweed', k: 95, c: '#6e6862', pic: [24, 0.887, 0.907] }, { n: 'Night Shift', k: 100, c: '#3a334f', pic: [25, 1, 1] }, { n: 'Repo Checks', k: 105, c: '#7e7e7e', pic: [26, 1, 1] }, { n: 'Swamp Cloud', k: 110, c: '#525133', pic: [27, 0.934, 0.874] }, { n: 'Faded Cloud', k: 115, c: '#c3aaab', pic: [28, 0.927, 0.748] }, { n: 'Courtside', k: 120, c: '#5b2525', pic: [29, 1, 1] },
   { n: 'Concrete Cloud', k: 125, c: '#5b5c5c', pic: [30, 0.934, 0.868] }, { n: 'Casino Carpet', k: 130, c: '#655c3c', pic: [31, 0.914, 0.934] }, { n: 'Hunting Season', k: 135, c: '#57533c', pic: [32, 0.662, 0.934] }, { n: 'Snow Cloud', k: 140, c: '#6c6d6c', pic: [33, 0.934, 0.748] }, { n: 'Denim Tuxedo', k: 145, c: '#37475d', pic: [34, 1, 1] }, { n: 'Bootleg Chrome', k: 150, c: '#72777f', pic: [35, 0.934, 0.808], foil: 1 }];
 // the skins you can pick, in the order of the menu and of unlocking: the first six are open, then one more every five kills with that gun. The others stay in the list above only so that saved classes keep pointing at the right one
-export const SHOWN = [16, 27, 17, 18, 19, 21, 30, 44, 49, 51, 23, 29, 45, 50, 8, 34, 40, 25, 26, 33, 39, 47, 35, 14];
+export const SHOWN = [23, 35, 49, 18, 17, 16, 30, 51, 29, 50, 44, 27, 47, 26, 34, 25, 39, 21, 8, 33, 19, 40, 14, 45];
 FINISH.forEach((f, i) => { const n = SHOWN.indexOf(i); f.off = i > 0 && n < 0; if (n >= 0) { delete f.hs; delete f.pr; delete f.all; f.k = n < 6 ? 0 : (n - 5) * 5; } });
 export const skinOk = i => { i |= 0; return FINISH[i] && !FINISH[i].off ? i : 0; };
 export const finOf = (p, g) => GUNS[g]?.slot === 2 ? p.cl?.g | 0 : p.fin | 0; // each gun of a class has its own skin
