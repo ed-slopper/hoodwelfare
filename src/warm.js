@@ -7,7 +7,7 @@ const shade = m => {
   const cut = m.alphaTest > 0 && (m.map || m.alphaMap), side = m.shadowSide ?? SIDE[m.side], dot = t => { if (!t) return null; const d = new THREE.DataTexture(new Uint8Array(4), 1, 1); d.channel = t.channel; d.colorSpace = t.colorSpace; return d; };
   const k = [side, cut ? m.alphaTest : 0, ...[m.map, m.alphaMap].map(t => t ? t.channel + t.colorSpace : '-')].join(); if (!depth.has(k)) depth.set(k, new THREE.MeshDepthMaterial({ side, map: dot(m.map), alphaMap: dot(m.alphaMap), alphaTest: cut ? m.alphaTest : 0 })); return depth.get(k);
 };
-// things a match makes only later: the ring under a dropped gun
+// things a match makes only later: see-through marks on the ground
 const first = [new THREE.Mesh(new THREE.RingGeometry(.3, .325, 40), new THREE.MeshBasicMaterial({ transparent: true, opacity: .55, depthWrite: false }))];
 const flat = new THREE.OrthographicCamera(), bare = new THREE.Scene(); // for the picture effects after the scene
 const texOf = (m, T) => { const add = t => { if (t?.isTexture && !t.isRenderTargetTexture && !t.isDepthTexture) T.add(t); }; for (const k in m) add(m[k]); if (m.uniforms) for (const k in m.uniforms) add(m.uniforms[k]?.value); if (m.userData?.tex) m.userData.tex.forEach(add); };
