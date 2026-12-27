@@ -137,7 +137,7 @@ export class Killcam {
     if (this.fin) { const F = this.fin, done = () => { this.fin = null; setTimeout(F.then); }; if (F.t > 0) { F.t -= dt; if (F.t <= 0) { if (!F.s.f) G.reel.cut(F.s); let ok = F.s.f.length > 10; for (let i = 0; ok && i < this.n; i++) ok = this.start(i, F.s, true); if (!ok) done(); } } else if (!this.on.some(Boolean)) done(); }
     if (this.rd && (this.rd.t -= dt) <= 0) { const s = this.rd.s; this.rd = null; if (!s.pack) G.reel.cut(s); if (s.pack || s.f.length > 10) for (let i = 0; i < this.n; i++) this.start(i, s, !s.pack, null, true); }
     for (let i = 0; i < this.n; i++) {
-      const w = this.wait[i], q = inp[i] || {}, use = !!(q.useHit || q.reload), any = use || !this.on[i]?.rd && (q.jump || q.tap), /* most people are still shooting when a round ends */ press = any && !this.was[i] || !i && this.tapped; this.was[i] = any;
+      const w = this.wait[i], q = inp[i] || {}, use = !!(q.useHit || q.reload || q.inspect), any = use || !this.on[i]?.rd && (q.jump || q.tap), /* most people are still shooting when a round ends */ press = any && !this.was[i] || !i && this.tapped; this.was[i] = any;
       if (w) { if (w.p.alive) { this.wait[i] = null; continue; } w.t -= dt; if (use) { this.skip(i); continue; } if (w.t <= 0) { this.wait[i] = null; if (!this.start(i, w.s, false, w.p)) G.back(w.p); } }
       const s = this.on[i]; if (!s) continue; s.age = (s.age || 0) + dt; if (s.p?.alive) { this.close(i); continue; } if (press && s.age > .5) { this.skip(i); continue; }
       if (dt > 0 && !s.step(dt, now, this.S.v[i].cam)) { this.skip(i); continue; } const P = s.P, g = P && G.def(P, P.guns[0]); G.hud.kcTick(i, !s.fly && g?.scope && P.ads && P.adsK > .8);

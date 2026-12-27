@@ -38,6 +38,7 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['F to respawn', 'Press F after you die to skip the killcam and get back in.'],
   ['Donuts in the Parking Lot', 'About once a minute somebody does donuts in the middle of the lot. Hear the engine rev, get out of the ring.'],
   ['Chicago Mall', 'You come off the escalators behind cover now, and the sides of the escalators are closed. Better boxes, chairs, theft gates and gas tanks.'],
   ['Corner Stoe is bigger', 'New back alleys on both ends with food trailers and vans, more room between the houses, and a real city bus.'],
