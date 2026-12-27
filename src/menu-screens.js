@@ -41,7 +41,7 @@ const LOG = [
   ['Skins in a new order', 'Black Label comes first. The first six are open, the rest unlock with kills.'],
   ['Bandanas, not flags', 'The announcer and the matches call them what they are, in Capture the Flag and Domination.'],
   ['Louder hit marker', 'You hear every hit through your own shots now.'],
-  ['Escape stays in the game', 'In full screen it only works the menus now. In Brave and Firefox press F11 for full screen.'],
+  ['Full screen by itself', 'P opens and closes the menu and stays in full screen. In Chrome and Edge, Escape does too.'],
   ['Graphics come back up', 'If they were turned down because of lag, the game tries the next level again once it runs smoothly.'],
   ['Cleaner scoreboard', 'Tab shows kills, deaths and score, in that order.'],
   ['New gun sounds', 'Every gun has its own shot now: the blast, the crack, the action and the street behind it.'],
@@ -195,7 +195,7 @@ S.settings = {
       { t: 'Graphics', sep: true, desc: 'Low is for phones and old laptops. Ultra needs a strong graphics card.', val: () => { const N = { low: 'Low', med: 'Medium', high: 'High', ultra: 'Ultra' }, w = N[s.want] || N[s.quality] || 'Medium'; return s.want && s.want !== s.quality ? `${w} (now ${N[s.quality]})` : w; }, step: d => { s.quality = turn(['low', 'med', 'high', 'ultra'], s.want || s.quality, d); A().saved('q'); } },
       { t: 'Lower graphics when slow', desc: 'When a match gets slow the graphics go down by themselves. Once it runs smoothly they go back up, never past what you picked.', val: () => onoff(s.auto !== false), step: () => { s.auto = s.auto === false; if (s.auto === false && s.want && s.want !== s.quality) { s.quality = s.want; A().saved('q'); } else A().saved(); } },
       { t: 'Match display', desc: 'New has the green map and the thin numbers. Old is how it looked before. You can switch in the middle of a match.', val: () => s.hud === 'old' ? 'Old' : 'New', step: () => { s.hud = s.hud === 'old' ? 'new' : 'old'; A().saved(); } },
-      { t: 'Moving background', desc: 'The picture behind the menus moves.', val: () => onoff(s.splash !== false), step: () => { s.splash = s.splash === false; A().saved(); M.moving(); } }, sw('Killcams', 'Shows how you got killed.', s, 'kc'), sw('Gore', 'Wounds, blood pools and lost limbs. Off keeps only a little blood.', s, 'gore'), iphone ? !inApp && { t: 'Hide the browser bar', desc: 'Two ways to play on the whole screen on an iPhone.', on: showCard } : sw('Full screen in matches', navigator.keyboard?.lock ? 'Goes full screen when a match starts. Escape stays inside the game. F11 or the X at the top leaves it.' : 'This browser ends a full screen game on every Escape. Press F11 instead: then Escape only works the menus.', s, 'full')];
+      { t: 'Moving background', desc: 'The picture behind the menus moves.', val: () => onoff(s.splash !== false), step: () => { s.splash = s.splash === false; A().saved(); M.moving(); } }, sw('Killcams', 'Shows how you got killed.', s, 'kc'), sw('Gore', 'Wounds, blood pools and lost limbs. Off keeps only a little blood.', s, 'gore'), iphone ? !inApp && { t: 'Hide the browser bar', desc: 'Two ways to play on the whole screen on an iPhone.', on: showCard } : sw('Full screen in matches', navigator.keyboard?.lock ? 'Goes full screen when a match starts. Escape stays inside the game. F11 or the X at the top leaves it.' : 'Goes full screen when a match starts. P opens the menu and stays full screen.', s, 'full')];
   },
 };
 // the profile as words or as a code, and back. mv: what is on this screen now

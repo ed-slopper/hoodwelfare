@@ -70,7 +70,7 @@ function press(k) {
 }
 const device = d => { if (root.dataset.in !== d) root.dataset.in = d; calm(d === 'touch'); }, calm = v => root.classList.toggle('calm', v); // calm: no black bar until somebody points at something
 addEventListener('keydown', e => {
-  if (!root || !M.open || e.ctrlKey || e.altKey || e.metaKey) return; const a = doc.activeElement; if (TXT(a) && root.contains(a)) return; const k = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd', Enter: 'a', NumpadEnter: 'a', Space: 'a', Escape: 'b', Backspace: 'b', KeyX: 'x', KeyY: 'y', KeyQ: 'lb', KeyE: 'rb' }[e.code]; if (!k) return; e.preventDefault(); if (M.over) e.stopImmediatePropagation(); if (e.repeat && !'lrud'.includes(k) || M.over && performance.now() - since < 250) return; device('key'); press(k);
+  if (!root || !M.open || e.ctrlKey || e.altKey || e.metaKey) return; const a = doc.activeElement; if (TXT(a) && root.contains(a)) return; const k = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd', Enter: 'a', NumpadEnter: 'a', Space: 'a', Escape: 'b', Backspace: 'b', KeyP: M.over && 'b', KeyX: 'x', KeyY: 'y', KeyQ: 'lb', KeyE: 'rb' }[e.code]; if (!k) return; e.preventDefault(); if (M.over) e.stopImmediatePropagation(); if (e.repeat && !'lrud'.includes(k) || M.over && performance.now() - since < 250) return; device('key'); press(k);
 });
 let mx = -1, my = -1;
 function mouse() {
