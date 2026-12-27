@@ -18,7 +18,7 @@ export const shown = []; // per view: the players whose voice you can mute, from
 function fill(root, G, me, i, pad) {
   shown[i] = [];
   const dad = G.dad, all = [...G.ps.values()].filter(p => !p.hm).sort((a, b) => (G.gg ? b.lv - a.lv : 0) || (G.cfg.mode === 'solo' ? b.kills - a.kills : 0) || b.score - a.score || a.deaths - b.deaths), mine = me?.team ?? 0, sets = G.ffa || dad ? [[-1, all]] : [mine, mine ^ 1].map(t => [t, all.filter(p => p.team === t)]);
-  const cols = dad ? ['Score', 'Cash', 'Kills', 'Downs'] : G.gg ? ['Gun', 'Kills', 'Deaths', 'Streak'] : ['Score', 'Kills', 'Deaths', 'Streak'], val = p => dad ? [Math.round(p.score), '$' + p.money, p.kills, p.deaths] : [G.gg ? `${Math.min(p.lv + 1, LADDER.length)}/${LADDER.length}` : Math.round(p.score), p.kills, p.deaths, p.streak];
+  const cols = ['Kills', dad ? 'Downs' : 'Deaths', G.gg ? 'Gun' : 'Score', ...(dad ? ['Cash'] : [])], val = p => [p.kills, p.deaths, G.gg ? `${Math.min(p.lv + 1, LADDER.length)}/${LADDER.length}` : Math.round(p.score), ...(dad ? ['$' + p.money] : [])];
   const box = el('div', 'sb-in'), hd = el('header', '', box); el('b', '', hd, MODES[G.cfg.mode]?.name || ''); el('span', '', hd, MAPS[G.cfg.map]?.name || ''); el('em', '', hd, dad ? `Round ${G.dm.r}` + (G.dm.fever > 0 ? `, kid at ${G.dm.fever.toFixed(1)}°` : "") : clock(G.time));
   for (const [t, list] of sets) {
     const s = el('section', '', box), h = el('div', 'sb-h', s); if (t >= 0) { h.style.setProperty('--c', t === mine ? '#5cb2ff' : '#ff5a4c'); el('b', '', h, `${TEAMS[t].name}${t === mine ? ' (your team)' : ''}`); el('i', '', h, Math.floor(G.score[t])); } else el('b', '', h, dad ? 'Survivors' : 'Players'); for (const c of cols) el('span', '', h, c);

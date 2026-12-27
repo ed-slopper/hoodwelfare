@@ -10,6 +10,8 @@ const START = [['Corner Boy', 1, 0, 1, 0, 73, 0, [0, 2, 4]], ['Repo Man', 2, 6, 
 export const newClasses = old => START.map(([n, a, b, am, bm, k, l, p], i) => ({ n, p, ...cleanLoad({ a: i ? a : old?.pri ?? a, b: i ? b : old?.sec ?? b, am, bm, k, l, f: i ? 0 : old?.fin, g: i ? 0 : old?.fin }) }));
 // Public games use the classes you ranked up for. Private matches (rooms with a code, split screen, bots) have their own five, with everything open, and pay no xp.
 export const isPrivate = cfg => !!cfg && cfg.mode !== 'dad' && !cfg.pub;
+// the host can switch that off (cfg.rk): then everybody plays with the public classes, and what is not unlocked stays locked
+export const openAll = cfg => isPrivate(cfg) && !cfg.rk;
 let priv = false; export const usePrivate = v => priv = !!v, inPrivate = () => priv;
 export const classes = p => priv ? p.pcls : p.cls, picked = p => priv ? p.pci : p.ci, pick = (p, i) => { p[priv ? 'pci' : 'ci'] = i; };
 // the Ghost Gun moved from 13 to 7, where Direct Deposit was. Somebody who had both gets another one

@@ -38,6 +38,9 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Cleaner scoreboard', 'Tab shows kills, deaths and score, in that order.'],
+  ['New gun sounds', 'Every gun has its own shot now: the blast, the crack, the action and the street behind it.'],
+  ['Enforce ranks', 'The host of a private match can switch it on in the lobby. Then everybody only has what they have unlocked.'],
   ['24 skins instead of 51', 'Only the good ones are left, one of each kind. Six are open from the start, then one more every five kills with a gun.'],
   ['Stabs you can hear', 'A knife clanks off walls, rings off metal and knocks on wood. It also hurts your own side, but cannot take them out.'],
   ['Thinner laser', 'The beam is much thinner and fainter. The dot is as bright as before.'],

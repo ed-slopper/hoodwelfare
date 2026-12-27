@@ -89,7 +89,7 @@ Brick, asphalt, concrete, metal and wood textures and the street props in `asset
 
 The people are [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) avatars, Copyright (c) 2020 Microsoft, MIT License (see `assets/people/LICENSE`). They were re-fitted to the game's skeleton, recoloured, and given zips, pockets, hair and dirt in code.
 
-Gunshots are layered from [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library) and reload sounds from OpenGameArt recordings, all CC0. The announcer and the chant are synthetic voices made with [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) (Apache 2.0) from written descriptions, not copies of any real person.
+Gunshots are simulated from scratch for this game. Reload sounds are OpenGameArt recordings, CC0. The announcer and the chant are synthetic voices made with [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) (Apache 2.0) from written descriptions, not copies of any real person.
 
 The zombies menu picture is rendered from the game's own models. The menu fonts were drawn for this game.
 
