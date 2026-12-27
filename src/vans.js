@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { cl, sm, bump, tinted, rgb, mix, n3, Kit as Kit0 } from './streetkit.js';
 import { range, line, roundPoly, skin, loft, rail, seal, pane, hull, withSeams, near, paintwork, roadWheel, arch, archHole } from './vans-body.js';
 // small or thin pieces stay plain boxes; paint carries its wear and glass its tint for the shaders
-class Kit extends Kit0 {
+export class Kit extends Kit0 {
   rb(w, h, d, x, y, z, m, c, r = .02, ry = 0, rz = 0) { const s = Math.min(w, h, d) < .03 || Math.max(w, h, d) < .1; return super.rb(w, h, d, x, y, z, m, c, s ? 0 : Math.min(r, .034), ry, rz); }
   pane(g, tint, ribs = 0) { this.add(g, 'pane', '#fff').setAttribute('uv', uv2(g, tint, ribs)); }
   lens(...a) { this.rb(...a).userData.clean = 1; }
@@ -157,4 +157,18 @@ export function vanParts(color = '#d8d8d4', truck_ = false, seed = 1) {
   seed = Math.floor(Math.abs(seed)); const K = new Kit(), low = truck_ === 'saloon', face = low ? ['steel', 'slot', 'cap'][seed % 3] : truck_ ? ['cap', 'slot', 'steel'][seed % 3] : 'steel', A = low ? SAL.ax : ax, rr = low ? SAL.r : r;
   (low ? saloon : truck_ ? truck : van)(K, color, seed); for (const x of A) for (const q of [-1, 1]) roadWheel(K, x, q * (low ? .838 : .825), rr, face, .2, low ? '#55534f' : face === 'slot' ? '#8f8d87' : truck_ ? '#5f5c57' : '#74736f');
   for (const [g, m] of K.o) { if (m === 'car') g.setAttribute('uv', uv2(g, 2 + (g.userData.clean ? 0 : K.wear), 0)); if (!truck_) warp(g); } return K.o;
+}
+export { uv2, RUB, beam, plate, wiper, ribbon, dense, wheelAt };
+// company names on the side of a van: a thin sheet that follows the panels. k: which firm (0..7), q: which side (1 or -1)
+export function vanSign(k, q) {
+  const w = line([[.95, .948], [1.25, .945], [1.55, .933], [1.85, .912], [2.17, .878]]), g = new THREE.PlaneGeometry(1, 1, 12, 5), p = g.attributes.position, u = g.attributes.uv; if (q < 0) g.rotateY(Math.PI);
+  for (let i = 0; i < p.count; i++) { const y = 1.08 + .84 * (p.getY(i) + .5); p.setXYZ(i, -2.34 + 2.8 * (p.getX(i) + .5), y, q * (w(y) + .005)); u.setXY(i, (k % 2 + u.getX(i)) / 2, 1 - ((k >> 1) + 1 - u.getY(i)) / 4); } warp(g); g.computeVertexNormals(); return g;
+}
+let SIGNS; // all eight firms on one sheet, drawn white: the van's own geometry carries the colour
+export function vanSignMat() {
+  if (SIGNS) return SIGNS; const c = document.createElement('canvas'); c.width = 1024; c.height = 640; const g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = g.strokeStyle = '#fff';
+  const L = [["BIG MIKE'S", 'HEATING & AIR', '555-0142', 'Impact'], ['SOUTH SIDE', 'PLUMBING & DRAIN', '555-0117', 'Georgia'], ['FRESH START', 'MOVERS', '555-0163', 'Impact'], ['LUCKY 7', 'LOCKSMITH  24 HR', '555-0177', 'Arial Black'], ["KING'S", 'CARPET CLEANING', '555-0129', 'Georgia'], ['TRI-COUNTY', 'PEST CONTROL', '555-0188', 'Arial Black'], ['UNCLE RAY', 'APPLIANCE REPAIR', '555-0104', 'Impact'], ['SECOND CHANCE', 'BAIL BONDS', '555-0150', 'Arial Black']];
+  L.forEach(([a, b, t, f], k) => { const x = k % 2 * 512, y = (k >> 1) * 160, T = (s, X, Y, h, w, it = '') => { g.font = it + 'bold ' + h + 'px "' + f + '", Arial, sans-serif'; g.fillText(s, X, Y, w); }; g.save(); g.beginPath(); g.rect(x + 4, y + 4, 504, 152); g.clip(); T(a, x + 256, y + 44, 62, 440, k % 3 ? '' : 'italic '); T(b, x + 256, y + 94, 34, 400); T(t, x + 256, y + 132, 27, 300); g.lineWidth = 5; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(x + 256 + s * 96, y + 132); g.lineTo(x + 256 + s * 214, y + 132); g.stroke(); } g.restore();
+    g.save(); g.globalCompositeOperation = 'destination-out'; let z = k * 97 + 3; const R = () => (z = z * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 90; i++) { g.globalAlpha = .3 + R() * .6; g.fillRect(x + R() * 512, y + R() * 160, 1 + R() * 9, 1 + R() * 2.5); } g.restore(); });
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return SIGNS = new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, vertexColors: true, roughness: .55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, opacity: .92 });
 }

@@ -25,6 +25,7 @@ import { Choppers, isBird, midOf, outOf } from './choppers.js';
 import { Fpv, FPV_OUT } from './fpv.js';
 import { Smash } from './smash.js';
 import { Range } from './range.js';
+import { donutTick, donutEnd } from './donut.js';
 import { Voices } from './voices.js';
 import { Callouts } from './callouts.js';
 import { Multi } from './multikill.js';
@@ -119,7 +120,7 @@ export class Game {
       if (p.local >= 0) { const st = this.still(p); st ? this.halt(p, dt) : this.control(p, inputs[p.local], dt); p.lt = st ? 0 : this.peek(p); } else if (this.host && p.bot) { if (this.still(p)) this.halt(p, dt); else if (p.alive) this.think(p, dt); } else if (p.tx !== undefined) { const k = 1 - Math.exp(-dt * 15), ox = p.x, oz = p.z; if (Math.hypot(p.tx - p.x, p.tz - p.z) > 6) { p.x = p.tx; p.z = p.tz; } p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k; p.z += (p.tz - p.z) * k; p.yaw += wrap(p.tyaw - p.yaw) * k; p.pitch += (p.tp - p.pitch) * k; p.vx = (p.x - ox) / dt; p.vz = (p.z - oz) / dt; p.eye += ((p.prone ? .4 : p.slide > 0 ? .82 : p.crouch ? 1.08 : 1.62) - p.eye) * k; }
       if (p.ins && ((p.ins.t += dt) > p.ins.T || this.busy(p))) p.ins = null; if (!p.alive) p.lt = 0; p.lx = (p.lx || 0) + ((p.lt || 0) - (p.lx || 0)) * (1 - Math.exp(-dt * 10)); p.cool -= dt; p.cooL = (p.cooL || 0) - dt; p.melee -= dt; p.toss = (p.toss || 0) - dt; if (!p.alive) { p.gr = null; if (p.local >= 0) p.ck = 0; } else if (p.ck && p.toss < .36) p.toss = .36; if (p.local < 0) p.call = (p.call || 0) - dt; p.kick *= Math.exp(-dt * 11); { const g = this.def(p); if (g) settle(p, g, dt, this.clock); } this.show(p, dt);
     }
-    if (this.host && !this.over) this.hostTick(dt); this.reel?.tick(); if (this.corpses) this.corpses = this.corpses.filter(c => { c.ch.update(dt, {}); if ((c.t -= dt) > 0) return true; c.ch.dispose(); return false; }); this.showMobs(dt); GORE.step(dt); this.tickMulti(); this.showProps(dt); this.showMode(dt); this.sm.tick(dt); if (this.ring) { const z = this.world.zones[this.zone]; this.ring.position.set(z.x, .16, z.z); this.ring.scale.set(z.r, 1, z.r); this.ring.material.color.set(this.holder === 0 ? TEAMS[0].color : this.holder === 1 ? TEAMS[1].color : '#fff'); }
+    if (this.host && !this.over) this.hostTick(dt); this.reel?.tick(); if (this.corpses) this.corpses = this.corpses.filter(c => { c.ch.update(dt, {}); if ((c.t -= dt) > 0) return true; c.ch.dispose(); return false; }); this.showMobs(dt); GORE.step(dt); this.tickMulti(); this.showProps(dt); this.showMode(dt); donutTick(this, dt); this.sm.tick(dt); if (this.ring) { const z = this.world.zones[this.zone]; this.ring.position.set(z.x, .16, z.z); this.ring.scale.set(z.r, 1, z.r); this.ring.material.color.set(this.holder === 0 ? TEAMS[0].color : this.holder === 1 ? TEAMS[1].color : '#fff'); }
     for (const g of this.world.gates) if (g.open) g.mesh.position.y += (-3 - g.mesh.position.y) * dt * 2;
     if (this.net) { this.snT += dt; if (this.snT > .05) { this.snT = 0; this.host ? this.net.cast(this.snap()) : this.sendState(); } }
   }
@@ -385,7 +386,7 @@ export class Game {
   whose(p, w = '') {
     if (!p) return ''; const own = p.hm && this.ps.get(p.hm), what = own ? 'homie' : { 'DRIVE-BY': 'drive-by', 'SUICIDE BOMBER': 'suicide bomber', 'TRAP DRONE': 'trap drone', PIG: 'pig', SWAT: 'SWAT team', 'PIG PATROL': 'pig patrol', 'PIG COPTER': 'pig copter' }[w]; if (!what) return named(p); const o = own || p, me = this.locals.filter(Boolean); if (o.local >= 0 && me.length === 1) return `Your ${what}`; return `${named(o)}'s ${what}`;
   }
-  destroy() { GORE.end(); this.hideMode(); this.sm.end(); for (const p of this.ps.values()) { p.ch.dispose(); this.untag(p); } for (const c of this.corpses || []) c.ch.dispose(); this.corpses = null; this.props.clear(); this.mobs.clear(); this.sweep(this.props, this.pch ?? new Map()); this.sweep(this.mobs, this.mch ?? new Map()); this.copKeep?.forEach(c => c.dispose()); this.ring?.removeFromParent(); this.zEnd?.(); }
+  destroy() { GORE.end(); donutEnd(this.world); this.hideMode(); this.sm.end(); for (const p of this.ps.values()) { p.ch.dispose(); this.untag(p); } for (const c of this.corpses || []) c.ch.dispose(); this.corpses = null; this.props.clear(); this.mobs.clear(); this.sweep(this.props, this.pch ?? new Map()); this.sweep(this.mobs, this.mch ?? new Map()); this.copKeep?.forEach(c => c.dispose()); this.ring?.removeFromParent(); this.zEnd?.(); }
 }
 
 Object.assign(Game.prototype, Streaks, Pigs, Drops, Choppers, Rockets, Fpv, Voices, Callouts, Multi, Modes, Flags, Nades, Carry, Vault, Tact);

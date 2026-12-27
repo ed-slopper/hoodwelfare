@@ -38,6 +38,10 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Donuts in the Parking Lot', 'About once a minute somebody does donuts in the middle of the lot. Hear the engine rev, get out of the ring.'],
+  ['Chicago Mall', 'You come off the escalators behind cover now, and the sides of the escalators are closed. Better boxes, chairs, theft gates and gas tanks.'],
+  ['Corner Stoe is bigger', 'New back alleys on both ends with food trailers and vans, more room between the houses, and a real city bus.'],
+  ['Better vans, trucks and cars', 'Company names on the vans, cleaner paint, real wheels and a shadow under each one.'],
   ['No more getting stuck', 'Door frames, cars, posts and corners let you slip past on every map. Porch roofs and beams stop your head. Wider stairs in The Hood and The Trenches.'],
   ['New words', 'New lines when you win, lose or kill somebody, and new bot names.'],
   ['Skins in a new order', 'Black Label comes first. The first six are open, the rest unlock with kills.'],

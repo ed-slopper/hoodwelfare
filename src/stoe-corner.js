@@ -1,6 +1,8 @@
 // The Corner Stoe: the two walk-through corner shops and what closes the long views (hoarding, dig, trucks, lot walls, lock-ups)
 import * as THREE from 'three';
 import { ROOM } from './stoe-kit.js';
+import { boxTruck } from './downtown-parts.js';
+import { foodTruck } from './props.js';
 const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z), pk = (R, a) => a[Math.floor(R() * a.length)], CEIL = 3.05;
 const near = (r, l, win, b, wall) => ({ r, h: CEIL, l, win, b, wall });
 ROOM.pawn = near([8.9, 8.7, 19.1, 16.7], [10.4, 10.2, 2.5, 2.4, 1.2, .6], [['n', 13.6, 18], ['n', 10.6, 12.8, 0, 2.4], ['w', 13, 15, 0, 2.4], ['e', 10.2, 12.2, 0, 2.3], ['s', 15, 17.2, 0, 2.3]], [[12.6, 12.2, 14.1, 16.7, 1.1, '#6a5a44']], '#8d8a6c');
@@ -24,13 +26,7 @@ export const corner = {
   },
   // delivery box truck, 7 m, nose towards -z before turning
   stTruck(x, z, ry, c = '#c4c0b2', cab = '#7a2a22', art = 'cold') {
-    this.stXf(() => { const b = (m, X, y, Z, w, h, d, k, r = 0) => r ? this.stRb(m, X, y, Z, w, h, d, k, r) : this.box(m, X, y, Z, w, h, d, k, false);
-      b('panel', 0, .92, 1.05, 2.4, 2.2, 4.9, c, .05); b('steel', 0, .72, 1.05, 2.3, .2, 4.9, '#2b2d2f'); for (const s of [-1, 1]) { for (const y of [.94, 3.04]) b('steel', s * 1.2, y, 1.05, .05, .09, 4.94, '#8f928f'); for (const Z of [-1.4, 3.5]) b('steel', s * 1.2, .92, Z, .06, 2.2, .06, '#8f928f'); this.stArt(art, s * 1.212, 2.05, 1.05, 1.7, 1.7, s * PI / 2); }
-      b('steel', 0, .98, 3.52, 2.2, 2.06, .03, '#a9aaa4'); for (let i = 0; i < 9; i++) b('steel', 0, 1.1 + i * .22, 3.54, 2.16, .02, .02, '#6d706e'); b('steel', 0, .5, 3.56, 2.3, .16, .2, '#2b2d2f'); for (const s of [-1, 1]) b('glass', s * 1, .72, 3.54, .2, .14, .04, '#8a1a14', .02);
-      b('panel', 0, .5, -2.55, 2.16, 1.0, 1.9, cab, .12); b('panel', 0, 1.3, -2.2, 2.08, 1.15, 1.25, cab, .16); b('glass', 0, 1.52, -2.84, 1.8, .72, .05, '#161c20', .02); for (const s of [-1, 1]) { b('glass', s * 1.045, 1.52, -2.25, .03, .62, .8, '#161c20', .01); b('steel', s * 1.26, 1.45, -2.86, .16, .42, .1, '#17181a', .03); b('glass', s * .82, .78, -3.5, .34, .2, .05, '#d5d8d4', .02); b('paint', s * 1.09, 1.12, -1.95, .02, .04, .16, '#17181a'); }
-      b('steel', 0, .84, -3.52, 1.1, .3, .04, '#1b1d1f'); b('steel', 0, .42, -3.55, 2.2, .24, .16, '#8f928f', .05);
-      for (const Z of [-2.55, 2.1]) for (const s of [-1, 1]) { const t = new THREE.CylinderGeometry(.44, .44, Z > 0 ? .5 : .28, 22); t.rotateZ(PI / 2); t.translate(s * (Z > 0 ? .92 : 1), .44, Z); this.add(t, 'rubber', '#17171a'); for (const [r, o, k] of [[.25, .015, '#a9aaa4'], [.1, .05, '#6d706e']]) { const h = new THREE.CylinderGeometry(r, r, .03, 16); h.rotateZ(PI / 2); h.translate(s * (1.16 + o), .44, Z); this.add(h, 'steel', k); } }
-      this.solid(-1.2, 0, -3.6, 1.2, 1.4, -1.5); this.solid(-1.05, 1.3, -2.85, 1.05, 2.45, -1.5); this.solid(-1.2, 0, -1.5, 1.2, 3.1, 3.6); }, x, 0, z, ry);
+    this.shade(x, z, ry + PI / 2, 3.35, 1.05); this.parts(boxTruck(c, cab, Math.floor(Math.abs(x * 5 + z * 3)) + 1), x, 0, z, ry + PI / 2); this.stXf(() => { for (const s of [-1, 1]) this.stArt(art, s * 1.075, 2.1, 1, 1.5, 1.5, s * PI / 2); this.solid(-1.1, 0, -3.3, 1.1, 2.42, -1.5); this.solid(-1.12, 0, -1.5, 1.12, 3.15, 3.42); }, x, 0, z, ry);
   },
   // one of the two corner shops. Written for the south east corner; the north west one is turned round
   stShop(k) {
@@ -86,6 +82,27 @@ export const corner = {
     for (const k in more) { const { r: [x0, z0, x1, z1], win } = ROOM[k], no = win.concat(more[k]); for (const [sd, a, b, c, nx, nz] of [['n', x0, x1, z0, 0, 1], ['s', x0, x1, z1, 0, -1], ['w', z0, z1, x0, 1, 0], ['e', z0, z1, x1, -1, 0]]) for (let u = a + .5; u < b - .5; u += 1.1 + E() * 2.6) { const w = .5 + E() * .7; if (no.some(q => q[0] === sd && u + w / 2 > q[1] - .15 && u - w / 2 < q[2] + .15)) continue; const h = .8 + E() * 1.7, X = nx ? c + nx * .03 : u, Z = nz ? c + nz * .03 : u; this.stains.push({ x: X, y: CEIL - h, z: Z, nx, nz, w, h }); }
       // trodden dirt by the doors, spills
       for (const q of win.filter(v => v[3] === 0)) { const u = (q[1] + q[2]) / 2, X = q[0] === 'w' ? x0 + .8 : q[0] === 'e' ? x1 - .8 : u, Z = q[0] === 'n' ? z0 + .8 : q[0] === 's' ? z1 - .8 : u; for (let i = 0; i < 3; i++) { const g = new THREE.CircleGeometry(.4 + E() * .5, 14), p = g.attributes.position; for (let j = 1; j < p.count; j++) { const m = .55 + E() * .55; p.setXY(j, p.getX(j) * m, p.getY(j) * m); } g.rotateX(-PI / 2); g.translate(X + (E() - .5) * 1.2, .0165 + i * .0006, Z + (E() - .5) * 1.2); this.add(g, 'worn', '#5f574b'); } } }
+  },
+  // behind the ring: the far ends of Grand Ave, an alley behind the shops and a passage through to every corner
+  stBack() {
+    const E = this.E, P = .14; for (const s of [1, -1]) this.stXf(() => {
+      // taco trailer and a couple of cars on the road
+      this.parts(foodTruck(s > 0 ? '#b8482a' : '#2c7a6b', s > 0 ? 2 : 1), 46.6, 0, -2.9, 0); this.shade(46.6, -2.9, 0, 2.6, .95); this.solid(43.85, 0, -4, 49.35, 3, -1.8); this.solid(42.7, 0, -3.1, 43.9, .7, -2.7); this.light(46.6, 2.2, -.9, 0xffc070, 22);
+      this.van(42.6, 3.6, 0, s > 0 ? '#3a4a5c' : '#5b2a28'); this.car(51.4, 2.9, PI / 2, s > 0 ? '#17191d' : '#5a1518', true); this.barrier(40.2, -.6, 1, 2.4);
+      for (const t of [1, -1]) { // t: which side of the road
+        // backs of the shops: doors, a roll gate, fire escapes, meters, posters
+        const door = (u, c) => { this.box('steel', u, 0, .02, 1.12, 2.24, .07, '#2c2f31', false); this.box('steel', u, .02, .05, .96, 2.12, .05, c, false); this.box('steel', u + .36, 1.02, .09, .05, .14, .05, '#a9aaa4', false); this.box('conc', u, 0, .25, 1.4, .1, .5, '#8d8375', false); this.stLampW(u, 2.45); }, gate = (u, w, c) => { this.box('steel', u, 0, .02, w + .24, 2.75, .06, '#2c2f31', false); for (let k = 0; k < 12; k++) this.box('steel', u, .02 + k * .215, .045 + (k % 2) * .012, w, .205, .04, c, false); this.stGate(u, 2.62, w); };
+        this.stXf(() => { door(-9.6 * t, '#5b3a30'); this.stEscape(-5.4 * t, [4.35, 7.45], 3.4); this.stMeters(-7.4 * t, 3); gate(7.2 * t, 2.8, s * t > 0 ? '#5f6f68' : '#6b5148'); door(10.6 * t, '#3a4a55'); this.stArt('loiter', 4.4 * t, 1.7, .06, .7, .8); this.stArt('cctv', -11 * t, 1.8, .06, .5, .55); }, 48.9, P, t * 18.1, PI / 2);
+        this.stXf(() => { door(-8.4 * t, '#4b4f38'); this.stEscape(3.4 * t, [4.35, 7.45], 3.4); this.stArt(s > 0 ? 'bail' : 'lord', -1 * t, 1.6, .06, 1.1, 1.3); this.stArt('lost', .2 * t, 1.55, .06, .4, .5); this.stArt('phone', 8 * t, 1.7, .06, .8, .9); }, 54.25, P, t * 18.1, -PI / 2);
+        this.stXf(() => { this.stArt('cuts', 41.6, 1.7, .04, 1, 1.2); this.stArt('price', 42.8, 1.65, .04, .8, .95); this.stMeters(46.2, 2); }, 0, P, t * 18.1 - 2.05); for (const [a, b] of [[14, 16.4], [21, 19.6], [26.6, 25]]) this.wire(48.9, 5.6, t * a, 54.2, 5.9, t * b, .5);
+        const z = t * 18.1; this.stXf(() => this.stLampW(0, 2.7), 39.25 + 5, P, z + 2.1, PI); this.light(44.2, 2.7, z, 0xffc070, 16); this.light(51.4, 3.2, t * 25, 0xbfd4ff, 14); this.lamp(41.4, t * 5.7, 0, -t);
+        this.stXf(() => { this.stPallet(41.2, z - 1.4, 5); this.crate(47.4, z + 1.35, 1); }, 0, P, 0);
+        this.stXf(() => { const c = t > 0 ? '#2b4a3a' : '#37455c'; this.dumpster(50, t * 11.4, 1, c); this.stTires(53.3, t * 15.6, 4); this.crate(53.2, t * 22, 1.2); this.crate(53.25, t * 22, .95, 1.2); this.crate(53.3, t * 23.3, .9); this.stShed(49.2, t > 0 ? 28 : -31, 51.6, t > 0 ? 31 : -28, t > 0 ? 'n' : 's', '#9c8a7c', 'cctv'); this.stLot(51.2, t * 8.2, 54, t * 8.2, 2.3); for (let i = 0; i < 4; i++) this.put('bag', 49.6 + E() * .4, t * (13.4 + i * .4), { ry: i * 1.9, s: .95 }); }, 0, P, 0);
+      }
+      this.stNews(40.4, 6.4, '#8f1f1c', 0); this.bin(43.6, -6.2); this.hydrant(48.6, 5.9);
+    }, 0, 0, 0, s > 0 ? 0 : PI);
+    this.sign('TACOS', 46.6, 3.3, -1.88, 4.4, .56, 0, '#ffd23f', 1.6); this.sign('BURGERS & FRIES', -46.6, 3.3, 1.88, 4.4, .56, PI, '#ffd23f', 1.6);
+    this.tag('RIZE', 48.98, 2, 23.4, 4, PI / 2, '#ff4fa3'); this.tag('VELO', -48.98, 2, -23.4, 4, -PI / 2, '#4dff88'); this.tag('MERCI', 45.4, 1.9, 16.02, 3.4, 0, '#ff8a2b'); this.tag('KOZE', -45.4, 1.9, -16.02, 3.4, PI, '#5cc8ff');
   },
   // what closes the roads and hides the spawns; s = 1 south east half, -1 north west half. on the pavement level
   stClose(s) {

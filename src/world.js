@@ -1,6 +1,7 @@
 // Maps, materials, collision and bot navigation. Everything is generated in code.
 import { loadGaps, fit, through } from './gaps.js';
 import { heads } from './heads.js';
+import { vanSignMat } from './vans.js';
 import { dress, reskin } from './scans.js';
 import { barrierParts } from './props.js';
 import { carParts, carKind, crateParts, dumpsterParts } from './street.js';
@@ -11,7 +12,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 import { weather, worn, rusty, grimy } from './surface.js';
 import { graffiti, saying } from './graffiti.js';
-import { windowMat, windowMesh, farMesh, litterMeshes, signTexture } from './world-parts.js';
+import { windowMat, windowMesh, farMesh, litterMeshes, signTexture, shadeMesh } from './world-parts.js';
 import { vehicleMats } from './streetmat.js';
 import { propMats } from './propmat.js';
 export const rand = (a = 1, b) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a));
@@ -165,6 +166,8 @@ export class World {
   // a bit of street life around a point
   junk(x, z, n = 3, r = 1) { const D = this.D; for (let i = 0; i < n; i++) { const a = D() * 6.28, k = pick2(D, ['bag', 'bag', 'bag', 'carton', 'carton', 'tray', 'tyre', 'spray']), s = k === 'bag' ? .95 + D() * .45 : k === 'carton' ? .8 + D() * .5 : 1; this.put(k, x + Math.cos(a) * r * (.7 + D() * .5), z + Math.sin(a) * r * (.7 + D() * .5), { ry: D() * 6.28, s, loose: true, ...(k === 'tyre' ? { rx: Math.PI / 2, y: .085 } : {}) }); } }
   solid(x0, y0, z0, x1, y1, z1) { const c = { x0, y0, z0, x1, y1, z1, on: true }; this.col.push(c); if (this.gaps) fit(this, c); return c; }
+  // the dark patch under a vehicle: what makes it stand on the road. l, w: half length and half width
+  shade(x, z, ry, l, w, y = .02) { (this.shades ??= []).push([x, y, z, ry, l, w]); }
   parts(list, x, y, z, ry = 0) { for (let [g, m, c] of list) { if (ry) g.rotateY(ry); g.translate(x, y, z); (this.batches[m] ??= []).push(prep(g, c)); } }
   // x,z centre; y bottom
   box(mat, x, y, z, w, h, d, color, solid = true, scale) { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y + h / 2, z); return this.add(g, mat, color, solid, scale); }
@@ -246,7 +249,7 @@ export class World {
     this.put('cam', x + w * .45, z + dir * .34, { y: 2.6, ry }); if (open) { this.light(x, 2.9, z + dir * 1.6, col, 12); if (this.D() < .5) this.put('wet', x + w * .22, z + dir * .9, { ry: this.D() * 6, loose: true }); }
   }
   car(x, z, ry, color, old) {
-    const kind = carKind(x, z, old), cover = old && this.D() < .45; if (cover) this.put('cover', x, z, { ry: ry + Math.PI / 2, s: [1, 1, 1.12] }); else this.parts(carParts(color, old, kind, Math.floor(Math.abs(x * 7 + z * 13)) + 1), x, 0, z, ry);
+    const kind = carKind(x, z, old), cover = old && this.D() < .45; if (cover) this.put('cover', x, z, { ry: ry + Math.PI / 2, s: [1, 1, 1.12] }); else this.shade(x, z, ry, old ? 2.45 : 2.1, .82), this.parts(carParts(color, old, kind, Math.floor(Math.abs(x * 7 + z * 13)) + 1), x, 0, z, ry);
     const s = Math.abs(Math.sin(ry)) > .5, L = cover ? 2.4 : old ? 2.6 : 2.25; const bx = (l, w, h, y = 0) => this.solid(x - (s ? w : l), y, z - (s ? l : w), x + (s ? w : l), h, z + (s ? l : w)); bx(L, .9, .92); const [o, l, w, h] = cover ? [-.6, 1.3, .7, 1.33] : carBox[kind], X = x + o * Math.cos(ry), Z = z - o * Math.sin(ry); this.solid(X - (s ? w : l), .9, Z - (s ? l : w), X + (s ? w : l), h, Z + (s ? l : w));
   }
   dumpster(x, z, ry = 0, c = '#2d5a3c') { const w = ry ? 1.3 : 2.4, d = ry ? 2.4 : 1.3; this.parts(dumpsterParts(c, Math.floor(Math.abs(x * 3 + z * 5)) + 1), x, 0, z, ry ? (x > 0 ? -Math.PI / 2 : Math.PI / 2) : z > 0 ? Math.PI : 0); this.solid(x - w / 2, 0, z - d / 2, x + w / 2, 1.37, z + d / 2); for (const q of [-1, 1]) this.junk(x + (ry ? 0 : q * (w / 2 + .4)), z + (ry ? q * (d / 2 + .4) : 0), 3, .35); if (this.D() < .5) this.put('canr', x + (ry ? .2 : w / 2 + 1.1), z + (ry ? d / 2 + 1.1 : .2), { ry: this.D() * 6, loose: true }); }
@@ -374,6 +377,7 @@ export class World {
     if (this.wins.length) this.group.add(windowMesh(this.wins, m.win)); if (this.stains.length) this.group.add(windowMesh(this.stains.map(o => ({ ...o, x: o.x + o.nx * .006, z: o.z + o.nz * .006, k: 0, s: 0 })), m.stain)); litterMeshes(this.spots, this.E, this.group);
     this.batches = {}; if (this.drive) for (let q = this.drive.x0 + 6; q < this.drive.x1; q += 17) this.put('manhole', q, this.drive.z + 1.1, { y: -.045, loose: true });
     this.dressed = dress(this.group, this.putList.filter(o => !o.loose || !this.col.some(c => c.y0 < .5 && o.x > c.x0 - .24 && o.x < c.x1 + .24 && o.z > c.z0 - .24 && o.z < c.z1 + .24)));
+    if (this.shades) this.group.add(shadeMesh(this.shades)); if (this.liveries) { const me = new THREE.Mesh(mergeGeometries(this.liveries.map(([g, c]) => { const k = new THREE.Color(c), a = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) a.set([k.r, k.g, k.b], i); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; })), vanSignMat()); me.receiveShadow = true; me.renderOrder = 1; this.group.add(me); this.liveries = null; }
     // light cones
     const cg = new THREE.ConeGeometry(2.7, 5.8, 24, 1, true), cm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: 2, uniforms: {}, vertexShader: 'attribute vec3 tint;varying float h;varying vec3 t;varying vec3 n;varying vec3 v;void main(){h=uv.y;t=tint;vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-p.xyz);gl_Position=projectionMatrix*p;}', fragmentShader: 'varying float h;varying vec3 t;varying vec3 n;varying vec3 v;void main(){float e=pow(abs(dot(n,v)),1.6);gl_FragColor=vec4(t*e*h*h*' + (this.time==='dusk'?'.09':'.2')+ ',1.);}' });
     const L = this.day ? [] : this.lamps.filter(l => l.cone); if (L.length) { const im = new THREE.InstancedMesh(cg, cm, L.length), t = new Float32Array(L.length * 3), M = new THREE.Matrix4(); L.forEach((l, i) => { im.setMatrixAt(i, M.makeTranslation(l.x, l.y - 2.45, l.z)); new THREE.Color(l.color).toArray(t, i * 3); }); cg.setAttribute('tint', new THREE.InstancedBufferAttribute(t, 3)); im.frustumCulled = false; this.group.add(im); }
@@ -396,7 +400,7 @@ export class World {
   clear(ax, ay, az, bx, by, bz, whole) { const dx = bx - ax, dy = by - ay, dz = bz - az, L = Math.hypot(dx, dy, dz) || 1; const h = this.ray(ax, ay, az, dx / L, dy / L, dz / L, L - .05, false, whole); return !h || h.t >= L - .06; }
   low(p, r = .34) { for (const c of this.col) if (c.on && p.x + r > c.x0 && p.x - r < c.x1 && p.z + r > c.z0 && p.z - r < c.z1 && p.y + 1.75 > c.y0 && p.y + 1.19 < c.y1) return true; return false; }
   move(p, dx, dy, dz, r = .34, h = 1.75) {
-    const hit = (x, y, z, f) => { for (const c of this.col) if (c.on && x + r > c.x0 && x - r < c.x1 && z + r > c.z0 && z - r < c.z1 && y + h > c.y0 && y < c.y1 - .001) if (f(c)) return c; return null; };
+    const hit = (x, y, z, f) => { for (const c of this.col) if (c.on && !c.fly && x + r > c.x0 && x - r < c.x1 && z + r > c.z0 && z - r < c.z1 && y + h > c.y0 && y < c.y1 - .001) if (f(c)) return c; return null; };
     /* nobody is stopped by a corner they only brush: with less than a shoulder on it they slip round it, so doorways, cars and posts do not snag */
     const slip = (c, x, d, o) => { const q = x ? p.z : p.x, a = q + r - (x ? c.z0 : c.x0), b = (x ? c.z1 : c.x1) - q + r, out = Math.min(a, b), way = a < b ? -1 : 1; if (out > ((x ? c.z1 - c.z0 : c.x1 - c.x0) < .5 ? 1 : .42) || o * way < -Math.abs(d) * .6) return; const m = way * Math.min(out + .002, Math.abs(d) * .85), nx = x ? p.x : p.x + m, nz = x ? p.z + m : p.z; if (!hit(nx, p.y + .001, nz, () => true)) { p.x = nx; p.z = nz; /* and on past it in the same step, before the other direction pushes back onto it */ const gx = x ? p.x + d * .7 : p.x, gz = x ? p.z : p.z + d * .7; if (!hit(gx, p.y + .001, gz, () => true)) { p.x = gx; p.z = gz; } } };
     for (const [ax, d] of [['x', dx], ['z', dz]]) {

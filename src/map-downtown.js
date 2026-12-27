@@ -114,7 +114,7 @@ Object.assign(World.prototype, {
 
   /* ---------- street things ---------- */
   dtTruck(x, z, ry, c, cab, seed = 1) {
-    this.parts(boxTruck(c, cab, seed), x, 0, z, ry); const s = Math.abs(Math.sin(ry)) > .5, f = Math.sign(s ? -Math.sin(ry) : Math.cos(ry)), B = (a, b, y0, y1) => { const u = Math.min(a * f, b * f), v = Math.max(a * f, b * f), W = TRUCK.w; s ? this.solid(x - W, y0, z + u, x + W, y1, z + v) : this.solid(x + u, y0, z - W, x + v, y1, z + W); }; B(TRUCK.x0, 1.5, 0, TRUCK.h); B(1.5, TRUCK.x1, 0, 2.4); const n = this.col.length; B(TRUCK.x0, 1.5, TRUCK.h, 5.2); B(1.5, TRUCK.x1, 2.4, 5.2); for (const c of this.col.slice(n)) c.see = true;
+    this.shade(x, z, ry, 3.35, 1.05); this.parts(boxTruck(c, cab, seed), x, 0, z, ry); const s = Math.abs(Math.sin(ry)) > .5, f = Math.sign(s ? -Math.sin(ry) : Math.cos(ry)), B = (a, b, y0, y1) => { const u = Math.min(a * f, b * f), v = Math.max(a * f, b * f), W = TRUCK.w; s ? this.solid(x - W, y0, z + u, x + W, y1, z + v) : this.solid(x + u, y0, z - W, x + v, y1, z + W); }; B(TRUCK.x0, 1.5, 0, TRUCK.h); B(1.5, TRUCK.x1, 0, 2.4); const n = this.col.length; B(TRUCK.x0, 1.5, TRUCK.h, 5.2); B(1.5, TRUCK.x1, 2.4, 5.2); for (const c of this.col.slice(n)) c.see = true;
   },
   dtTree(x, z, s = 1, pit = true) {
     this.dtT.push([x, z, s, this.E() * 6.28, this.dtT.length % 2, this.dtY ?? 0]); this.solid(x - .17, 0, z - .17, x + .17, 5, z + .17);

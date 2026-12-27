@@ -114,3 +114,9 @@ export function signTexture(t, fg, w, h, day) {
   for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(${R() < .5 ? '20,16,12' : '150,140,120'},${R() * .22})`; g.fillRect(R() * w, R() * h, 1 + R() * 4, 1 + R() * 3); }
   g.fillStyle = 'rgba(255,255,255,.10)'; g.fillRect(0, 0, w, 3); return TX(c);
 }
+
+// soft dark patches under vehicles: [x, y, z, turn, half length, half width]
+export function shadeMesh(L) {
+  const g = new THREE.PlaneGeometry(2, 2); g.rotateX(-Math.PI / 2); const h = new Float32Array(L.length * 2), E = .42, m = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, vertexShader: 'attribute vec2 hf;varying vec2 p;varying vec2 H;void main(){H=hf;p=position.xz*(hf+' + E + ');gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(p.x,0.,p.y,1.);}', fragmentShader: 'varying vec2 p;varying vec2 H;void main(){vec2 q=abs(p)-H+.3;float d=length(max(q,0.));gl_FragColor=vec4(0.,0.,0.,.8*smoothstep(.7,0.,d));}' }), L.length), M = new THREE.Matrix4();
+  L.forEach(([x, y, z, a, l, w], i) => { m.setMatrixAt(i, M.makeRotationY(a).setPosition(x, y, z)); h.set([l, w], i * 2); }); g.setAttribute('hf', new THREE.InstancedBufferAttribute(h, 2)); m.frustumCulled = false; m.renderOrder = 1; return m;
+}
