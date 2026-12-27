@@ -9,7 +9,9 @@ import { roofed } from './ambience.js';
 import { streakPic } from './menu-info-art.js';
 const EYE = new THREE.Vector3();
 export const OPEN = [.9, 2.2, 3.5]; // seconds to open your own, a friend's, and to steal one
-const FLY = 2.8, UP = 34, FAR = 42; // seconds of flight, how high it comes in, how far out it starts
+const UP = 34, FAR = 95, OUTSIDE = 7, V = 10, WAIT = 2; // how high it comes in, the longest way in, how far outside the map it starts, metres a second, seconds it hangs over the spot
+// it flies at one speed and brakes over the last 1.2 seconds
+const fly = gd => { const v = Math.min(V, gd / 1.2); return [v, gd > .1 ? gd / v + .6 : 0]; }, left = (gd, a) => { const [v, T] = fly(gd), r = T - a; return r <= 0 ? 0 : Math.min(gd, r > 1.2 ? v * (r - .6) : v * r * r / 2.4); };
 // what can be inside and how often. Never SWAT: that one is earned
 const LOOT = { snitch: 6, homies: 16, pig: 18, bomber: 12, fpv: 13, driveby: 13, support: 10, patrol: 9, gunner: 5, scam: 4, ghost: 8 };
 const SUM = Object.values(LOOT).reduce((a, b) => a + b), roll = () => { let r = rand(SUM); for (const k in LOOT) if ((r -= LOOT[k]) <= 0) return STREAKS.findIndex(s => s.id === k); return 0; };
@@ -22,18 +24,23 @@ export const Drops = {
   // a spot near the caller with nothing overhead, and the side from which a drone can reach it. Indoors it comes in under the roof
   dropSpot(p) {
     const W = this.world, up = (x, z) => { const h = W.ray(x, .8, z, 0, 1, 0, 40); return h ? h.t + .8 : 99; }; let b = null; for (let i = 0; i < 70 && !(b?.v > (i < 40 ? 24 : 7)); i++) { const a = p.yaw + (i % 2 ? 1 : -1) * (i % 10 >> 1) * .62, d = 3 + (i / 10 | 0) * 3.5, [x, z] = W.pos(W.near(p.x - Math.sin(a) * d, p.z - Math.cos(a) * d)), h = up(x, z), v = roofed(W, x, .8, z) ? Math.min(h, 23) : h; /* awnings and the like stop no bullets, but a drone goes round them */ if (!b || v > b.v + 1) b = { x, z, h, v }; }
-    b.y = clamp(b.h - 2.6, .5, UP); let yaw = 0, d = -1; const y = Math.max(1, b.y + 1.5), t0 = rand(6.28); for (let i = 0; i < 12; i++) { const a = t0 + i * .5236, h = W.ray(b.x, y, b.z, Math.sin(a), 0, Math.cos(a), FAR), t = h ? h.t - 1 : FAR; if (t > d) { d = t; yaw = a; } } return { gx: b.x, gz: b.z, gy: b.y, gd: Math.max(0, d), yaw };
+    b.y = clamp(b.h - 2.6, .5, UP); let yaw = 0, d = -1, bv = -1; const y = Math.max(1, b.y + 1.5), t0 = rand(6.28), [x0, z0, x1, z1] = W.bounds; for (let i = 0; i < 16; i++) { const a = t0 + i * .3927, sx = Math.sin(a), sz = Math.cos(a), E = Math.min(FAR, Math.min(((sx > 0 ? x1 : x0) - b.x) / (sx || 1e-6), ((sz > 0 ? z1 : z0) - b.z) / (sz || 1e-6)) + OUTSIDE), h = W.ray(b.x, y, b.z, sx, 0, sz, E), t = h ? h.t - 1 : E, v = h ? t : 200 - Math.abs(t - 55); /* all the way from the edge of the map if any way is clear, rather a long one */ if (v > bv) { bv = v; d = t; yaw = a; } } return { gx: b.x, gz: b.z, gy: b.y, gd: Math.max(0, d), yaw };
   },
-  drop(p) { const s = this.dropSpot(p); if (p.bot && p.ai) { p.ai.gt = 0; p.ai.arrive = ''; } /* a bot drops what it was up to and waits for it */ return { kind: 'crate', ...s, x: s.gx + Math.sin(s.yaw) * s.gd, z: s.gz + Math.cos(s.yaw) * s.gd, y: s.gy, hp: 50, t: 80, a: 0, team: roll() }; },
+  drop(p) { const s = this.dropSpot(p); if (p.bot && p.ai) { p.ai.gt = 0; p.ai.arrive = ''; } /* a bot drops what it was up to and waits for it */ return { kind: 'crate', ...s, x: s.gx + Math.sin(s.yaw) * s.gd, z: s.gz + Math.cos(s.yaw) * s.gd, y: s.gy, hp: 50, t: 90, a: 0, team: roll() }; },
   // bots leave a package alone that a friend called in
   mayOpen(p, o) { const own = this.ps.get(o.by); return !p.hm && (o.by === p.id || !own || this.enemy(p, own)); },
   // host: somebody shot the drone. What it carried falls and keeps going the way it was flying
   dropShot(o, by) { o.hp = 0; if (by?.hm) by = this.ps.get(by.hm); if (by) by.score += 75; if (o.y > .06) o.fall = 1; this.emit({ t: 'crash', id: o.id, i: by?.id, k: 3, g: o.y > .06 ? 0 : 1, m: this.ps.get(o.by)?.team ?? 0 }); },
   // every machine: the drone comes apart
   dropLost(e) { const o = this.props.get(e.id); if (!o) return; o.lost = 1; const f = o.df || 0, x = o.x + Math.sin(o.yaw) * f, y = o.y + (o.dy ?? 1.75), z = o.z + Math.cos(o.yaw) * f; this.fx.poof(x, y, z, .9, .5, .2, 10, .5); this.fx.poof(x, y, z, .12, .12, .12, 12, .9); for (let i = 0; i < 18; i++) { const a = rand(6.28), v = rand(1, 5); this.fx.spark(x, y, z, Math.sin(a) * v, rand(0, 4), Math.cos(a) * v, rand(.4, .9), .04); } },
+  // shot down on the way: it comes down a little further on, on ground somebody can walk to and with nothing above it
+  dropLand(o) {
+    const W = this.world, T = clamp(Math.sqrt(2 * Math.max(0, o.y) / 13), .5, 2.4), d = Math.min(left(o.gd, o.a), 6), x = o.x - Math.sin(o.yaw) * d, z = o.z - Math.cos(o.yaw) * d; let b = null; for (let i = 0; i < 49; i++) { const r = Math.ceil(i / 8) * 2.5, a = i * .785 + r, c = W.near(x + Math.sin(a) * r, z + Math.cos(a) * r), [X, Z] = W.pos(c), q = Math.hypot(X - x, Z - z); if ((!b || q < b[2]) && !W.ray(X, .8, Z, 0, 1, 0, Math.max(1, o.y - .4))) b = [X, Z, q]; }
+    return b && b[2] < 26 ? [o.x, o.z, b[0], b[1], Math.max(T, b[2] * .06)] : [o.x, o.z, o.gx, o.gz, T];
+  },
   tickCrate(o, dt) {
-    if (o.fall) { o.vy = (o.vy || 0) - 13 * dt; o.a = Math.min(FLY, o.a + dt * 1.3); const k = 1 - o.a / FLY, d = o.gd * k * k; o.x = o.gx + Math.sin(o.yaw) * d; o.z = o.gz + Math.cos(o.yaw) * d; const h = k > 0 && this.world.ray(o.x, o.y + .4, o.z, 0, -1, 0, 60), l = h ? Math.max(0, o.y + .4 - h.t) : 0; /* never through a roof on the way */ o.y = Math.max(l, o.y + o.vy * dt); if (o.y <= l) o.vy = 0; if (k <= 0 && o.y <= 0) o.fall = 0; return; }
-    if (o.a < FLY) { o.a += dt; const k = 1 - Math.min(1, o.a / FLY), d = o.gd * k * k; o.x = o.gx + Math.sin(o.yaw) * d; o.z = o.gz + Math.cos(o.yaw) * d; return; }
+    if (o.fall) { o.ld ??= this.dropLand(o); o.a = 99; const [fx, fz, lx, lz, T] = o.ld; o.vy = (o.vy || 0) - 13 * dt; o.ft = Math.min(T, (o.ft || 0) + dt); const k = 1 - o.ft / T, u = 1 - k * k; o.x = fx + (lx - fx) * u; o.z = fz + (lz - fz) * u; const h = k > 0 && this.world.ray(o.x, o.y + .4, o.z, 0, -1, 0, 60), l = h ? Math.max(0, o.y + .4 - h.t) : 0; /* never through a roof on the way */ o.y = Math.max(l, o.y + o.vy * dt); if (o.y <= l) o.vy = 0; if (k <= 0 && o.y <= 0) o.fall = 0; return; }
+    const T = fly(o.gd)[1]; if (o.a < T + WAIT) { o.a += dt; const d = left(o.gd, o.a); o.x = o.gx + Math.sin(o.yaw) * d; o.z = o.gz + Math.cos(o.yaw) * d; return; }
     if (o.y > 0) { o.y = Math.max(0, o.y - dt * clamp(o.y * 1.6, 1.6, 10)); return; }
     for (const p of this.ps.values()) if (p.bot) { const w = o.w ??= {}; if (!p.alive || Math.hypot(p.x - o.x, p.z - o.z) > 1.7 || p.y > 1.2 || !this.mayOpen(p, o)) w[p.id] = 0; else if ((w[p.id] = (w[p.id] || 0) + dt) > OPEN[o.by === p.id ? 0 : 2] + .3) return this.open(p, o.id); }
   },

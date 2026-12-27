@@ -38,6 +38,11 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Double kill', 'Two kills within a second of each other is a double kill, three a triple kill, four or more a multi kill. The announcer calls it and it pays 50, 75 or 100 extra.'],
+  ['Small map', 'Helicopters, drones, packages, cars, pig sentries and grenades have their own little pictures now. Dots are people.'],
+  ['Pimp slap', 'The hand whips up and stops dead, with a proper crack, and whoever swings it has something to say about it. Eight different lines.'],
+  ['Call them out', 'Click the mouse wheel on an enemy you can see. Your team gets an OP mark over that spot and a red dot on the map for 8 seconds. It stays there when they walk off, and they hear that somebody called them out.'],
+  ['Prison Drone Drop', 'The drone comes in from the edge of the map, slower, and hangs over the spot for two seconds before it brings the package down. Shoot it on the way and the package lands about where it was hit.'],
   ['Round over', 'In Search & Destroy everybody stands still once a round is decided, until the next one loads.'],
   ['Drum mags', 'New drums, facing the right way: a ribbed steel one for the Draco, a twin drum for the M4A1 with the bullets showing in the back, a chunky one for the MP5 and the pistols.'],
   ['Public matches', 'The bots are a mix now: some have never held a gun, most are decent, one or two will carry the lobby.'],

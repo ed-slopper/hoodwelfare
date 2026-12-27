@@ -45,7 +45,7 @@ export const Modes = {
 
   /* ---- Search & Destroy: one life a round, one pack, two places to drop it off ---- */
   sndRound() {
-    const m = this.md; if (m.rn === SWITCH) m.atk ^= 1; m.rn++; m.st = 'pre'; m.t = PRE; m.act = null; m.site = -1; m.plan = Math.random() < .5 ? 0 : 1; this.time = ROUND; for (const o of [...this.props.values()]) if (!STAY.has(o.kind)) this.props.delete(o.id); /* what was called in or dropped is still there, only what was in the air a moment ago is gone */ m.S = placeOf(this.world).sites[m.atk ? 0 : 1]; m.car = 0; { const P = placeOf(this.world).packs[m.atk]; this.lay(P[0], 1, P[1]); }
+    const m = this.md; if (m.rn === SWITCH) m.atk ^= 1; m.rn++; this.spots = []; m.st = 'pre'; m.t = PRE; m.act = null; m.site = -1; m.plan = Math.random() < .5 ? 0 : 1; this.time = ROUND; for (const o of [...this.props.values()]) if (!STAY.has(o.kind)) this.props.delete(o.id); /* what was called in or dropped is still there, only what was in the air a moment ago is gone */ m.S = placeOf(this.world).sites[m.atk ? 0 : 1]; m.car = 0; { const P = placeOf(this.world).packs[m.atk]; this.lay(P[0], 1, P[1]); }
     const H = new Map(); for (const p of [...this.ps.values()]) if (p.hm) { const b = p.alive && this.ps.get(p.hm); if (b) H.set(b, [...H.get(b) || [], p]); else this.remove(p.id); } this.sendRoster(); for (const p of [...this.ps.values()]) if (!p.hm) { p.rn = m.rn; p.eff.pills = 0; this.spawn(p); p.safe = PRE + 2.5; } for (const [p, L] of H) { this.around(p, L); for (const q of L) q.safe = PRE + 2.5; }
     m.has = [0, 1].map(t => this.side(t).length); this.emit({ t: 'rnd', n: m.rn, a: m.atk, i: 0 });
   },
