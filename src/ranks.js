@@ -31,7 +31,7 @@ export const attNeed = (gi, i) => attPath(gi).find(q => q[0] === i)?.[1] ?? 0, a
 // skins: k kills or hs headshots with that gun, pr a prestige, all every other skin that is not a prestige one. Heavy guns need half the headshots
 const need = (f, gi) => f.hs ? GUNS[gi].rocket ? f.hs * 2 : ['sweeper', 'pastdue', 'twin'].includes(GUNS[gi].id) ? Math.ceil(f.hs / 2) : f.hs : f.k || 0;
 export function skinLeft(p, gi, i) { // '' when open, else what is missing
-  const f = FINISH[i]; if (!i || has(p, 'f:' + i)) return ''; if (f.pr) return (p.pr | 0) >= f.pr ? '' : 'Prestige ' + f.pr; if (f.all) return FINISH.every((q, j) => q.pr || q.all || q.pic || !skinLeft(p, gi, j)) ? '' : 'All painted skins';
+  const f = FINISH[i]; if (!i || has(p, 'f:' + i)) return ''; if (f.off) return 'gone'; if (f.pr) return (p.pr | 0) >= f.pr ? '' : 'Prestige ' + f.pr; if (f.all) return FINISH.every((q, j) => q.pr || q.all || q.pic || !skinLeft(p, gi, j)) ? '' : 'All painted skins';
   const n = need(f, gi), hs = f.hs && !GUNS[gi].rocket, v = hs ? p.st?.g?.[GUNS[gi].id]?.[1] || 0 : gunKills(p.st, GUNS[gi].id); return v >= n ? '' : `${v}/${n} ${hs ? 'headshots' : 'kills'}`;
 }
 // names of what a level gives
@@ -39,7 +39,7 @@ export function gifts(l, extra = []) {
   const o = []; for (const g of GUNS) if (AT.g[g.id] === l) o.push(['Gun', g.name]); for (const q of PERKS) if (AT.k[q.id] === l) o.push(['Perk', q.n]); for (const q of LETHAL) if (AT.l[q.id] === l) o.push(['Grenade', q.n]); for (const q of STREAKS) if (AT.s[q.id] === l) o.push(['Killstreak', q.name]); return l < 2 ? [] : o.concat(extra.filter(q => q[2] === l).map(q => q.slice(0, 2)));
 }
 // everything one gun has open, as keys: compared before and after a kill
-export const gunOpen = (p, gi) => { const s = new Set(); for (const [i] of attPath(gi)) if (attOpen(p, gi, i)) s.add('a' + i); FINISH.forEach((f, i) => { if (i && !f.pr && !skinLeft(p, gi, i)) s.add('f' + i); }); return s; };
+export const gunOpen = (p, gi) => { const s = new Set(); for (const [i] of attPath(gi)) if (attOpen(p, gi, i)) s.add('a' + i); FINISH.forEach((f, i) => { if (i && !f.off && !f.pr && !skinLeft(p, gi, i)) s.add('f' + i); }); return s; };
 export const keyName = k => k[0] === 'a' ? ATT[+k.slice(1)].n : FINISH[+k.slice(1)].n;
 
 /* ---------- a class with only things that are open ---------- */

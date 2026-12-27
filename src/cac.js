@@ -1,5 +1,5 @@
 // Create a Class: the saved classes, what can go in each slot, and the class card. The screens are in menu-class.js.
-import { GUNS, FINISH } from './models.js';
+import { GUNS, FINISH, SHOWN } from './models.js';
 import { STREAKS, byKills } from './game.js';
 import { ATT, attOf, PERKS, LETHAL, TACT, fits, clash, cleanMask, cleanLoad, statsFor, bars, MOST, SLOT } from './kit.js';
 import { isOpen, openAt, attOpen, attNeed, gunKills, skinLeft } from './ranks.js';
@@ -43,13 +43,13 @@ export function withPick(c, s, i) {
 }
 // what can be picked: { i, t name, d text, on, lock?: level needed, no?: cannot be used, gun?: [gun, finish, mask, look at], icon?, tag? }
 // easiest skin first
-const hard = i => { const f = FINISH[i]; return !i ? 0 : f.pr ? 1e4 + f.pr : f.all ? 9e3 : f.k ?? f.hs * 3.5; };
+const hard = i => SHOWN.indexOf(i); /* factory is not in it: -1, so first */
 // prof decides what is open; lock says what is missing
 export function choices(c, s, prof) {
   const lv = (kind, id) => priv || isOpen(prof, kind, id) ? {} : { lock: 'Level ' + openAt(kind, id) };
   if (s === 'a' || s === 'b') return GUNS.map((g, i) => ({ i, t: g.name, d: g.desc, on: c[s] === i, ...lv('g', g.id), gun: [i, 0, cleanMask(i, c[s + 'm'])] })).filter(q => GUNS[q.i].slot === (s === 'a' ? 1 : 2));
   if (s === 'am' || s === 'bm') return ATT.map((_, i) => attOf(i, c[s[0]])).map((a, i) => ({ i, t: a.n, d: a.d, on: !!(c[s] & 1 << i), tag: a.sl, ...(!priv && !attOpen(prof, c[s[0]], i) ? { lock: `${gunKills(prof.st, GUNS[c[s[0]]].id)}/${attNeed(c[s[0]], i)} kills` } : {}), gun: [c[s[0]], c[s === 'am' ? 'f' : 'g'], 1 << i, 0, /^(iron|short|nostock|small)$/.test(a.id) ? 2 : 1] })).filter(q => fits(c[s[0]], q.i)).sort((a, b) => SLOT.indexOf(a.tag) - SLOT.indexOf(b.tag));
-  if (s === 'f' || s === 'g') { const gi = s === 'f' ? c.a : c.b; return FINISH.map((f, i) => { const l = priv ? '' : skinLeft(prof, gi, i); return { i, t: f.n, d: l ? f.pr || f.all ? `Unlocks with: ${l.toLowerCase()}.` : `Unlocks with this gun: ${l}.` : '', on: (c[s] | 0) === i, lock: l, gun: [gi, i, s === 'f' ? c.am : c.bm] }; }).sort((a, b) => hard(a.i) - hard(b.i)); }
+  if (s === 'f' || s === 'g') { const gi = s === 'f' ? c.a : c.b; return FINISH.map((f, i) => { const l = priv ? '' : skinLeft(prof, gi, i); return { i, t: f.n, d: l ? f.pr || f.all ? `Unlocks with: ${l.toLowerCase()}.` : `Unlocks with this gun: ${l}.` : '', on: (c[s] | 0) === i, lock: l, gun: [gi, i, s === 'f' ? c.am : c.bm] }; }).filter(q => !FINISH[q.i].off).sort((a, b) => hard(a.i) - hard(b.i)); }
   if (s === 't') return TACT.map((l, i) => ({ i, t: l.n, d: l.d, on: (c.t | 0) === i, icon: mark(l.id), tag: 'x' + l.c }));
   if (s === 'l') return LETHAL.map((l, i) => ({ i, t: l.n, d: l.d, on: c.l === i, ...lv('l', l.id), icon: mark(l.id), tag: 'x' + l.c }));
   if (s[0] === 'k') return PERKS.map((p, i) => ({ i, t: p.n, d: p.d, on: !!(c.k & 1 << i), ...lv('k', p.id), icon: badge(p.id, p.t) })).filter(q => PERKS[q.i].t === +s[1]);

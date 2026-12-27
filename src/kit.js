@@ -1,7 +1,7 @@
 // Create a Class: attachments, perks and lethals, what they do to the numbers, and the parts they bolt onto the gun.
 import * as THREE from 'three';
 import { FEEL } from './feel.js';
-import { GUNS, GI, FINISH } from './models.js';
+import { GUNS, GI, FINISH, skinOk } from './models.js';
 import * as P from './gun-parts.js';
 import { warpOf } from './gun-stock.js';
 export const ATT = [
@@ -68,7 +68,7 @@ export const fits = (gi, i) => !(NO[GUNS[gi]?.id] & 1 << i), clash = (i, j) => A
 export function cleanMask(gi, m) { let o = 0, n = 0; if (m & AKIMBO && fits(gi, ATT.length - 1)) m &= ~NOAK; const sl = new Set(); for (let i = 0; i < ATT.length; i++) if (m & 1 << i && fits(gi, i) && !sl.has(ATT[i].sl) && n < MOST) { o |= 1 << i; n++; sl.add(ATT[i].sl); } return o; }
 export function cleanPerks(m) { let o = 0; for (let t = 1; t < 4; t++) { const i = PERKS.findIndex((p, i) => p.t === t && m & 1 << i); if (i >= 0) o |= 1 << i; } return o; }
 // a loadout that arrived over the network, or out of storage, made safe
-export function cleanLoad(L) { L = L || {}; const ok = (v, s, d) => GUNS[v]?.slot === s ? v : d, a = ok(L.a, 1, GI.taco), b = ok(L.b, 2, GI.switchy); return { a, b, am: cleanMask(a, L.am | 0), bm: cleanMask(b, L.bm | 0), k: cleanPerks(L.k | 0), l: Math.min(LETHAL.length - 1, Math.max(0, L.l | 0)), t: Math.min(TACT.length - 1, Math.max(0, L.t | 0)), f: Math.min(FINISH.length - 1, Math.max(0, L.f | 0)), g: Math.min(FINISH.length - 1, Math.max(0, L.g | 0)) }; }
+export function cleanLoad(L) { L = L || {}; const ok = (v, s, d) => GUNS[v]?.slot === s ? v : d, a = ok(L.a, 1, GI.taco), b = ok(L.b, 2, GI.switchy); return { a, b, am: cleanMask(a, L.am | 0), bm: cleanMask(b, L.bm | 0), k: cleanPerks(L.k | 0), l: Math.min(LETHAL.length - 1, Math.max(0, L.l | 0)), t: Math.min(TACT.length - 1, Math.max(0, L.t | 0)), f: skinOk(L.f), g: skinOk(L.g) }; }
 const memo = new Map();
 export function statsFor(gi, m = 0, k = 0) {
   const g = GUNS[gi]; if (!g || !m && !k) return g; const key = gi + '.' + m + '.' + k; if (memo.has(key)) return memo.get(key); const o = { ...g }, F = o.F = { ...FEEL[g.id] }, L = g.slot !== 2, has = b => m & b, p = id => k & pbit(id);

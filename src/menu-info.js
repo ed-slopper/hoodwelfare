@@ -7,7 +7,6 @@ import { gunOn } from './cac-pic.js';
 import { Game, STREAKS, byKills } from './game.js';
 import { LETHAL } from './kit.js';
 import { TOP, MAXP, total, levelAt, rankName, code, split, spread, isOpen, openAt, gifts, attPath, attOpen, gunKills, skinLeft, prestige } from './ranks.js';
-import { FINISH } from './models.js';
 import { ATT } from './kit.js';
 import { classes, picked, inPrivate, isPrivate, setups, useSetup } from './cac.js';
 import { flat } from './cac-art.js';
@@ -113,7 +112,7 @@ function ladder(p) {
 let sure = 0;
 function medals(p) {
   const l = level(), pr = M.prof.pr | 0; strip(p, 'Prestige', `${pr} of ${MAXP}`); const w = el('div', 'mi-med', p); for (let i = 1; i <= MAXP; i++) { const d = el('div', i > pr ? 'lock' : '', w), m = el('img', '', d); m.alt = 'Prestige ' + i; m.src = rankMark(i * 100 + 1); el('small', '', d, i); }
-  el('p', 'mi-note', p, pr >= MAXP ? 'You have every prestige.' : `At level ${TOP} you can go back to level 1 with a new badge. Guns, perks, grenades and killstreaks lock again. You keep skins, attachments, emblems, banners and all your numbers.`); const f = el('p', 'mi-note', p); f.textContent = 'Prestige skins: ' + FINISH.filter(q => q.pr).map(q => `${q.n} (${q.pr})`).join(', ') + '.';
+  el('p', 'mi-note', p, pr >= MAXP ? 'You have every prestige.' : `At level ${TOP} you can go back to level 1 with a new badge. Guns, perks, grenades and killstreaks lock again. You keep skins, attachments, emblems, banners and all your numbers.`);
   el('p', 'mi-note hot', p, pr >= MAXP ? '' : l < TOP ? `${N(total(TOP) - (M.prof.xp || 0))} XP to go.` : sure ? 'Press again to prestige. This cannot be undone.' : 'You are ready. Press Prestige.');
 }
 function goPrestige() { if (level() < TOP || (M.prof.pr | 0) >= MAXP) return M.sfx('no'); if (!sure) { sure = 1; M.sfx('ok'); return M.refresh(); } sure = 0; if (prestige(M.prof, LOOKS)) { useSetup(M.prof, setups(M.prof).i); M.save(); M.api.setClass?.(); M.sfx('ok'); M.refresh(); } }

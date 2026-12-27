@@ -18,7 +18,7 @@ An original game, not affiliated with any other game. The maps, guns, cars, menu
 - **Gun Game**: every kill moves you to the next of 16 weapons. Win with the knife. A knife kill knocks the victim back one
 - **Zombies**: co-op zombie survival with your sick kid strapped to your chest. Endless rounds, boarded windows and doors, roadblocks to buy, wall guns, a mystery car trunk, a rare wonder weapon, runners, leashed pitbulls, crawlers and grenades. Three maps, each with its own quest to finish and secrets to find
 
-Windows shatter, cars burn and then blow up, and red gas bottles go off at once. Knifing somebody a few steps away makes you lunge at them. Aiming turns pistols sideways and holds long guns out in one hand. Press T to look your gun over, and T again for the knife.
+Windows shatter, cars burn and then blow up, and red gas bottles go off at once. Knifing somebody a few steps away makes you lunge at them. Aiming turns pistols sideways and holds long guns out in one hand. Press F to look your gun over, and F again for the knife.
 
 ## Maps
 
@@ -33,7 +33,7 @@ In the multiplayer menu. Paper targets at 10, 100 and 1000 meters show an orange
 | Kills | Streak | What it does | How to beat it |
 |---|---|---|---|
 | 3 | Raccoon | Shows enemies on the map, 20s | Crouch |
-| 4 | Prison Drone Drop | A drone flies in a package: random killstreak, health, armor, ammo. Hold F to open | Steal it |
+| 4 | Prison Drone Drop | A drone flies in a package: random killstreak, health, armor, ammo. Hold X to open | Steal it |
 | 5 | Homies | Three AI friends fight beside you, 60s | Shoot them |
 | 6 | Pig | A cop guards the spot you put him, 60s | 260 HP, or the Ghost perk |
 | 7 | Suicide Bomber | Runs at the closest enemy and blows up | 160 HP, shoot him first |
@@ -79,7 +79,7 @@ There is no build step. Uses [three.js](https://threejs.org) and PeerJS, both MI
 
 One look: grimy streets under dirty clouds with a low sun breaking through, contact shading, weathered walls and lit haze on the versus maps, night on the zombies maps. OPTIONS has low, medium, high and ultra graphics. Guns, cars and buildings are generated in code. If a match runs slow, the graphics go down one step by themselves (OPTIONS can turn that off).
 
-Walk over a gun dropped by a fallen player and press F (X on a pad) to swap it for yours, or to grab ammo if you already carry one.
+Walk over a gun dropped by a fallen player and press X (also X on a pad) to swap it for yours, or to grab ammo if you already carry one.
 
 ## Credits
 
