@@ -36,7 +36,7 @@ export const ATT = [
   { id: 'drum', sl: 'Magazine', n: 'Drum', d: 'Twice the bullets. Slow to reload, heavy to carry.' },
   { id: 'phone', sl: 'Optic', n: 'Burner Phone', d: 'Taped on, camera open. 2x zoom.' },
   { id: 'switch', sl: 'Stock', n: 'The Switch', d: '3D printed. Makes it full auto. Good luck holding it.' },
-  { id: 'akimbo', sl: 'Hands', n: 'His and Hers', d: 'Akimbo: one in each hand. Each mouse button or trigger fires its own gun. No aiming, wider spray, slower reload.' },
+  { id: 'akimbo', sl: 'Hands', n: 'Akimbo', d: 'One in each hand. Each mouse button or trigger fires its own gun. No aiming, wider spray, slower reload.' },
 ];
 // the belt-fed taken apart: a magazine in place of the bag, and everything off it that is not needed
 const LMG = { small: { n: 'Stick Mag', d: 'A 30 round stick instead of the bag. Reloads in half the time, much quicker to aim and carry.' }, drum: { n: 'Drum Mag', d: 'A 60 round drum instead of the bag. Quicker to reload, aim and carry.' }, nostock: { n: 'Strip It Down', d: 'Bipod, carry handle, heat shield and rail come off. Much lighter, kicks more.' } };

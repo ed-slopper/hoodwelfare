@@ -38,6 +38,7 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Lasers follow the barrel', 'While you run, the beam goes exactly where the gun points. Two pistols are called Akimbo again.'],
   ['Secondary skins work', 'Your secondary wears its own skin again instead of copying the one on your main gun.'],
   ['Two new AK mags', 'A yellow Banana Mag with a blue boot and an orange Bakelite Mag, for the Draco and the SKS.'],
   ['Rifles are accurate far out', 'Aim an M4, Draco, SKS or M249 and the bullet goes where the sights are, even across the whole map.'],
@@ -111,7 +112,7 @@ const LOG = [
   ['Dropped guns', 'The yellow circle under a gun on the ground is gone.'],
   ['Freezes fixed', 'The game could stop for good when a bullet passed where a trash bag or can had been shot to bits, and after a turn in the chopper gunner.'],
   ['Akimbo reload', 'Only the gun that needs bullets reloads, and one gun is quicker than two. The other one stays up and keeps shooting. The right one also shoots while the left hand is on the phone.'],
-  ['Akimbo', 'A pistol in each hand: the His and Hers attachment, for every pistol. Left click fires the left one, right click the right one. LT and RT on a controller, FIRE shoots both on a phone.'],
+  ['Akimbo', 'A pistol in each hand: the Akimbo attachment, for every pistol. Left click fires the left one, right click the right one. LT and RT on a controller, FIRE shoots both on a phone.'],
   ['Pistol grip', 'The hand closes all the way round every pistol: palm behind the grip, fingers round the front, thumb across them.'],
   ['Search & Destroy', 'Packages, sentries, choppers, homies and dropped guns stay from one round to the next. A package waits until somebody opens it.'],
   ['Shoot through gaps', 'Fences, rails, windows and any hole you can see through let bullets pass. The minimap turns smoothly now.'],
