@@ -38,7 +38,7 @@ export function valueOf(c, s) { return s === 'a' || s === 'b' ? GUNS[c[s]].name 
 export function withPick(c, s, i) {
   const n = { ...c, p: [...c.p] };
   if (s === 'a' || s === 'b') { n[s] = i; n[s + 'm'] = cleanMask(i, c[s + 'm']); }
-  else if (s === 'am' || s === 'bm') { let m = c[s]; if (m & 1 << i) m &= ~(1 << i); else { ATT.forEach((q, j) => { if (clash(i, j)) m &= ~(1 << j); }); const have = ATT.map((_, j) => j).filter(j => m & 1 << j); if (have.length >= MOST) m &= ~(1 << have[0]); m |= 1 << i; } n[s] = cleanMask(c[s[0]], m); }
+  else if (s === 'am' || s === 'bm') { let m = c[s]; if (m & 1 << i) m &= ~(1 << i); else { ATT.forEach((q, j) => { if (clash(i, j, c[s[0]])) m &= ~(1 << j); }); const have = ATT.map((_, j) => j).filter(j => m & 1 << j); if (have.length >= MOST) m &= ~(1 << have[0]); m |= 1 << i; } n[s] = cleanMask(c[s[0]], m); }
   else if (s[0] === 'k') { PERKS.forEach((q, j) => { if (q.t === +s[1]) n.k &= ~(1 << j); }); n.k |= 1 << i; }
   else if (s === 's') { if (!c.p.includes(i)) n.p = [...c.p.slice(1), i].sort(byKills); }
   else n[s] = i; return n;

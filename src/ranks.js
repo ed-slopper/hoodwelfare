@@ -2,7 +2,7 @@
 // xp (this prestige), pr (times prestiged), own (things that stay open whatever the level), ch (challenge steps already paid).
 import { GUNS, FINISH } from './models.js';
 import { STREAKS, byKills } from './game.js';
-import { ATT, PERKS, LETHAL, fits, cleanMask, cleanPerks } from './kit.js';
+import { ATT, AK, AKMAG, attOf, PERKS, LETHAL, fits, cleanMask, cleanPerks } from './kit.js';
 export const TOP = 70, MAXP = 10;
 // 400 xp to rank 2, 200 more for every rank after that: about 5,000 for a good match, 496,800 for all seventy
 export const total = l => 100 * (l - 1) * (l + 2), levelAt = xp => Math.min(TOP, Math.floor((Math.sqrt(9 + Math.max(0, xp || 0) / 25) - 1) / 2 + 1e-9));
@@ -24,9 +24,9 @@ const has = (p, k) => Array.isArray(p.own) && p.own.includes(k);
 export const isOpen = (p, kind, id, lv = openAt(kind, id)) => levelAt(p.xp) >= lv || has(p, kind + ':' + id);
 // attachments open one after another by using the gun. Five zombies count as one kill
 const ORDER = ['dot', 'fast', 'laser', 'brake', 'grip', 'ext', 'can', 'scope'], STEP = [5, 15, 30, 50, 75, 105, 140, 180], LATER = { repo: ['dot', 'scope'], pastdue: ['dot', 'scope'] },
-  ORDER2 = ['iron', 'nostock', 'stock', 'small', 'dot', 'holo', 'short', 'bipod', 'tube', 'choke', 'wire', 'long', 'scope', 'acog', 'hi'], STEP2 = [10, 22, 40, 60, 90, 120, 155, 190, 220, 250, 280, 310, 340], ORDER3 = ['shank', 'pgrip', 'switch', 'pcomp', 'phone', 'soda', 'pstock', 'forty', 'drum'], STEP3 = [8, 26, 45, 65, 85, 110, 135, 165, 200], ORDER4 = ['akimbo'], STEP4 = [35];
+  ORDER2 = ['iron', 'nostock', 'stock', 'small', 'dot', 'holo', 'short', 'bipod', 'tube', 'choke', 'wire', 'long', 'scope', 'acog', 'hi'], STEP2 = [10, 22, 40, 60, 90, 120, 155, 190, 220, 250, 280, 310, 340], ORDER3 = ['shank', 'pgrip', 'switch', 'pcomp', 'phone', 'soda', 'pstock', 'forty', 'drum'], STEP3 = [8, 26, 45, 65, 85, 110, 135, 165, 200], ORDER4 = ['akimbo'], STEP4 = [35], ORDER5 = ['choke', 'hi'], STEP5 = [12, 25]; // the last two: the AK magazines
 export const gunKills = (st, id) => { const q = st?.g?.[id] || [0, 0, 0]; return q[0] + Math.floor(q[2] / 5); };
-const path = new Map(); export const attPath = gi => { if (!path.has(gi)) { const late = LATER[GUNS[gi].id] || [], of = (L, S) => L.map(id => ATT.findIndex(a => a.id === id)).filter(i => fits(gi, i)).map((i, n) => [i, S[n]]); path.set(gi, [...of(ORDER.filter(q => !late.includes(q)), STEP), ...of(ORDER2.filter(q => q !== 'dot' && q !== 'scope' || late.includes(q)), STEP2), ...of(ORDER3, STEP3), ...of(ORDER4, STEP4)].sort((a, b) => a[1] - b[1])); } return path.get(gi); };
+const path = new Map(); export const attPath = gi => { if (!path.has(gi)) { const ak = AK[GUNS[gi].id], late = LATER[GUNS[gi].id] || [], of = (L, S) => L.map(id => ATT.findIndex(a => a.id === id)).filter(i => fits(gi, i)).map((i, n) => [i, S[n]]); path.set(gi, [...of(ORDER.filter(q => !late.includes(q)), STEP), ...of(ORDER2.filter(q => (q !== 'dot' && q !== 'scope' || late.includes(q)) && !(ak && AKMAG[q])), STEP2), ...of(ak ? ORDER5 : [], STEP5), ...of(ORDER3, STEP3), ...of(ORDER4, STEP4)].sort((a, b) => a[1] - b[1])); } return path.get(gi); };
 export const attNeed = (gi, i) => attPath(gi).find(q => q[0] === i)?.[1] ?? 0, attOpen = (p, gi, i) => gunKills(p.st, GUNS[gi].id) >= attNeed(gi, i) || has(p, `a:${GUNS[gi].id}:${ATT[i].id}`);
 // skins: k kills or hs headshots with that gun, pr a prestige, all every other skin that is not a prestige one. Heavy guns need half the headshots
 const need = (f, gi) => f.hs ? GUNS[gi].rocket ? f.hs * 2 : ['sweeper', 'pastdue', 'twin'].includes(GUNS[gi].id) ? Math.ceil(f.hs / 2) : f.hs : f.k || 0;
@@ -40,7 +40,7 @@ export function gifts(l, extra = []) {
 }
 // everything one gun has open, as keys: compared before and after a kill
 export const gunOpen = (p, gi) => { const s = new Set(); for (const [i] of attPath(gi)) if (attOpen(p, gi, i)) s.add('a' + i); FINISH.forEach((f, i) => { if (i && !f.off && !f.pr && !skinLeft(p, gi, i)) s.add('f' + i); }); return s; };
-export const keyName = k => k[0] === 'a' ? ATT[+k.slice(1)].n : FINISH[+k.slice(1)].n;
+export const keyName = (k, gi) => k[0] === 'a' ? attOf(+k.slice(1), gi).n : FINISH[+k.slice(1)].n;
 
 /* ---------- a class with only things that are open ---------- */
 export function legal(p, c) {

@@ -27,7 +27,7 @@ export class Progress {
   }
   // called for every kill of this player, after the numbers were written down
   kill(e, gun) {
-    if (e.h && !this.G.dad) this.gain(50, 'Headshot'); const i = GUNS.findIndex(g => g.id === gun); if (i >= 0 && GUNS[i].slot) { const was = this.gun(i), now = gunOpen(this.prof, i); if (now.size > was.size) for (const k of now) if (!was.has(k)) { this.news.push([k[0] === 'a' ? 'Attachment' : 'Skin', `${keyName(k)}, ${GUNS[i].name}`]); this.q.push([null, k[0] === 'a' ? 'NEW ATTACHMENT' : 'NEW SKIN', `${keyName(k)} for ${GUNS[i].name}`]); } this.open.set(i, now); } this.pay(); this.dirty ||= 8;
+    if (e.h && !this.G.dad) this.gain(50, 'Headshot'); const i = GUNS.findIndex(g => g.id === gun); if (i >= 0 && GUNS[i].slot) { const was = this.gun(i), now = gunOpen(this.prof, i); if (now.size > was.size) for (const k of now) if (!was.has(k)) { this.news.push([k[0] === 'a' ? 'Attachment' : 'Skin', `${keyName(k, i)}, ${GUNS[i].name}`]); this.q.push([null, k[0] === 'a' ? 'NEW ATTACHMENT' : 'NEW SKIN', `${keyName(k, i)} for ${GUNS[i].name}`]); } this.open.set(i, now); } this.pay(); this.dirty ||= 8;
   }
   // challenge steps are paid once. first: somebody who played before ranks existed does not get paid for old steps
   pay(first) {

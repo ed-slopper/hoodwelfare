@@ -7,7 +7,7 @@ import { gunOn } from './cac-pic.js';
 import { Game, STREAKS, byKills } from './game.js';
 import { LETHAL } from './kit.js';
 import { TOP, MAXP, total, levelAt, rankName, code, split, spread, isOpen, openAt, gifts, attPath, attOpen, gunKills, skinLeft, prestige } from './ranks.js';
-import { ATT } from './kit.js';
+import { attOf } from './kit.js';
 import { classes, picked, inPrivate, isPrivate, setups, useSetup } from './cac.js';
 import { flat } from './cac-art.js';
 import { rankMark } from './rank-art.js';
@@ -96,7 +96,7 @@ function career(p) {
 }
 function weapons(p) {
   const s = stats(), get = id => s.g[id] || [0, 0, 0]; strip(p, 'Weapons'); const t = el('div', 'mi-guns', p), hd = el('div', 'gh', t); for (const h of ['', '', 'Kills', 'Headshots', 'Zombies']) el('span', '', hd, h);
-  const L = [...GUNS.map((g, i) => [g.id, i]), ['knife'], ['lethal']].sort((a, b) => get(b[0])[0] + get(b[0])[2] - get(a[0])[0] - get(a[0])[2]); for (const [id, i] of L) { const r = el('div', '', t), pc = el('span', 'pc', r); if (i !== undefined) gunOn(el('canvas', 'gn', pc), i); else pc.append(streakPic(id, px(38))); { const nm = el('b', '', r, gunName(id)); if (i !== undefined && !GUNS[i].wonder) { const nx = attPath(i).find(([a]) => !attOpen(M.prof, i, a)); el('small', '', nm, `${nx ? `${ATT[nx[0]].n} ${gunKills(s, id)}/${nx[1]}` : 'All attachments'}`); } } get(id).forEach((v, j) => el('span', v ? '' : 'z', r, (i === undefined ? j === 1 || id === 'lethal' && j === 2 : GUNS[i].wonder && j < 2) ? '-' : N(v))); }
+  const L = [...GUNS.map((g, i) => [g.id, i]), ['knife'], ['lethal']].sort((a, b) => get(b[0])[0] + get(b[0])[2] - get(a[0])[0] - get(a[0])[2]); for (const [id, i] of L) { const r = el('div', '', t), pc = el('span', 'pc', r); if (i !== undefined) gunOn(el('canvas', 'gn', pc), i); else pc.append(streakPic(id, px(38))); { const nm = el('b', '', r, gunName(id)); if (i !== undefined && !GUNS[i].wonder) { const nx = attPath(i).find(([a]) => !attOpen(M.prof, i, a)); el('small', '', nm, `${nx ? `${attOf(nx[0], i).n} ${gunKills(s, id)}/${nx[1]}` : 'All attachments'}`); } } get(id).forEach((v, j) => el('span', v ? '' : 'z', r, (i === undefined ? j === 1 || id === 'lethal' && j === 2 : GUNS[i].wonder && j < 2) ? '-' : N(v))); }
 }
 // three steps each, all read from the numbers above
 export const PAY = [500, 2000, 6000], CHAL = [['Kills', 'Get kills in multiplayer', s => s.k, 50, 500, 2500], ['Headshots', 'Get kills with a shot to the head', s => s.hs, 10, 100, 500], ['Kill streak', 'Kills in a row without dying', s => s.bs, 5, 10, 20], ['Wins', 'Win multiplayer matches', s => s.w, 5, 25, 100], ['Matches', 'Play multiplayer matches to the end', s => s.m, 10, 50, 200], ['Killstreak kills', 'Get kills with a killstreak', s => s.sk, 10, 50, 250], ['Knife', 'Get kills with the knife', s => s.g.knife?.[0] || 0, 5, 25, 100], ['All guns', 'Different guns with 25 kills or more', s => GUNS.filter(g => !g.wonder && (s.g[g.id]?.[0] || 0) + (s.g[g.id]?.[2] || 0) >= 25).length, 2, 4, GUNS.filter(g => !g.wonder).length], ['Zombies', 'Kill zombies', s => s.zk, 100, 1000, 5000], ['Rounds', 'Best round reached in zombies', s => s.zr, 5, 10, 20]];

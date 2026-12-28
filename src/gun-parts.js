@@ -5,6 +5,7 @@ import { SURF as S } from './surface.js';
 import { gunMaterial, bakeShade } from './gunskin.js';
 import { Gun, STL, DK, SIL, OIL } from './gunkit.js';
 import * as H from './gun-hood.js';
+import { akMag } from './gun-mags.js';
 const BODY = '#1b1d20', MATT = '#121315', ALU = '#6c6f72', tape = [2, .6, 0], anod = [2, .42, .55];
 const rr = (w, h, r, y, T) => { const a = w / 2, b = h / 2; T.moveTo(-a + r, y - b); T.lineTo(a - r, y - b); T.quadraticCurveTo(a, y - b, a, y - b + r); T.lineTo(a, y + b - r); T.quadraticCurveTo(a, y + b, a - r, y + b); T.lineTo(-a + r, y + b); T.quadraticCurveTo(-a, y + b, -a, y + b - r); T.lineTo(-a, y - b + r); T.quadraticCurveTo(-a, y - b, -a + r, y - b); return T; };
 class Part extends Gun {
@@ -159,6 +160,7 @@ export const muzzle = (id, kind, y, z) => make(id + kind + z.toFixed(4), G => (k
 export const under = (id, kind, y, z, w) => make(id + kind + z.toFixed(4), G => (kind === 'shank' ? H.shank : kind === 'forty' ? H.forty : kind === 'pgrip' ? (...a) => H.pgrip(...a, H.filament(id)) : kind === 'grip' ? grip : kind === 'bipod' ? bipod : laser)(G, y, z, w));
 export const shells = (id, z, w) => make(id + 'shells', G => saddle(G, z, w)), longTube = (id, ...a) => make(id + 'tube' + a[1].toFixed(4), G => tubeExt(G, ...a));
 export const stock = (id, a) => make(id + 'pstock', G => H.pstock(G, ...a.slice(0, 4), H.filament(id), a[4])), clicker = (id, y, z) => make(id + 'sw', G => H.sw(G, y, z, H.filament(id)));
+export const akMags = (id, kind) => make(id + kind, G => { akMag(G, id, kind); });
 // a drum on the end of the magazine it was given
 export const drum = (id, m, loose) => make(id + (loose ? 'rounds' : 'drum'), G => { m.computeBoundingBox(); const { min, max } = m.boundingBox, h = max.y - min.y, y = min.y + .004, mid = v => { const [a, b] = slice(m, 1, v); return (a + b) / 2; }, u = min.y + h * .2, v = min.y + h * .6, k = Math.atan2(mid(u) - mid(v), v - u) * -1, [a, b, w] = slice(m, 1, u); H.drum(G, id, y, mid(u) - (u - y) * Math.tan(k), w, (b - a) / 2, id === 'taco' || id === 'mp5' ? k * .4 : k, loose); });
 // what stays of a magazine above its drum: everything below y is pushed up to there, inside the neck of the drum

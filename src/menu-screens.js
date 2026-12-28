@@ -38,6 +38,7 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Two new AK mags', 'A yellow Banana Mag with a blue boot and an orange Bakelite Mag, for the Draco and the SKS.'],
   ['Rifles are accurate far out', 'Aim an M4, Draco, SKS or M249 and the bullet goes where the sights are, even across the whole map.'],
   ['Pistol lasers fade out', 'A laser on a pistol works up to 25 meters. Past that the dot fades and hip shots spread like normal.'],
   ['Phones: closer view, steady 30', 'The view on a phone held sideways is no longer stretched wide, and matches run at an even 30 pictures a second.'],
