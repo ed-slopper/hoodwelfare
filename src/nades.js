@@ -1,14 +1,17 @@
+// A throwing knife: a quick press throws it, held longer it stays up in the hand by itself: fire throws it, the same button again puts it away
 // Grenades from the button to the explosion: gun down, pin out, hold it as long as you dare, let go to throw. A frag burns down in the hand from the moment the pin is out; the other two only start once they fly
 import * as THREE from 'three';
 import { play } from './audio.js';
 import { knifeMesh } from './models.js';
-export const PULL = .46, LET = .12, UP = .56; // seconds: until the pin is out, from letting go until it leaves the hand, until the gun is back up
+export const PULL = .46, LET = .12, UP = .56, STAY = .45, AWAY = .32; // seconds: until the pin is out, from letting go until it leaves the hand, until the gun is back up
 export const Nades = {
   prime(p, i, dt) {
     const q = p.gr; if (!q) { const T = i.tact && p.tac && p.tacs > 0; if ((T || i.nade && p.nades > 0) && (p.nt || 0) < this.clock && !(p.call > 0) && !p.slip && p.melee <= 0) { const L = T ? p.tac : p.lethal; p.gr = { s: 0, t: 0, h: 0, fu: L.fu, L, o: T ? 1 : 0 }; p.rl = 0; p.ins = null; p.toss = .5; play('mag', .35); } return; }
     const t0 = q.t; q.t += q.L.kn && !q.s ? dt * 1.7 : dt; const at = s => q.t >= s && t0 < s, go = () => { q.o ? p.tacs-- : p.nades--; this.host ? this.toss(p, p.yaw, p.pitch, q.fu, q.o) : this.net.send({ k: 'g', i: p.id, y: p.yaw, p: p.pitch, f: +q.fu.toFixed(2), s: q.o }); };
+    const kn = q.L.kn, away = () => { q.tc = q.s ? 9 : q.t; q.s = 3; q.t = 0; p.ck = 0; p.toss = .1; play('swish', .3); }; q.hd = (q.hd || 0) + (i.cook && !q.up ? dt : 0); if (!i.cook) q.up = 1; if (!i.gf) q.cl = 1; /* a trigger that was already down does not count */
+    if (kn && q.s < 2 && i.nade && q.up) return away(); if (q.s === 3) { if (q.t >= AWAY) { p.gr = null; p.nt = this.clock + .1; } return; }
     if (q.s === 0) { p.toss = Math.max(p.toss, .36); if (at(PULL - .16) && !q.L.kn) play('pin', .8); if (q.t >= PULL) { q.s = 1; q.t = 0; } }
-    else if (q.s === 1) { p.ck = 1; p.toss = .36; q.h += dt; if (q.L.ck && (q.fu -= dt) <= 0) { q.fu = 0; go(); p.gr = null; p.ck = 0; p.nt = this.clock + .8; return; } if (!(q.o ? i.tcook : i.cook)) { q.s = 2; q.t = 0; p.ck = 0; play('swish', .55); } }
+    else if (q.s === 1) { p.ck = 1; p.toss = .36; q.h += dt; if (q.L.ck && (q.fu -= dt) <= 0) { q.fu = 0; go(); p.gr = null; p.ck = 0; p.nt = this.clock + .8; return; } if (kn && !i.cook && q.hd > STAY) q.kp = 1; const thr = kn && q.cl && i.gf; if (thr) p.hf = true; if (thr || !q.kp && !(q.o ? i.tcook : i.cook)) { q.s = 2; q.t = 0; p.ck = 0; play('swish', .55); } }
     else { if (at(LET)) { q.gone = 1; go(); } if (q.t >= UP) { p.gr = null; p.nt = this.clock + .1; } }
   },
   // whoever dies with the pin out drops it

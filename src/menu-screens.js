@@ -38,6 +38,8 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Killcam follows the throw', 'Killed by a knife, a grenade, or a flashbang to the face, you ride along behind it.'],
+  ['Put the knife away', 'Hold the button and a throwing knife stays up. Fire throws it, the same button again puts it back.'],
   ['Pistols kick from the hip', 'Not aiming, a pistol now jumps and climbs a lot more. Aim and it is as steady as before.'],
   ['Knife lunges', 'A stab now carries you right up to the person, and it counts when the blade gets there, not before.'],
   ['New knife swing', 'A big slash across the screen, with the arm where it belongs, also at a sprint.'],

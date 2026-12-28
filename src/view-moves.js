@@ -66,7 +66,8 @@ const GH = { low: [.02, -.36, .08, .5, 0, 0], up: [-.075, .005, -.02, .55, .35, 
 const KH = { low: [.02, -.36, .08, .3, 0, 0], up: [-.03, -.02, -.04, .1, .06, 0], back: [.0, .075, .0, .62, .04, 0], out: [-.08, .03, -.3, .34, .02, .0], end: [-.05, -.42, -.2, .2, 0, .2] };
 function toss(q) {
   const t = q.t, o = { down: q.s === 2 ? 1 - sm(t, UP - .2, UP) : sm(q.s ? 9 : t, 0, .13), have: !q.gone, pin: 2, lv: 0, rv: 1, rs: null, ls: null };
-  if (q.s === 0) o.r = mix(mix(KH.low, KH.up, sm(t, .05, .2)), KH.back, sm(t, .24, .4));
+  const rise = t => mix(mix(KH.low, KH.up, sm(t, .05, .2)), KH.back, sm(t, .24, .4)); if (q.s === 3) { o.down = sm(q.tc, 0, .13) * (1 - sm(t, .1, .32)); o.r = mix(rise(q.tc), KH.low, sm(t, 0, .2)); o.rv = t < .2 ? 1 : 0; }
+  else if (q.s === 0) o.r = rise(t);
   else if (q.s === 1) { const n = q.h; o.r = KH.back.map((x, i) => x + (i === 1 ? .003 * sin(n * 3.3) : i === 3 ? .02 * sin(n * 2.1) : 0)); }
   else { const u = hit(t, .01, LET + .03), e = sm(t, UP - .24, UP - .08); o.r = mix(mix(KH.back, KH.out, u), KH.end, e); o.r[1] += .05 * sin(PI * cl(t / (LET + .03))); o.rv = e < .98 ? 1 : 0; }
   return o;
