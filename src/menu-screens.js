@@ -19,7 +19,7 @@ const tail = () => [{ t: 'Options', sep: true, desc: 'Name, aim, sound and graph
 S.title = {
   cls: 'title', start: 1, foot: null, mount(p) {
     logo(p); const band = el('div', 'm-band', p), d = el('p', 'm-tdesc', p); el('i', 'm-void', band);
-    for (const [id, name, line, sub] of [['zm', 'Zombies', MODES.dad?.desc, ''], ['mp', 'Multiplayer', 'Fight bots or real people, online or on one screen.', ''], ['ext', 'Extraction', MODES.ext?.desc, '']]) { const b = el('button', 'm-tile t-' + id, band); b.type = 'button'; b.dataset.nav = ''; b.dataset.d = line || ''; el('b', '', b, name); const t = el('span', 'm-tp', b), i = el('img', '', t); i.alt = ''; i.onerror = () => i.remove(); i.src = new URL(`../assets/menu-tile-${id}.avif${Q}`, import.meta.url).href; el('small', '', b, sub); b.onclick = () => M.go(id); }
+    for (const [id, name, line, sub] of [['zm', 'Zombies', MODES.dad?.desc, ''], ['mp', 'Multiplayer', 'Fight bots or real people, online or on one screen.', ''], ['ext', MODES.ext?.name, MODES.ext?.desc, '']]) { const b = el('button', 'm-tile t-' + id, band); b.type = 'button'; b.dataset.nav = ''; b.dataset.d = line || ''; const nm = el('b', '', b, name); if (name.length > 14) nm.style.fontSize = `${Math.round(1400 / name.length)}%`; const t = el('span', 'm-tp', b), i = el('img', '', t); i.alt = ''; i.onerror = () => i.remove(); i.src = new URL(`../assets/menu-tile-${id}.avif${Q}`, import.meta.url).href; el('small', '', b, sub); b.onclick = () => M.go(id); }
     el('i', 'm-void', band); const pr = el('p', 'm-press', p, 'Press '); pr.append(M.glyph('A'), ' to select.');
     const f = el('div', 'm-tfoot', p); for (const [id, t, line] of [['settings', 'Options', 'Name, aim, sound and graphics.'], ['controls', 'Controls', 'What every button does.']]) { const b = el('button', '', f, t); b.type = 'button'; b.dataset.nav = ''; b.dataset.d = line; b.onclick = () => M.go(id); }
     el('p', 'm-legal', p, 'Fictional crews, fictional people, cartoon violence, dumb jokes. Online play connects players directly, so people in your room can see your IP address.');
@@ -38,6 +38,7 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Name it yourself', 'Extraction has a Mode name field in its menu. What you type there shows everywhere on your device.'],
   ['Ways out in Extraction', 'Four rooms or corners marked WAY OUT, in other places every raid. Stay in the ring for 10 seconds and you are out. You have 20 minutes, the clock is in the top right.'],
   ['One difficulty in Extraction', 'Everybody who lives there is equally good now, and they spread out over their block.'],
   ['Extraction, a first test', 'Every map joined into one. Pick up guns, get out alive, sell what you carried out and buy better guns. Die and it is gone.'],
@@ -251,7 +252,7 @@ S.move = {
     A().hasOld() && { t: 'Undo the last load', desc: 'Puts back the profile this device had before.', on: () => A().untake() }],
   side(R) { const b = el('div', 'm-mv', R); if (mv.say) el('p', 'say', b, mv.say); if (mv.kind === 'words' && mv.out) { const o = el('ol', '', b); for (const w of mv.out.split(' ')) el('li', '', o, w); el('p', '', b, 'They change as you level up, so make new ones when you switch devices.'); } else if (mv.out) el('code', '', b, mv.out); else el('p', '', b, 'Your progress is saved by itself in this browser, whatever wifi or network you are on. You only need this for another device or another browser.'); },
 };
-S.controls = { cls: 'how', mount(p) { const L = el('div', 'm-left', p); el('h2', 'm-h', L, 'Controls'); const R = el('div', 'm-how', p); R.append(document.getElementById('how').content.cloneNode(true)); }, key(k) { if (k !== 'u' && k !== 'd') return false; document.querySelector('.m-how')?.scrollBy({ top: k === 'd' ? 80 : -80 }); return true; } };
+S.controls = { cls: 'how', mount(p) { const L = el('div', 'm-left', p); el('h2', 'm-h', L, 'Controls'); const R = el('div', 'm-how', p); R.append(document.getElementById('how').content.cloneNode(true)); for (const e of R.querySelectorAll('.xn')) e.textContent = MODES.ext.name; }, key(k) { if (k !== 'u' && k !== 'd') return false; document.querySelector('.m-how')?.scrollBy({ top: k === 'd' ? 80 : -80 }); return true; } };
 const using = () => A().held?.()?.i ?? picked(M.prof); // which class the running match has you on
 const kits = () => { const T = A().match(); return !!T && !T.G.gg && !T.G.dad && !T.G.ext; };
 S.pause = {

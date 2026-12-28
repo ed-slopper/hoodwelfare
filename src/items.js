@@ -29,3 +29,5 @@ export function saved(p) {
   return p.ext = { cash: Math.max(0, Math.min(9999999, Number.isFinite(e?.cash) ? Math.round(e.cash) : 300)), stash: (Array.isArray(e?.stash) ? e.stash : []).map(good).filter(Boolean).slice(0, 200), kit: even(K), out: e?.out | 0, lost: e?.lost | 0, best: e?.best | 0 };
 }
 export const copy = K => JSON.parse(JSON.stringify(K));
+// the name somebody typed for this mode, cleaned up
+export const called = v => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, 28);

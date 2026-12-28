@@ -1,14 +1,18 @@
 // Extraction in the menu: go in, and the stash with its shop
 import { M } from './menu.js';
+import { MODES } from './game.js';
 import * as I from './items.js';
 import { bagView, face } from './bag.js';
 const { el } = M, A = () => M.api, E = () => M.prof.ext && M.prof.ext.ok_ ? M.prof.ext : Object.defineProperty(I.saved(M.prof), 'ok_', { value: 1 }), $ = n => '$' + n.toLocaleString('en-US');
+// a long name gets smaller letters, so it stays in its column
+const fit = h => { h.style.fontSize = ''; const w = h.clientWidth - parseFloat(getComputedStyle(h).paddingRight) - 8, c = document.createRange(); c.selectNodeContents(h); const n = c.getBoundingClientRect().width; if (n > w) h.style.fontSize = parseFloat(getComputedStyle(h).fontSize) * w / n + 'px'; };
 M.screens.ext = {
-  title: 'Extraction', bg: 'ext', cls: 'zmb', foot: null, items: () => { const e = E(); return [
+  title: () => MODES.ext.name, bg: 'ext', cls: 'zmb', foot: null, items: () => { const e = E(); return [
     { t: 'Go in', desc: 'Every map as one, against bots. Reach a way out and stay there for 10 seconds, and what you carry is yours. You have 20 minutes. Die or run out of time and it is gone. The first time takes about a minute to load.', on: () => A().start({ mode: 'ext', map: 'ex', bots: 0, diff: 1, n: 1, kit: I.copy(e.kit) }) },
     { t: 'Stash and shop', desc: 'Sell what you brought back, buy better guns and pick what to take with you.', val: () => $(e.cash), on: () => M.go('stash') },
+    { t: 'Mode name', desc: 'Type any name for this mode. It changes everywhere on this device. Leave it empty to get Extraction back.', input: { get: () => MODES.ext.name, max: 28, set: v => { M.prof.xname = I.called(v); MODES.ext.name = M.prof.xname || 'Extraction'; M.save(); const h = document.querySelector('.m-h'); if (h) { h.textContent = MODES.ext.name; fit(h); } return MODES.ext.name; } } },
     { t: 'Options', sep: true, desc: 'Name, aim, sound and graphics.', on: () => M.go('settings') }, { t: 'Controls', desc: 'What every button does.', on: () => M.go('controls') }, { t: 'Back', sep: true, desc: 'Back to the title screen.', on: () => M.back() }]; },
-  side(R) { const e = E(), K = e.kit, b = el('div', 'x-side', R); el('h3', '', b, 'You go in with'); const L = I.all(K), n = k => L.filter(i => i.k === k).length; for (const g of L.filter(i => i.k === 'gun')) { const r = el('div', 'x-g', b); face(r, g, A().pic); el('span', '', r, I.name(g)); } if (!L.some(i => i.k === 'gun')) el('p', '', b, 'No gun. Somebody lends you a Hi-Point.'); el('p', '', b, `Bandages: ${n('med')}   Ammo boxes: ${n('ammo')}   ${I.weight(K).toFixed(1)} kg`); el('p', '', b, `Got out ${e.out} ${e.out === 1 ? 'time' : 'times'}, stayed there ${e.lost}. Best trip ${$(e.best)}.`); },
+  side(R) { const h = document.querySelector('.m-h'); if (h && !h.style.fontSize) fit(h); const e = E(), K = e.kit, b = el('div', 'x-side', R); el('h3', '', b, 'You go in with'); const L = I.all(K), n = k => L.filter(i => i.k === k).length; for (const g of L.filter(i => i.k === 'gun')) { const r = el('div', 'x-g', b); face(r, g, A().pic); el('span', '', r, I.name(g)); } if (!L.some(i => i.k === 'gun')) el('p', '', b, 'No gun. Somebody lends you a Hi-Point.'); el('p', '', b, `Bandages: ${n('med')}   Ammo boxes: ${n('ammo')}   ${I.weight(K).toFixed(1)} kg`); el('p', '', b, `Got out ${e.out} ${e.out === 1 ? 'time' : 'times'}, stayed there ${e.lost}. Best trip ${$(e.best)}.`); },
 };
 M.screens.stash = {
   bg: 'ext', cls: 'stash', mount(p) {
