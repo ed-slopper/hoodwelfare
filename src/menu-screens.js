@@ -38,6 +38,7 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Knife lunges', 'A stab now carries you right up to the person, and it counts when the blade gets there, not before.'],
   ['New knife swing', 'A big slash across the screen, with the arm where it belongs, also at a sprint.'],
   ['Throwing knives', 'They stick when they hit straight on and ricochet off walls and floors at an angle.'],
   ['Direct hits hurt', 'Hit somebody with a smoke, flash, stun or frag and it does a little damage.'],
