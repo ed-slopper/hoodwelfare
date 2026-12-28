@@ -19,7 +19,7 @@ const tail = () => [{ t: 'Options', sep: true, desc: 'Name, aim, sound and graph
 S.title = {
   cls: 'title', start: 1, foot: null, mount(p) {
     logo(p); const band = el('div', 'm-band', p), d = el('p', 'm-tdesc', p); el('i', 'm-void', band);
-    for (const [id, name, line, sub] of [['zm', 'Zombies', MODES.dad?.desc, ''], ['mp', 'Multiplayer', 'Fight bots or real people, online or on one screen.', '']]) { const b = el('button', 'm-tile t-' + id, band); b.type = 'button'; b.dataset.nav = ''; b.dataset.d = line || ''; el('b', '', b, name); const t = el('span', 'm-tp', b), i = el('img', '', t); i.alt = ''; i.onerror = () => i.remove(); i.src = new URL(`../assets/menu-tile-${id}.avif${Q}`, import.meta.url).href; el('small', '', b, sub); b.onclick = () => M.go(id); }
+    for (const [id, name, line, sub] of [['zm', 'Zombies', MODES.dad?.desc, ''], ['mp', 'Multiplayer', 'Fight bots or real people, online or on one screen.', ''], ['ext', 'Extraction', MODES.ext?.desc, '']]) { const b = el('button', 'm-tile t-' + id, band); b.type = 'button'; b.dataset.nav = ''; b.dataset.d = line || ''; el('b', '', b, name); const t = el('span', 'm-tp', b), i = el('img', '', t); i.alt = ''; i.onerror = () => i.remove(); i.src = new URL(`../assets/menu-tile-${id}.avif${Q}`, import.meta.url).href; el('small', '', b, sub); b.onclick = () => M.go(id); }
     el('i', 'm-void', band); const pr = el('p', 'm-press', p, 'Press '); pr.append(M.glyph('A'), ' to select.');
     const f = el('div', 'm-tfoot', p); for (const [id, t, line] of [['settings', 'Options', 'Name, aim, sound and graphics.'], ['controls', 'Controls', 'What every button does.']]) { const b = el('button', '', f, t); b.type = 'button'; b.dataset.nav = ''; b.dataset.d = line; b.onclick = () => M.go(id); }
     el('p', 'm-legal', p, 'Fictional crews, fictional people, cartoon violence, dumb jokes. Online play connects players directly, so people in your room can see your IP address.');
@@ -38,6 +38,8 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Extraction, a first test', 'Every map joined into one. Pick up guns, get to a car that starts, sell what you carried out and buy better guns. Die and it is gone.'],
+  ['A bag with weight', 'In Extraction, Tab opens your bag. The more you carry, the slower you go. You heal with bandages, on H.'],
   ['Long shots count', 'Rifle and sniper bullets flew right through people more than 25 meters away. Fixed.'],
   ['Killcam shows you shooting back', 'Your muzzle flash and bullets are there when you watch from the other side.'],
   ['Lasers follow the barrel', 'While you run, the beam goes exactly where the gun points. Two pistols are called Akimbo again.'],
@@ -249,15 +251,15 @@ S.move = {
 };
 S.controls = { cls: 'how', mount(p) { const L = el('div', 'm-left', p); el('h2', 'm-h', L, 'Controls'); const R = el('div', 'm-how', p); R.append(document.getElementById('how').content.cloneNode(true)); }, key(k) { if (k !== 'u' && k !== 'd') return false; document.querySelector('.m-how')?.scrollBy({ top: k === 'd' ? 80 : -80 }); return true; } };
 const using = () => A().held?.()?.i ?? picked(M.prof); // which class the running match has you on
-const kits = () => { const T = A().match(); return !!T && !T.G.gg && !T.G.dad; };
+const kits = () => { const T = A().match(); return !!T && !T.G.gg && !T.G.dad && !T.G.ext; };
 S.pause = {
   title: 'Smoke break', cls: 'k-list pz', foot: [], items: () => { const T = A().match(), net = T?.net, rng = T?.G.rng; return [
     { t: 'Resume', id: 'b-resume', on: () => A().resume() }, ...(kits() ? (A().held?.()?.L || classes(M.prof)).map((c, i) => ({  t: c.n, sep: !i, c: i, cls: 'k-row' + (i === using() ? ' k-use' : ''), tag: i === using() ? 'In use' : '', desc: i === using() ? 'This is your class.' : rng ? 'Pick it and it is in your hands when you go back.' : 'You get it right away if you have not moved since you spawned. If you have, at your next spawn.', on: () => { pick(M.prof, i); A().holdPick?.(i); M.save(); A().setClass(); M.refresh(); } })) : []),
-    T && !rng && !T.G.dad && { t: 'Create a class', sep: true, desc: 'Change your classes while you play. What you change here counts once this match is over or you leave it.', on: () => { M.go('classes'); } },
-    kits() && !rng && { t: 'Killstreaks', sep: true, val: () => String(setups(M.prof).i + 1), desc: () => setups(M.prof).L[setups(M.prof).i].map(i => STREAKS[i].name).join(', ') + '. A change counts from your next spawn.', step: d => { useSetup(M.prof, (setups(M.prof).i + d + 3) % 3); M.save(); A().setClass(); } },
+    T && !rng && !T.G.dad && !T.G.ext && { t: 'Create a class', sep: true, desc: 'Change your classes while you play. What you change here counts once this match is over or you leave it.', on: () => { M.go('classes'); } },
+    kits() && !rng && !T?.G.ext && { t: 'Killstreaks', sep: true, val: () => String(setups(M.prof).i + 1), desc: () => setups(M.prof).L[setups(M.prof).i].map(i => STREAKS[i].name).join(', ') + '. A change counts from your next spawn.', step: d => { useSetup(M.prof, (setups(M.prof).i + d + 3) % 3); M.save(); A().setClass(); } },
     rng && { t: 'Create a class', sep: true, desc: 'Change any gun, part, skin, grenade or perk. Everything is open.', on: () => M.go('classes') }, rng && { t: 'Reset the targets', desc: 'Fresh paper on all three.', on: () => { rng.reset(); A().resume(); } },
     { t: 'Options', sep: true, on: () => M.go('settings') }, { t: 'Controls', on: () => M.go('controls') },
-    net && { t: 'Copy invite link', sep: true, desc: 'Copies a link that opens this room.', on: () => A().invite(M.say) }, { t: rng ? 'Leave the range' : 'Leave match', sep: !net, desc: net ? 'Online matches keep running while you are in here.' : '', on: () => A().leave() }]; },
+    net && { t: 'Copy invite link', sep: true, desc: 'Copies a link that opens this room.', on: () => A().invite(M.say) }, { t: rng ? 'Leave the range' : 'Leave match', sep: !net, desc: T?.G.ext ? 'What you carry stays behind.' : net ? 'Online matches keep running while you are in here.' : '', on: () => A().leave() }]; },
   // everything the class under the cursor carries, or the one in use
   side(R, i) { if (kits()) { const n = i - 1, L = A().held?.()?.L || classes(M.prof); classCard(R)(L[n] || L[using()]); } },
 };

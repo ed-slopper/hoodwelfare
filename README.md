@@ -17,6 +17,7 @@ An original game, not affiliated with any other game. The maps, guns, cars, menu
 - **Free for All**: no teams, first to 25 kills
 - **Gun Game**: every kill moves you to the next of 16 weapons. Win with the knife. A knife kill knocks the victim back one
 - **Zombies**: co-op zombie survival with your sick kid strapped to your chest. Endless rounds, boarded windows and doors, roadblocks to buy, wall guns, a mystery car trunk, a rare wonder weapon, runners, leashed pitbulls, crawlers and grenades. Three maps, each with its own quest to finish and secrets to find
+- **Extraction** (test version): every map joined into one, alone against bots. Pick up guns, carry them out in a car that starts, sell them and buy better ones. A bag with a grid, weight that slows you down, bandages instead of healing by yourself. Die in there and what you carried is gone
 
 Windows shatter, cars burn and then blow up, and red gas bottles go off at once. Knifing somebody a few steps away makes you lunge at them. Aiming turns pistols sideways and holds long guns out in one hand. Press F to look your gun over, and F again for the knife.
 

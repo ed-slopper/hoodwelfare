@@ -147,7 +147,7 @@ export function meshFromParts(parts) {
 /* ---------- the world ---------- */
 export class World {
   constructor(id) {
-    this.id = id; this.time = MAPS[id]?.time || 'day'; /* day, dusk or night */ this.day = this.time === 'day'; this.group = new THREE.Group(); this.col = []; this.lamps = []; this.batches = {}; this.R = seeded(id.length * 77 + 5); this.D = seeded(id.length * 31 + 9); this.E = seeded(id.length * 53 + 3); /* E: looks only, so R and D stay in step with the collision */ this.putList = []; this.wins = []; this.stains = []; this.kerbs = []; this.spots = [];
+    this.id = id; this.time = World.sky || MAPS[id]?.time || 'day'; /* day, dusk or night */ this.day = this.time === 'day'; this.group = new THREE.Group(); this.col = []; this.lamps = []; this.batches = {}; this.R = seeded(id.length * 77 + 5); this.D = seeded(id.length * 31 + 9); this.E = seeded(id.length * 53 + 3); /* E: looks only, so R and D stay in step with the collision */ this.putList = []; this.wins = []; this.stains = []; this.kerbs = []; this.spots = [];
     this.spawns = [[], []]; this.zones = []; this.gates = []; this.shops = []; this.drive = null; this.anim = [];
     this[id](); this.tagAll(); this.finish(); loadGaps(this);
   }

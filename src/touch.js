@@ -34,7 +34,7 @@ export function mountTouch(onPause, onScore) {
   track(el('tl', root), null, look);
   button('fire', 'FIRE', { look: true }); button('fire2', 'FIRE', { look: true }); button('aim', 'AIM', { look: true, down: () => ads = !ads });
   button('jump', 'JUMP'); button('slide', 'SLIDE', { down: () => { held0 = performance.now(); sliding = st.run; if (sliding) pulse = .18; else cr = !cr; }, up: () => held0 = 0 });
-  button('reload', 'RELOAD'); button('swap', 'SWAP'); button('nade', 'NADE'); button('tact', 'FLASH'); button('melee', 'KNIFE'); use = button('use', '');
+  button('reload', 'RELOAD'); button('swap', 'SWAP'); button('nade', 'NADE'); button('tact', 'FLASH'); button('melee', 'KNIFE'); button('bag', 'BAG'); button('heal', 'HEAL'); use = button('use', '');
   const p = button('pause', 'II', { down: () => { reset(); onPause(); } }); p.setAttribute('role', 'button'); p.setAttribute('aria-label', 'Pause'); const m = el('tmap', root); track(m, () => onScore(true), null, () => onScore(false));
   L = [0, 1, 2, 3].map(i => { const e = el('tst t-s' + i, root); track(e, () => streak = i); return e; }); addEventListener('blur', reset);
 }
@@ -47,7 +47,7 @@ export class Touch {
   read(dt) {
     const o = this.blank(), e = k => { const v = !!edge[k]; edge[k] = false; return v; }, k = .0064 * (this.s.touch || 1); o.pad = o.auto = o.touch = true; o.mx = st.x; o.mz = st.y; o.sprint = st.run; if (st.run) cr = false;
     o.lx = -lx * k; o.ly = -ly * k * .8 * (this.s.invert ? -1 : 1); lx = ly = 0; const f = e('fire') | e('fire2'); o.fire = !!(held.fire || held.fire2); o.tap = !!f; o.ads = ads; o.jump = !!(e('jump') | held.jump); if (o.jump) cr = false;
-    if (held0 && !sliding && performance.now() - held0 > 330) { held0 = 0; cr = false; o.prone = true; } pulse -= dt; o.crouch = pulse > 0 || cr; o.low = !!held.slide; o.reload = e('reload'); o.swap = e('swap'); o.nade = e('nade'); o.cook = !!held.nade; o.tact = e('tact'); o.tcook = !!held.tact; o.melee = e('melee'); o.useHit = e('use'); o.use = !!held.use; e('aim'); e('slide'); e('pause'); o.streak = streak; streak = -1; return o;
+    if (held0 && !sliding && performance.now() - held0 > 330) { held0 = 0; cr = false; o.prone = true; } pulse -= dt; o.crouch = pulse > 0 || cr; o.low = !!held.slide; o.reload = e('reload'); o.swap = e('swap'); o.nade = e('nade'); o.cook = !!held.nade; o.tact = e('tact'); o.tcook = !!held.tact; o.melee = e('melee'); o.useHit = e('use'); o.bag = e('bag'); o.heal = e('heal'); o.use = !!held.use; e('aim'); e('slide'); e('pause'); o.streak = streak; streak = -1; return o;
   }
   get label() { return 'Touch screen'; }
 }

@@ -26,9 +26,9 @@ export function placeOf(W) {
 const STAY = new Set(['crate', 'pig', 'gun', 'heli', 'gunner', 'fpv', 'bomber', 'driveby']); // carried from one round to the next
 
 export const Modes = {
-  mdInit() { const m = this.cfg.mode; this.dom = m === 'dom'; this.kc = m === 'kc'; this.snd = m === 'snd'; this.ctf = m === 'ctf'; this.point = m === 'turf' || this.dom; if (!this.host) return; if (this.ctf) this.ctfInit(); if (this.dom) this.md = { F: placeOf(this.world).flags.map(([x, z], i) => ({ i, x, z, r: FLAG, o: -1, h: 0, n: [0, 0] })), t: 5 }; if (this.snd) this.md = { rn: 0, atk: rand(1) < .5 ? 0 : 1, st: 'end', t: 0, S: [], car: 0, bx: 0, by: 0, bz: 0, site: 0, act: null }; },
+  mdInit() { const m = this.cfg.mode; this.dom = m === 'dom'; this.kc = m === 'kc'; this.snd = m === 'snd'; this.ctf = m === 'ctf'; this.ext = m === 'ext'; if (this.ext) this.extInit(); this.point = m === 'turf' || this.dom; if (!this.host) return; if (this.ctf) this.ctfInit(); if (this.dom) this.md = { F: placeOf(this.world).flags.map(([x, z], i) => ({ i, x, z, r: FLAG, o: -1, h: 0, n: [0, 0] })), t: 5 }; if (this.snd) this.md = { rn: 0, atk: rand(1) < .5 ? 0 : 1, st: 'end', t: 0, S: [], car: 0, bx: 0, by: 0, bz: 0, site: 0, act: null }; },
   /* ---- host, every step. True: the match clock is not the usual one ---- */
-  mdTick(dt) { if (this.dom) this.domTick(dt); else if (this.kc) this.tagTick(); else if (this.ctf) this.ctfTick(dt); else if (this.snd) { this.sndTick(dt); return true; } return false; },
+  mdTick(dt) { if (this.ext) { this.extTick(dt); return true; } if (this.dom) this.domTick(dt); else if (this.kc) this.tagTick(); else if (this.ctf) this.ctfTick(dt); else if (this.snd) { this.sndTick(dt); return true; } return false; },
 
   /* ---- Domination: three flags, each held one is a point every two and a half seconds ---- */
   domTick(dt) {
@@ -105,7 +105,7 @@ export const Modes = {
   },
   // markers for one player: x, z, y, letter or word, c (def: yours, cap: go there, neu: nobody's), k: how far a flag or a bomb has come, 0 to 1
   marks(p) {
-    const m = this.md, L = []; if (this.cfg.mode === 'turf') { const z = this.world.zones[this.zone], mine = this.holder === p.team; return [{ x: z.x, z: z.z, l: mine ? 'DEFEND' : 'CAPTURE', c: mine ? 'def' : 'cap' }]; } if (this.dad && this.dm.open >= 5) return [{ x: this.world.goal.x, z: this.world.goal.z, l: 'DOCTOR', c: 'def' }]; if (!m) return L;
+    if (this.ext) return this.extMarks(p); const m = this.md, L = []; if (this.cfg.mode === 'turf') { const z = this.world.zones[this.zone], mine = this.holder === p.team; return [{ x: z.x, z: z.z, l: mine ? 'DEFEND' : 'CAPTURE', c: mine ? 'def' : 'cap' }]; } if (this.dad && this.dm.open >= 5) return [{ x: this.world.goal.x, z: this.world.goal.z, l: 'DOCTOR', c: 'def' }]; if (!m) return L;
     if (this.ctf) return this.flagMarks(p); if (this.dom) return m.F.map(f => ({ x: f.x, z: f.z, l: ABC[f.i], c: f.o < 0 ? 'neu' : f.o === p.team ? 'def' : 'cap', k: f.o < 0 ? Math.abs(f.h) : 1 - Math.abs(f.h), hot: f.n[p.team ^ 1] > 0 && f.o === p.team, big: 1 }));
     if (this.snd && m.st !== 'end') { const a = p.team === m.atk; if (m.st === 'plant') return [{ x: m.bx, z: m.bz, l: a ? 'DEFEND' : 'TAKE IT', c: a ? 'def' : 'cap', hot: 1 }]; m.S.forEach((s, i) => L.push({ x: s[0], z: s[1], l: ABC[i], c: a ? 'cap' : 'def', big: 1 })); if (a && m.car !== p.id) { const c = this.ps.get(m.car); L.push({ x: c ? c.x : m.bx, z: c ? c.z : m.bz, y: c ? c.y + 2.35 : (m.by || 0) + .85, l: 'PACK', c: 'neu', big: c ? 0 : 1 }); } }
     return L;

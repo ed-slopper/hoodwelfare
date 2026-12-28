@@ -61,9 +61,9 @@ export class Hits {
   }
   // where a bullet stops: boxes only say where to look, the drawn triangles decide. So it goes through every hole that can be seen through
   bullet(W, ox, oy, oz, dx, dy, dz, far) {
-    if (this.g?.g !== W.group) this.use(W.group); const g = this.g; if (g.job || g.n < g.g.children.length) return W.ray(ox, oy, oz, dx, dy, dz, far, false, false, true);
+    if (this.g?.g !== (W.hit || W.group)) this.use(W.hit || W.group); const g = this.g; if (g.job || g.n < g.g.children.length) return W.ray(ox, oy, oz, dx, dy, dz, far, false, false, true);
     let best = far, n = null; if (dy < 0) { const t = -oy / dy; if (t > 0 && t < best) { best = t; n = [0, 1, 0]; } } const ix = 1 / (dx || 1e-9), iy = 1 / (dy || 1e-9), iz = 1 / (dz || 1e-9), L = [];
-    for (const c of W.col) {
+    for (const c of W.along ? W.along(ox, oz, dx, dz, far) : W.col) {
       if (!c.on || c.see || c.soft) continue; let a = (c.x0 - ox) * ix, b = (c.x1 - ox) * ix, lo = Math.min(a, b), hi = Math.max(a, b), ax = 0; a = (c.y0 - oy) * iy; b = (c.y1 - oy) * iy; let l = Math.min(a, b); if (l > lo) { lo = l; ax = 1; } hi = Math.min(hi, Math.max(a, b)); a = (c.z0 - oz) * iz; b = (c.z1 - oz) * iz; l = Math.min(a, b); if (l > lo) { lo = l; ax = 2; } hi = Math.min(hi, Math.max(a, b));
       if (hi >= lo && hi > 0 && lo < best && (lo > 0 || c.gap)) L.push([lo, hi, ax, c]);
     }

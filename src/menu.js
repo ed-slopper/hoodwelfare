@@ -42,7 +42,7 @@ function row(it, i, list) {
 }
 let side = () => { };
 function draw(move) {
-  const t = top(), s = def(); if (!s) return; const keep = t.f ?? 0, old = scr.firstChild, oldTop = old?.querySelector('.m-list')?.scrollTop; root.dataset.screen = t.id; root.dataset.bg = val(s.bg, t.arg) || (/^zm/.test(t.arg?.kind) ? 'zm' : ''); root.classList.toggle('over', M.over); root.dataset.back = t.id === 'title' || t.id === 'mp' || t.id === 'zm' ? 'clear' : 'soft'; moving();
+  const t = top(), s = def(); if (!s) return; const keep = t.f ?? 0, old = scr.firstChild, oldTop = old?.querySelector('.m-list')?.scrollTop; root.dataset.screen = t.id; root.dataset.bg = val(s.bg, t.arg) || (/^zm/.test(t.arg?.kind) ? 'zm' : ''); root.classList.toggle('over', M.over); root.dataset.back = t.id === 'title' || t.id === 'mp' || t.id === 'zm' || t.id === 'ext' ? 'clear' : 'soft'; moving();
   const p = el('div', 'm-page' + (move ? ' in' : '') + (s.items ? ' list' : ' own') + (s.cls ? ' ' + s.cls : '')); side = () => { }; drawn = p; scr.replaceChildren(p);
   if (s.items) {
     const L = el('div', 'm-left', p); el('h2', 'm-h', L, val(s.title, t.arg)); const list = el('div', 'm-list', L), items = s.items(t.arg).filter(Boolean); items.forEach((it, i) => row(it, i, list)); const d = el('p', 'm-desc', L), st = el('p', 'm-say', L, M.note || ''); st.setAttribute('role', 'status'); if (s.card) card(el('div', 'm-card', L), s.card === true ? {} : val(s.card, t.arg)); if (s.foot !== null) foot(L, feet(s, t.arg)); const R = el('div', 'm-right', p);
@@ -94,7 +94,7 @@ const startPoll = () => { if (!polling) { polling = true; poll(); } }; addEventL
 let fx = null, fxPic = '', fxMod = null, fxBad = false;
 function moving() {
   const box = root?.querySelector('.m-live'); if (!box) return; const drop = () => { try { fx?.destroy(); } catch (e) { console.warn(e); } fx = null; box.replaceChildren(); root.classList.remove('live'); }, bad = e => { console.warn('moving splash off', e); fxBad = true; drop(); };
-  if (!M.open || M.over || fxBad || M.api.settings?.splash === false) { if (fx) drop(); return; }
+  if (!M.open || M.over || fxBad || root.dataset.bg === 'ext' || M.api.settings?.splash === false) { if (fx) drop(); return; }
   if (!fxMod) { fxMod = import('./menu-splash.js').then(m => { fxMod.f = m.splash; moving(); }, () => { fxBad = true; }); return; } if (!fxMod.f) return; const want = root.dataset.bg === 'zm' ? 'zm' : ''; if (fx && fxPic !== want) drop();
   try { if (!fx) { fx = want ? fxMod.f(box, want) : fxMod.f(box); fxPic = want; root.classList.add('live'); } const soft = root.dataset.back === 'soft', u = Math.min(innerWidth / 1280, innerHeight / 720); fx.blur(soft ? 7 * u : 0, soft ? .5 : 0); fx.start(); } catch (e) { bad(e); }
 }
