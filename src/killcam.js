@@ -77,7 +77,7 @@ class Show {
     const o = this.nid !== null && this.a.o.get(this.nid), n = this.nid !== null && this.b.o.get(this.nid) || o; if (o) { const w = this.o = [mix(o[0], n[0], this.k), mix(o[1], n[1], this.k), mix(o[2], n[2], this.k), o[3]]; if (!this.fly) { this.fly = true; const y = this.kind === 'nade' ? this.P.yaw : o[3]; this.dir = [Math.sin(y), Math.cos(y)]; this.cp = null; } if (this.nade) { const tk = this.what === 'tk', N = this.nade; let y = w[1];
       let gx = w[0], gz = w[2]; if (this.direct) { /* it hit: the camera stays there, the knife drops with the body, a can bounces off */ if (this.t >= s.t || n[7] && !o[7]) { this.hy ??= o[1]; const u = Math.max(0, this.t - s.t); w[0] = s.x; w[2] = s.z; w[1] = this.hy; if (tk) gx = s.x, gz = s.z, y = Math.max(u > .1 ? o[1] : 0, this.hy - 4.9 * u * u); } }
       N.position.set(gx, y, gz); if (!tk) N.rotation.set(this.t * 9, this.t * 4, 0); else if (this.t >= s.t) N.rotation.set(0, .7, 1.45); else N.rotation.set(-this.t * 24, o[3], 0); const X = n[0] - o[0], Z = n[2] - o[2], l = Math.hypot(X, Z); if (tk && this.t < s.t && l > .15) { /* round the corner with it when it skips off a wall */ const q = 1 - Math.exp(-d * 14), a = mix(this.dir[0], -X / l, q), b = mix(this.dir[1], -Z / l, q), m = Math.hypot(a, b); if (m > .05) this.dir = [a / m, b / m]; } } } if (this.nade) this.nadeOn = !!o;
-    if (this.fly) this.chase(d); else this.v?.update(d, now); const C = this.view(); C.aspect = live.aspect; if (this.fly) C.fov = live.aspect < 1 ? 80 : 66; C.updateProjectionMatrix(); return this.t < this.end;
+    if (this.fly) this.chase(d); else this.v?.update(d, now); const C = this.view(); C.aspect = live.aspect; if (this.fly) C.fov = live.aspect < 1 ? 80 : live.aspect > 1.9 ? 54 : 66; C.updateProjectionMatrix(); return this.t < this.end;
   }
   chase(dt) {
     const o = this.o, W = this.K.G.world, v = this.a.p.get(this.s.b), nade = this.kind === 'nade', tk = this.what === 'tk', hit = this.t >= this.s.t, far = nade ? hit ? this.direct ? 2 : 2.6 : tk ? .8 : this.direct ? .62 : 1.5 : this.kind === 'streak' && o[1] > 14 ? 13 : o[1] > 5 ? 9 : 5, up = nade ? hit ? .7 : tk ? .2 : this.direct ? .17 : .5 : 2.1, c = this.cam;
@@ -105,7 +105,7 @@ class PackCam {
   }
   room(a) { const o = this.o, h = this.G.world.ray(o[0], o[1] + .9, o[2], Math.sin(a), .12, Math.cos(a), 6); return h ? h.t : 6; }
   at() { const a = this.a + .7 * Math.min(1, this.t / this.end), o = this.o, sh = Math.max(0, 1 - Math.abs(this.t - 1.15) * 2.4) * (this.t > .95 ? .06 : 0); this.cam.position.set(o[0] + Math.sin(a) * this.d + Math.sin(this.t * 71) * sh, o[1] + this.up + Math.sin(this.t * 83) * sh, o[2] + Math.cos(a) * this.d); this.cam.lookAt(o[0], o[1] + .25, o[2]); this.cam.updateMatrixWorld(); }
-  step(dt, now, live) { this.t += dt; this.cam.aspect = live.aspect; this.cam.fov = live.aspect < 1 ? 78 : 60; this.cam.updateProjectionMatrix(); this.at(); return this.t < this.end; }
+  step(dt, now, live) { this.t += dt; this.cam.aspect = live.aspect; this.cam.fov = live.aspect < 1 ? 78 : live.aspect > 1.9 ? 50 : 60; this.cam.updateProjectionMatrix(); this.at(); return this.t < this.end; }
   view() { return this.cam; }
   pre() { const v = this.K.S.v[this.i].vm; this.was = v.visible; v.visible = false; this.G.scene.updateMatrixWorld(); }
   post() { this.K.S.v[this.i].vm.visible = this.was; }
