@@ -38,6 +38,7 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Phones run a lot faster', 'Low graphics on phones now draws far less. A bit more pixelated, much smoother. Medium and up look like before.'],
   ['Killcam follows the throw', 'Killed by a knife, a grenade, or a flashbang to the face, you ride along behind it.'],
   ['Put the knife away', 'Hold the button and a throwing knife stays up. Fire throws it, the same button again puts it back.'],
   ['Pistols kick from the hip', 'Not aiming, a pistol now jumps and climbs a lot more. Aim and it is as steady as before.'],

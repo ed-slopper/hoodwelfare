@@ -39,9 +39,12 @@ export function liteMap(g, M, loose = []) {
 const F = new THREE.Frustum(), PM = new THREE.Matrix4(); let gap = null;
 function gaps(gl) { const d = gl.drawArrays; gl.drawArrays = function (mode, s, n) { if (!gap) return d.call(gl, mode, s, n); const L = gap; gap = null; for (let i = 0; i < L.length; i += 2) d.call(gl, mode, L[i], L[i + 1]); }; }
 function seen(L, cam) { F.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth); const o = []; for (const p of L) if (F.intersectsBox(p.b)) { if (o.length && o.at(-2) + o.at(-1) === p.s) o[o.length - 1] += p.n; else o.push(p.s, p.n); } return o; }
+/* a few dots on a phone's screen: nobody misses it. The shadow is kept, so only what the eye sees asks here */
+const EYE = { p: null, k: 0, v: new THREE.Vector3() }; export const eye = cam => { EYE.p = cam && EYE.v.setFromMatrixPosition(cam.matrixWorld); if (cam) EYE.k = .005 / .637 / cam.projectionMatrix.elements[5]; };
+const tiny = s => EYE.p && s.radius < EYE.k * s.center.distanceTo(EYE.p);
 // the same thing standing in many places: skipped when none of them is in sight. Places are read again after one was moved or broken
 function spread(o) {
-  let v = -1, S = [], n = 0; const M = new THREE.Matrix4(), b = new THREE.Sphere(); const f = fr => { if (v !== o.instanceMatrix.version || n !== o.count) { v = o.instanceMatrix.version; n = o.count; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); S = []; for (let i = 0; i < n; i++) { o.getMatrixAt(i, M); if (M.getMaxScaleOnAxis() < 1e-4) continue; S.push(b.copy(o.geometry.boundingSphere).applyMatrix4(M.premultiply(o.matrixWorld)).clone()); } } for (const s of S) if (fr.intersectsSphere(s)) return true; return false; }; f.own = true; o.intersectsFrustum = f;
+  let v = -1, S = [], n = 0; const M = new THREE.Matrix4(), b = new THREE.Sphere(); const f = fr => { if (v !== o.instanceMatrix.version || n !== o.count) { v = o.instanceMatrix.version; n = o.count; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); S = []; for (let i = 0; i < n; i++) { o.getMatrixAt(i, M); if (M.getMaxScaleOnAxis() < 1e-4) continue; S.push(b.copy(o.geometry.boundingSphere).applyMatrix4(M.premultiply(o.matrixWorld)).clone()); } } for (const s of S) if (fr.intersectsSphere(s) && !tiny(s)) return true; return false; }; f.own = true; o.intersectsFrustum = f;
 }
 export function cut(g) {
   for (const o of g.children) {
@@ -61,7 +64,7 @@ export function keepShadow(R, scene, moon, world, mark) {
   const S = R.shadowMap, draw = S.render, gl = R.getContext(); gaps(gl); let kept = null, key = '', at = 0, on = false;
   const fb = t => R.properties.get(t).__webglFramebuffer, copy = (a, b) => { R.state.bindFramebuffer(gl.READ_FRAMEBUFFER, fb(a)); R.state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fb(b)); gl.disable(gl.SCISSOR_TEST); gl.blitFramebuffer(0, 0, a.width, a.height, 0, 0, b.width, b.height, gl.DEPTH_BUFFER_BIT, gl.NEAREST); };
   const clear = R.clear; R.clear = function (...a) { if (!on) return clear.apply(this, a); on = false; R.state.setScissorTest(false); copy(kept, moon.shadow.map); R.state.bindFramebuffer(gl.FRAMEBUFFER, fb(moon.shadow.map)); };
-  S.render = function (lights, sc, cam) {
+  const own = function (lights, sc, cam) {
     const W = world(); if (sc !== scene || !W?.visible || lights.length !== 1 || lights[0] !== moon || !S.needsUpdate || !moon.shadow.autoUpdate) return draw.call(this, lights, sc, cam);
     const m = moon.shadow, now = performance.now(), k = [W.id, m.mapSize.x, moon.position.x, moon.position.z, mark()].join();
     if (k !== key || now - at > 5000 || !m.map || !kept || kept.of !== m.map) {
@@ -70,5 +73,5 @@ export function keepShadow(R, scene, moon, world, mark) {
       const t = R.getRenderTarget(); copy(m.map, kept); R.setRenderTarget(null); R.setRenderTarget(t); key = k; at = now; S.needsUpdate = true;
     }
     W.visible = false; on = true; try { draw.call(this, lights, sc, cam); } finally { W.visible = true; on = false; }
-  };
+  }; S.render = function (...a) { const p = EYE.p; EYE.p = null; try { return own.apply(this, a); } finally { EYE.p = p; } };
 }

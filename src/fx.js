@@ -14,7 +14,7 @@ const GUN = { switchy: 'pistol', babyblue: 'pistol', taco: 'rifle', repo: 'rifle
 export class FX {
   quality() { this.lo = phone || settings.quality === 'low'; this.k = this.lo ? .55 : 1; }
   constructor(scene) {
-    this.scene = scene; const lo = this.lo = phone || settings.quality === 'low'; this.k = lo ? .55 : 1; this.dust = new Dust(scene, lo ? 520 : 1300); this.marks = new Decals(scene, lo ? 110 : 240); this.bits = new Bits(scene, lo ? 14 : 36, 10, lo ? 36 : 96); this.hits = new Hits(scene);
+    this.scene = scene; const lo = this.lo = phone || settings.quality === 'low'; this.k = lo ? .55 : 1; this.dust = new Dust(scene, phone ? 220 : lo ? 520 : 1300); this.marks = new Decals(scene, lo ? 110 : 240); this.bits = new Bits(scene, lo ? 14 : 36, 10, lo ? 36 : 96); this.hits = new Hits(scene);
     this.tr = Array.from({ length: 40 }, () => ({ on: 0, x: 0, y: 0, z: 0, dx: 0, dy: 0, dz: 0, L: 0, t: 0, v: 0, len: 0, r: 1, g: 1, b: 1, a: 1 })); this.ti = 0;
     this.q = Array.from({ length: 48 }, () => ({ k: 0, p: new THREE.Vector3(), n: new THREE.Vector3() })); this.qn = 0; this.shot = { on: 0, p: new THREE.Vector3(), size: 0, layer: 0, c: new THREE.Color(), w: 0, gun: null }; this.guns = [0, 1, 2, 3, 4].map(() => ({ hot: 0, m: null, t: 0, wait: 0, c: null })); this.fo = new THREE.Vector3(); this.bx = this.bz = 1e9; this.bt = 0; this.t = 0;
     this.lights = [0, 1].map(() => { const l = new THREE.PointLight(0xffa24a, 0, 13, 2); l.userData.k = 32; scene.add(l); return l; }); this.li = 0;

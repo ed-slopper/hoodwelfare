@@ -37,7 +37,7 @@ export async function warm(R, scene, target, cam, passes, more, step, limit = 25
 // Shapes only really arrive when they are drawn, and the driver finishes a shader at its first draw. So everything is drawn once, a few things at a time, into a tiny picture:
 // as stand-ins in a scene of their own with the same light, so nothing in the real one has to be shown, moved or put back.
 async function draw(R, L, scene, target, cam, step) {
-  const F = new THREE.Scene(), all = new THREE.Layers(), none = { value: [] }, old = R.getRenderTarget(), soft = R.shadowMap.needsUpdate, rt = new THREE.WebGLRenderTarget(64, 64, { type: target.texture.type, samples: target.samples, depthTexture: target.depthTexture && new THREE.DepthTexture(64, 64, target.depthTexture.type) }); all.enableAll();
+  const F = new THREE.Scene(), all = new THREE.Layers(), none = { value: [] }, old = R.getRenderTarget(), soft = R.shadowMap.needsUpdate, rt = new THREE.WebGLRenderTarget(64, 64, { type: target.texture.type, format: target.texture.format, samples: target.samples, depthTexture: target.depthTexture && new THREE.DepthTexture(64, 64, target.depthTexture.type) }); all.enableAll();
   F.matrixWorldAutoUpdate = false; for (const k of ['fog', 'environment', 'environmentIntensity', 'environmentRotation']) F[k] = scene[k];
   const lamps = [], moons = []; scene.traverseVisible(o => { if (!o.isLight) return; lamps.push(Object.create(o, { children: none })); if (o.castShadow) moons.push(o.shadow); }); cam.updateMatrixWorld();
   // one of each shape and material is enough

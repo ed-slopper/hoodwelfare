@@ -6,7 +6,7 @@ import { phone } from './touch.js';
 const st = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, bump = (x, c, w) => Math.exp(-(((x - c) / w) ** 2)), mix = (a, b, t) => a + (b - a) * t;
 const list = {}, tris = (id, l) => list[id + l] ??= Array.from(new Uint16Array(Uint8Array.from(atob(LODS[id][l - 1]), c => c.charCodeAt(0)).buffer));
 // which version to draw at this distance; phones and Low switch sooner
-export const level = d => { const k = phone || settings.quality === 'low' ? .5 : 1; return d < 12 * k ? 0 : d < 26 * k ? 1 : 2; };
+export const level = d => { const k = phone && settings.quality === 'low' ? .34 : phone || settings.quality === 'low' ? .5 : 1; return d < 12 * k ? 0 : d < 26 * k ? 1 : 2; };
 
 /* ---------- who wears what: everything follows from the numbers the player already has ---------- */
 export function look(o) {
