@@ -9,7 +9,7 @@ import { Character, detail, GUNS, GI, FINISH, finOf, DADS, outfit, gunMesh, view
 import { Game, MODES, STREAKS, LADDER, palm, QUICK } from './game.js';
 import { countCars, readyMap } from './smash.js';
 import { streakPic } from './menu-info-art.js';
-import { FEEL, Spring, easeOut, zoomOf } from './feel.js';
+import { FEEL, Spring, easeOut, zoomOf, wild } from './feel.js';
 import { Kick, Trail, HAND, hands, atRest, setParts, leftAct, carry, raise, lower, DOWN, PUMP, sm } from './view-moves.js';
 import { takeApart, roundMesh } from './view-parts.js';
 import { ROUNDS } from './gun-hood.js';
@@ -264,8 +264,8 @@ class View {
   held(a, dt) { const k = Math.max(1, Math.tan(this.cam.fov * .008727) / Math.tan(LENS.fov * .008727)), h = Math.min(1, (k - 1) / .5) * (1 - a), L = this.lens; L.scale.set(1, 1, 1 / k); const kn = this.sl.visible ? 1 : 0; this.kf = (this.kf || 0) + (kn - (this.kf || 0)) * (1 - Math.exp(-dt * 20)); /* the knife a bit further up and out */ L.position.set((LENS.x - .03 * this.kf) * h, (LENS.y + .055 * this.kf) * h, (LENS.z - .1 * this.kf) * h / k); }
   // one shot's kick on the gun in the hands, and a slight roll of the view
   kick(F, id, a, left) {
-    const K = left ? { ...this.KL, c: this.K.c } : this.K, h = HAND[id] || HAND.repo, q = Math.random() * 2 - 1, s = q > 0 ? 1 : -1; for (const n of 'zxyr') { K[n].w = h.w; K[n].z = h.z; }
-    K.z.hit(F.push * h.b * (1 - .3 * a)); K.x.hit(F.tip * h.u * (1 - .7 * a)); K.y.hit(F.tip * .4 * q * (1 - .7 * a)); K.l.hit(F.tip * h.l * (1 - a)); K.r.hit(F.roll * h.r * s * (.6 + Math.random() * .4) * (1 - .65 * a)); K.c.hit(h.cam * s * (.7 + Math.random() * .3)); this.sp.fov.hit(F.fov * 1.15); if (left) this.sinceL = 0; else this.since = 0; this.first = 0;
+    const K = left ? { ...this.KL, c: this.K.c } : this.K, h = HAND[id] || HAND.repo, q = Math.random() * 2 - 1, s = q > 0 ? 1 : -1, lo = wild(GUNS.find(g => g.id === id), a, .4); for (const n of 'zxyr') { K[n].w = h.w; K[n].z = h.z; }
+    K.z.hit(F.push * lo * h.b * (1 - .3 * a)); K.x.hit(F.tip * lo * h.u * (1 - .7 * a)); K.y.hit(F.tip * .4 * q * (1 - .7 * a)); K.l.hit(F.tip * h.l * (1 - a)); K.r.hit(F.roll * lo * h.r * s * (.6 + Math.random() * .4) * (1 - .65 * a)); K.c.hit(h.cam * s * (.7 + Math.random() * .3)); this.sp.fov.hit(F.fov * 1.15); if (left) this.sinceL = 0; else this.since = 0; this.first = 0;
   }
   // work a new gun costs once, in three small parts: its loose pieces, then each hand's grip
   // a grenade in the hand: see frag() in view-moves.js. The gun goes down with whichever hand still holds it

@@ -54,7 +54,9 @@ export function spreadOf(p, g) {
   return (g.las && !g.ak ? Math.min(hip, aim) : hip + (aim - hip) * a) * (p.ground ? 1 : 1.6);
 }
 // one shot's worth of recoil on the shooter's own camera
-export function recoil(p, g) { const F = g.F || FEEL[g.id], r = Math.random() * 2 - 1, k = (p.adsF >= 1 ? 1 : 1.15) * (p.prone ? g.bi ? .3 : .7 : g.bi && p.crouch ? .75 : 1); p.pk.x.w = p.pk.y.w = F.w; p.pk.x.hit(F.cam * k * (.9 + Math.random() * .2)); p.pk.y.hit(F.cam * F.side * r * k); p.shots = (p.shots || 0) + 1; return [F.climb * k, F.climb * F.side * (Math.random() * 1.5 - .75)]; }
+// a pistol that is not aimed is held loosely: it kicks harder and wanders more. All of it is gone once the sights are up. With one in each hand both add up, so each gets less
+export const wild = (g, ads, by) => g.slot === 2 && !g.rocket ? 1 + by * (g.ak ? .5 : 1) * (1 - ads) : 1;
+export function recoil(p, g) { const a = Math.min(1, p.adsF || 0), LC = wild(g, a, .65), LU = wild(g, a, 1.1); const F = g.F || FEEL[g.id], r = Math.random() * 2 - 1, k = (p.adsF >= 1 ? 1 : 1.15) * (p.prone ? g.bi ? .3 : .7 : g.bi && p.crouch ? .75 : 1); p.pk.x.w = p.pk.y.w = F.w; p.pk.x.hit(F.cam * LC * k * (.9 + Math.random() * .2)); p.pk.y.hit(F.cam * LU * F.side * r * k); p.shots = (p.shots || 0) + 1; return [F.climb * LU * k, F.climb * LU * F.side * (Math.random() * 1.5 - .75)]; }
 // ground: quick to full speed, a hard stop when the keys come up, and direction changes that bite. Air: keep your momentum, steer a little
 export function glide(p, tx, tz, dt) {
   const want = Math.hypot(tx, tz), sp = Math.hypot(p.vx, p.vz);
