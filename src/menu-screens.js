@@ -38,7 +38,9 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
-  ['Extraction, a first test', 'Every map joined into one. Pick up guns, get to a car that starts, sell what you carried out and buy better guns. Die and it is gone.'],
+  ['Ways out in Extraction', 'Four rooms or corners marked WAY OUT, in other places every raid. Stay in the ring for 10 seconds and you are out. You have 20 minutes, the clock is in the top right.'],
+  ['One difficulty in Extraction', 'Everybody who lives there is equally good now, and they spread out over their block.'],
+  ['Extraction, a first test', 'Every map joined into one. Pick up guns, get out alive, sell what you carried out and buy better guns. Die and it is gone.'],
   ['A bag with weight', 'In Extraction, Tab opens your bag. The more you carry, the slower you go. You heal with bandages, on H.'],
   ['Long shots count', 'Rifle and sniper bullets flew right through people more than 25 meters away. Fixed.'],
   ['Killcam shows you shooting back', 'Your muzzle flash and bullets are there when you watch from the other side.'],

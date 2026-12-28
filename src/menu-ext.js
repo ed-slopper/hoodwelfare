@@ -2,12 +2,11 @@
 import { M } from './menu.js';
 import * as I from './items.js';
 import { bagView, face } from './bag.js';
-const { el } = M, A = () => M.api, E = () => M.prof.ext && M.prof.ext.ok_ ? M.prof.ext : Object.defineProperty(I.saved(M.prof), 'ok_', { value: 1 }), $ = n => '$' + n.toLocaleString('en-US'), DIFF = ['Easy', 'Normal', 'Hard'];
+const { el } = M, A = () => M.api, E = () => M.prof.ext && M.prof.ext.ok_ ? M.prof.ext : Object.defineProperty(I.saved(M.prof), 'ok_', { value: 1 }), $ = n => '$' + n.toLocaleString('en-US');
 M.screens.ext = {
   title: 'Extraction', bg: 'ext', cls: 'zmb', foot: null, items: () => { const e = E(); return [
-    { t: 'Go in', desc: 'Every map as one, against bots. What you find is yours if you drive out. What you carry is gone if you do not. The first time takes about a minute to load.', on: () => A().start({ mode: 'ext', map: 'ex', bots: 0, n: 1, kit: I.copy(e.kit) }) },
+    { t: 'Go in', desc: 'Every map as one, against bots. Reach a way out and stay there for 10 seconds, and what you carry is yours. You have 20 minutes. Die or run out of time and it is gone. The first time takes about a minute to load.', on: () => A().start({ mode: 'ext', map: 'ex', bots: 0, diff: 1, n: 1, kit: I.copy(e.kit) }) },
     { t: 'Stash and shop', desc: 'Sell what you brought back, buy better guns and pick what to take with you.', val: () => $(e.cash), on: () => M.go('stash') },
-    { t: 'Difficulty', desc: 'How good the people who live there are.', val: () => DIFF[A().setup.diff] ?? 'Normal', step: d => { A().setup.diff = ((A().setup.diff | 0) + d + 3) % 3; M.save(); } },
     { t: 'Options', sep: true, desc: 'Name, aim, sound and graphics.', on: () => M.go('settings') }, { t: 'Controls', desc: 'What every button does.', on: () => M.go('controls') }, { t: 'Back', sep: true, desc: 'Back to the title screen.', on: () => M.back() }]; },
   side(R) { const e = E(), K = e.kit, b = el('div', 'x-side', R); el('h3', '', b, 'You go in with'); const L = I.all(K), n = k => L.filter(i => i.k === k).length; for (const g of L.filter(i => i.k === 'gun')) { const r = el('div', 'x-g', b); face(r, g, A().pic); el('span', '', r, I.name(g)); } if (!L.some(i => i.k === 'gun')) el('p', '', b, 'No gun. Somebody lends you a Hi-Point.'); el('p', '', b, `Bandages: ${n('med')}   Ammo boxes: ${n('ammo')}   ${I.weight(K).toFixed(1)} kg`); el('p', '', b, `Got out ${e.out} ${e.out === 1 ? 'time' : 'times'}, stayed there ${e.lost}. Best trip ${$(e.best)}.`); },
 };

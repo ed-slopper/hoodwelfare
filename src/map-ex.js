@@ -8,7 +8,7 @@ import { loadGaps } from './gaps.js';
 import { readyMap } from './smash.js';
 import { liteMap } from './lite.js';
 import { phone } from './touch.js';
-Object.defineProperty(MAPS, 'ex', { enumerable: false, value: { name: 'The Whole Hood', desc: 'Every block there is, and one car that still starts.', time: 'dusk' } });
+Object.defineProperty(MAPS, 'ex', { enumerable: false, value: { name: 'The Whole Hood', desc: 'Every block there is, and a few ways out.', time: 'dusk' } });
 // a phone has no memory for all of them at once
 const PLAN = phone ? [['burbs', 'courts'], ['plaza', 'hood']] : [['burbs', 'courts', 'oblock', 'trenches', 'hood'], ['lot', 'plaza', 'downtown', 'stoe', 'kave'], ['burbs', 'mall', 'yard', 'ward']];
 const EDGE = 8, HALF = 2.1, LOW = .02, ROOF = 3, CELL = 8, FAR = phone ? 45 : 85;
@@ -81,7 +81,7 @@ export async function prepare(say) {
   for (const r of list) { const cuts = links.filter(l => l.A === r || l.B === r).map(l => ({ x0: l.c.x0 - r.dx, x1: l.c.x1 - r.dx, z0: l.c.z0 - r.dz, z1: l.c.z1 - r.dz, y0: l.c.y0, y1: l.c.y1 })), R = [r.R[0] - r.dx, r.R[1] - r.dz, r.R[2] - r.dx, r.R[3] - r.dz]; r.cuts = cuts;
     // nobody walks off the edge of a map except where a street goes through
     const [x0, z0, x1, z1] = r.W.bounds; for (const q of [[x0 - .5, z0 - .5, x0, z1 + .5], [x1, z0 - .5, x1 + .5, z1 + .5], [x0, z0 - .5, x1, z0], [x0, z1, x1, z1 + .5]]) r.W.col.push({ x0: q[0], y0: 0, z0: q[1], x1: q[2], y1: 60, z1: q[3], on: true, see: true, late: true });
-    settle(r.W, R, cuts, r.dx, r.dz); if (phone) liteMap(r.W.group, materials(), r.W.loose); r.W.tanks = []; readyMap(r.W); await say(.95, 'Knocking the walls through...'); }
+    settle(r.W, R, cuts, r.dx, r.dz); r.W.group.traverse(o => o.userData.rain?.set(r.dx, r.dz)); if (phone) liteMap(r.W.group, materials(), r.W.loose); r.W.tanks = []; readyMap(r.W); await say(.95, 'Knocking the walls through...'); }
   ready = { list, links, bounds: [-TW / 2, -TH / 2, TW / 2, TH / 2] };
 }
 World.prototype.ex = function () {
