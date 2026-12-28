@@ -78,7 +78,7 @@ Object.assign(P, {
   zGuns() {
     for (const p of this.ps.values()) {
       if (p.local >= 0 && p.guns.length > 2 && !(p.zp & THIRD)) { this.zLost(p, p.guns[2]); p.guns.length = p.ammo.length = 2; if (p.slot > 1) { p.slot = 1; p.rl = 0; } }
-      if (!p.zu) continue; const g = this.gunOf(p); if (!work(p, g)) continue; if (p.gm && !p.gm.userData.zup && p.gm.userData.id === GUNS[g].id) dark(p.gm, g, finOf(p, g)); const m = p.local >= 0 && p.cam?.children[0]?.children[0]?.children[0]; if (m && !m.userData.zup && m.userData.id === GUNS[g].id) dark(m, g, p.fin);
+      if (!p.zu) continue; const g = this.gunOf(p); if (!work(p, g)) continue; if (p.gm && !p.gm.userData.zup && p.gm.userData.id === GUNS[g].id) dark(p.gm, g, finOf(p, g)); const m = p.local >= 0 && p.cam?.children[0]?.children[0]?.children[0]; if (m && !m.userData.zup && m.userData.id === GUNS[g].id) dark(m, g, finOf(p, g));
     }
   },
 });

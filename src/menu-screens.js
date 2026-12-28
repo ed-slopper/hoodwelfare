@@ -38,6 +38,7 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Secondary skins work', 'Your secondary wears its own skin again instead of copying the one on your main gun.'],
   ['Two new AK mags', 'A yellow Banana Mag with a blue boot and an orange Bakelite Mag, for the Draco and the SKS.'],
   ['Rifles are accurate far out', 'Aim an M4, Draco, SKS or M249 and the bullet goes where the sights are, even across the whole map.'],
   ['Pistol lasers fade out', 'A laser on a pistol works up to 25 meters. Past that the dot fades and hip shots spread like normal.'],
