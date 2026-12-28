@@ -38,6 +38,8 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Long shots count', 'Rifle and sniper bullets flew right through people more than 25 meters away. Fixed.'],
+  ['Killcam shows you shooting back', 'Your muzzle flash and bullets are there when you watch from the other side.'],
   ['Lasers follow the barrel', 'While you run, the beam goes exactly where the gun points. Two pistols are called Akimbo again.'],
   ['Secondary skins work', 'Your secondary wears its own skin again instead of copying the one on your main gun.'],
   ['Two new AK mags', 'A yellow Banana Mag with a blue boot and an orange Bakelite Mag, for the Draco and the SKS.'],
