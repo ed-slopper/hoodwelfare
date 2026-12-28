@@ -38,6 +38,7 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Rifles are accurate far out', 'Aim an M4, Draco, SKS or M249 and the bullet goes where the sights are, even across the whole map.'],
   ['Pistol lasers fade out', 'A laser on a pistol works up to 25 meters. Past that the dot fades and hip shots spread like normal.'],
   ['Phones: closer view, steady 30', 'The view on a phone held sideways is no longer stretched wide, and matches run at an even 30 pictures a second.'],
   ['Phones run a lot faster', 'Low graphics on phones now draws far less. A bit more pixelated, much smoother. Medium and up look like before.'],
@@ -51,7 +52,7 @@ const LOG = [
   ['Run right through it', 'Shopping carts, grills, chairs, tires and boxes go flying when you bump or shoot them.'],
   ['Suburbs', 'A real neighborhood all around, a better truck, grill and porta potty, and a water tower that leaks when you shoot it.'],
   ['Car glass', 'Every window on every car and truck breaks.'],
-  ['Bullet drop', 'Rifle and sniper rounds fall on the way. Aim a little high on long shots.'],
+  ['Bullet drop', 'Sniper rounds fall on the way, so aim a little high on long shots. Rifle rounds barely do.'],
   ['Hear what you hit', 'Walls, metal, wood, dirt, glass, water and people all sound different when a bullet lands.'],
   ['Lasers', 'From the hip a gun with a laser is as accurate as aiming. On pistols only up to 25 meters.'],
   ['Corner lean stays', 'You stay out past the corner while you look around, until you really turn away.'],

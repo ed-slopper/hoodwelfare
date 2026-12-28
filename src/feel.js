@@ -50,9 +50,11 @@ export function wander(p, g, dt, steady, easy) {
 }
 // a pistol's laser helps up to 25 m, then less and less, and past 30 m not at all. p.lz: how far away the thing pointed at is
 export const LAZ = [25, 30], lasOf = (g, d = 0) => !g.las ? 0 : g.slot !== 2 ? 1 : Math.min(1, Math.max(0, (LAZ[1] - d) / (LAZ[1] - LAZ[0])));
+// aimed rifles shoot as tight as real ones: how much of the cone is left. Bots keep the wide one, or nobody could cross a street
+const TRUE = { repo: .18, taco: .18, sks: .22, m249: .22, ghost: .4 };
 // the cone bullets land in, in radians. The crosshair draws this same number, so it never lies
 export function spreadOf(p, g) {
-  const mv = Math.min(1.2, Math.hypot(p.vx, p.vz) / 4.9), b = p.bloom, a = p.adsF >= 1 ? 1 : (p.adsF || 0) * .7, l = lasOf(g, p.lz), hip = g.sp * (g.las ? 1 + (1 - l) * .4925 : 1) /* what the laser took off comes back */ * (g.pellets ? .9 + .2 * b : .58 + .8 * b) * (p.prone ? .55 : p.crouch ? .75 : 1) + mv * .013, aim = g.ads * (1 + .5 * b) + mv * .0035;
+  const mv = Math.min(1.2, Math.hypot(p.vx, p.vz) / 4.9), b = p.bloom, a = p.adsF >= 1 ? 1 : (p.adsF || 0) * .7, l = lasOf(g, p.lz), hip = g.sp * (g.las ? 1 + (1 - l) * .4925 : 1) /* what the laser took off comes back */ * (g.pellets ? .9 + .2 * b : .58 + .8 * b) * (p.prone ? .55 : p.crouch ? .75 : 1) + mv * .013, aim = (g.ads * (1 + .5 * b) + mv * .0035) * (!p.bot && TRUE[g.id] || 1);
   const v = hip + (aim - hip) * a;
   return (g.las && !g.ak ? v + (Math.min(hip, aim) - v) * l : v) * (p.ground ? 1 : 1.6);
 }

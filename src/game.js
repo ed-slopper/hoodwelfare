@@ -54,7 +54,7 @@ export const STREAKS = [
 export const byKills = (a, b) => STREAKS[a].n - STREAKS[b].n || a - b;
 export const named = p => p ? (p.bot ? '[BOT] ' : '') + p.name : ''; // bots always say so
 // rifles: metres a second out of the barrel. The fall is four times the real one, because a street here is short
-const SPEED = { pastdue: 910, repo: 900, taco: 640, sks: 735, m249: 915, ghost: 880 }, LEG = 25, fallOf = (p, g) => SPEED[g.id] && !p.bot ? 19.6 / SPEED[g.id] ** 2 : 0;
+const SPEED = { pastdue: 910, repo: 900, taco: 640, sks: 735, m249: 915, ghost: 880 }, LEG = 25, fallOf = (p, g) => SPEED[g.id] && !p.bot ? (g.scope ? 19.6 : 4.9) / SPEED[g.id] ** 2 : 0, ZERO = g => g.scope ? 0 : 75; // rifles fall like real ones and their sights are set for 75 m. The sniper falls more, so there is something to hold over
 const JOULE = { repo: 1700, taco: 1800, sks: 2100, pastdue: 6500, m249: 1750, ghost: 1700, deuce: 850, deagle: 2000, babyblue: 650, switchy: 480, mp5: 550, hipoint: 470, mac10: 470, tec9: 480, sweeper: 250, twin: 250, defroster: 900 }; // what a round carries
 const bulletAt = (g, d) => g.d * (1 - clamp((d - g.fall[0]) / (g.fall[1] - g.fall[0]), 0, 1) * (1 - g.fall[2])); // what one bullet takes after d metres
 const KNOCK = { brick: 'conc', conc: 'conc', road: 'conc', metal: 'metal', wood: 'wood', glass: 'glass', fence: 'fence', dirt: 'soft', leaf: 'soft', soft: 'soft', water: 'soft' };
@@ -190,7 +190,7 @@ export class Game {
     if (g.rocket) ends.push(o.clone().add(this.dir(ay, ap, 0))); else for (let n = 0; n < (g.pellets || 1); n++) {
       const d0 = this.dir(ay, ap, sp + (p.err || 0)), all = this.world.far || 160, fl = fallOf(p, g), T_ = this.targets(p); let d = d0, w, t, tg = null, hd = false, lg = 0, thru = false, end;
       /* a rifle round goes out in short straight pieces, each a little steeper */ for (let s = 0, a = o; ; s += LEG) {
-        const far = fl ? Math.min(LEG, all - s) : all; let len = far, b = null; if (fl) { const q = s + far; b = o.clone().addScaledVector(d0, q); b.y -= fl * q * q; d = b.clone().sub(a); len = d.length(); d.divideScalar(len); }
+        const far = fl ? Math.min(LEG, all - s) : all; let len = far, b = null; if (fl) { const q = s + far; b = o.clone().addScaledVector(d0, q); b.y -= fl * q * (q - ZERO(g)); d = b.clone().sub(a); len = d.length(); d.divideScalar(len); }
         w = this.fx.hits.bullet(this.world, a.x, a.y, a.z, d.x, d.y, d.z, len); t = w ? w.t : len; for (const e of T_) { const h = this.hitTest(a, d, e, t); if (h) { t = h[0]; hd = h[1]; tg = e; lg = h[2] ? 1 : 0; } } const paper = this.rng ? this.rng.shot(p, a, d, t, x => bulletAt(g, s + x), g.hs) : t; thru = paper < t; t = paper; end = a.clone().addScaledVector(d, t); if (tg || thru || w && w.t < len || !fl || s + LEG >= all) { if (w && w.t >= len) w = null; t += s; break; } a = b;
       } if (n % 2 === 0) ends.push(end);
       if (tg?.ch && !tg.kind && !tg.mob) GORE.wound(tg.ch, end);
