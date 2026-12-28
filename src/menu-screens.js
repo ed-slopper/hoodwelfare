@@ -38,6 +38,7 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Pistol lasers fade out', 'A laser on a pistol works up to 25 meters. Past that the dot fades and hip shots spread like normal.'],
   ['Phones: closer view, steady 30', 'The view on a phone held sideways is no longer stretched wide, and matches run at an even 30 pictures a second.'],
   ['Phones run a lot faster', 'Low graphics on phones now draws far less. A bit more pixelated, much smoother. Medium and up look like before.'],
   ['Killcam follows the throw', 'Killed by a knife, a grenade, or a flashbang to the face, you ride along behind it.'],
@@ -52,7 +53,7 @@ const LOG = [
   ['Car glass', 'Every window on every car and truck breaks.'],
   ['Bullet drop', 'Rifle and sniper rounds fall on the way. Aim a little high on long shots.'],
   ['Hear what you hit', 'Walls, metal, wood, dirt, glass, water and people all sound different when a bullet lands.'],
-  ['Lasers', 'From the hip a gun with a laser is as accurate as aiming.'],
+  ['Lasers', 'From the hip a gun with a laser is as accurate as aiming. On pistols only up to 25 meters.'],
   ['Corner lean stays', 'You stay out past the corner while you look around, until you really turn away.'],
   ['Straight back in', 'Leaving the menu gives the mouse back to the game by itself.'],
   ['No more hitch', 'The first kill no longer stops the picture for a moment.'],

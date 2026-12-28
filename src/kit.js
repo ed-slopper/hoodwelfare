@@ -10,7 +10,7 @@ export const ATT = [
   { id: 'can', sl: 'Muzzle', n: 'Oil Filter', d: 'Quiet. Firing does not show you on the map. Less range.' },
   { id: 'brake', sl: 'Muzzle', n: 'Fat Brake', d: 'A quarter less kick. Raises slightly slower.' },
   { id: 'grip', sl: 'Under', n: 'Broom Handle', d: 'Recoil climbs less and stops wandering.' },
-  { id: 'laser', sl: 'Under', n: 'Cat Laser', d: 'From the hip as accurate as aiming.' },
+  { id: 'laser', sl: 'Under', n: 'Cat Laser', d: 'From the hip as accurate as aiming. Pistols: up to 25 m.' },
   { id: 'ext', sl: 'Magazine', n: 'Tall Mag', d: '40% more in the gun. Reloads a little slower.' },
   { id: 'fast', sl: 'Magazine', n: 'Taped Mags', d: 'Reloads 28% faster.' },
   // saved classes and other players keep these by their place in the list: new ones only ever go at the end

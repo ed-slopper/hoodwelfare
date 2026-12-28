@@ -48,10 +48,13 @@ export function wander(p, g, dt, steady, easy) {
   const want = !on ? 0 : (s ? .0016 + .0105 * ramp : (.0006 + .0052 * ramp) * (.55 + .45 * z)) * (p.prone ? g.bi ? .15 : .35 : p.crouch ? .65 : 1) * (hold ? .06 : W.out ? 1.5 : 1) * (easy ? .5 : 1); W.a += (want - W.a) * (1 - Math.exp(-dt * (hold ? 7 : on ? 2.2 : 9))); W.ph += dt * (1 + ramp * .35 + (W.out ? .5 : 0));
   const q = W.ph, x = W.a * (Math.sin(q * 1.13) + .45 * Math.sin(q * 2.31 + 1) + .12 * Math.sin(q * 6.7)), y = W.a * .8 * (Math.sin(q * 1.61 + 2) + .4 * Math.sin(q * 2.9) + .12 * Math.sin(q * 7.9 + 1)), d = [x - W.x, y - W.y]; W.x = x; W.y = y; return d;
 }
+// a pistol's laser helps up to 25 m, then less and less, and past 30 m not at all. p.lz: how far away the thing pointed at is
+export const LAZ = [25, 30], lasOf = (g, d = 0) => !g.las ? 0 : g.slot !== 2 ? 1 : Math.min(1, Math.max(0, (LAZ[1] - d) / (LAZ[1] - LAZ[0])));
 // the cone bullets land in, in radians. The crosshair draws this same number, so it never lies
 export function spreadOf(p, g) {
-  const mv = Math.min(1.2, Math.hypot(p.vx, p.vz) / 4.9), b = p.bloom, a = p.adsF >= 1 ? 1 : (p.adsF || 0) * .7, hip = g.sp * (g.pellets ? .9 + .2 * b : .58 + .8 * b) * (p.prone ? .55 : p.crouch ? .75 : 1) + mv * .013, aim = g.ads * (1 + .5 * b) + mv * .0035;
-  return (g.las && !g.ak ? Math.min(hip, aim) : hip + (aim - hip) * a) * (p.ground ? 1 : 1.6);
+  const mv = Math.min(1.2, Math.hypot(p.vx, p.vz) / 4.9), b = p.bloom, a = p.adsF >= 1 ? 1 : (p.adsF || 0) * .7, l = lasOf(g, p.lz), hip = g.sp * (g.las ? 1 + (1 - l) * .4925 : 1) /* what the laser took off comes back */ * (g.pellets ? .9 + .2 * b : .58 + .8 * b) * (p.prone ? .55 : p.crouch ? .75 : 1) + mv * .013, aim = g.ads * (1 + .5 * b) + mv * .0035;
+  const v = hip + (aim - hip) * a;
+  return (g.las && !g.ak ? v + (Math.min(hip, aim) - v) * l : v) * (p.ground ? 1 : 1.6);
 }
 // one shot's worth of recoil on the shooter's own camera
 // a pistol that is not aimed is held loosely: it kicks harder and wanders more. All of it is gone once the sights are up. With one in each hand both add up, so each gets less
