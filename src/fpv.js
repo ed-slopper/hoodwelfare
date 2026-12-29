@@ -20,7 +20,7 @@ export const Fpv = {
   // at the controls. The body stays crouched where it was and can be killed
   fpvFly(p, o, i, dt) {
     if (p.flo !== o.id) { p.flo = o.id; p.gy = p.yaw; p.gp = -.55; p.gc = .8; p.fz = 0; p.dv = [0, 0, 0]; p.dn = LOAD; p.opn = 0; p.flw = 1; p.dsn = 0; p.dt0 = 0; }
-    p.ads = false; p.rl = 0; p.near = null; p.call = 0; p.dt0 += dt; p.dby = i.touch ? 2 : i.pad ? 1 : 0; this.walk(p, 0, 0, { crouch: true }, dt); p.gy += i.lx; p.gp = clamp(p.gp + i.ly, -1.55, .7);
+    p.ads = false; p.rl = 0; p.near = null; p.call = 0; p.dt0 += dt; p.dby = i.touch ? 2 : i.pad ? 1 : 0; if (p.alive) this.walk(p, 0, 0, { crouch: true }, dt); p.gy += i.lx; p.gp = clamp(p.gp + i.ly, -1.55, .7);
     p.prompt = 'HOLD USE: let the drone go'; if (!i.use) { p.opn = 0; p.flw = 0; } else if (!p.flw) { p.opT = .8; if ((p.opn += dt) >= .8) { p.opn = 0; p.flw = 1; this.host ? o.t = Math.min(o.t, FPV_OUT) : this.net.send({ k: 'vx', i: p.id }); } }
     const s = Math.sin(p.gy), c = Math.cos(p.gy), f = i.sprint ? 13 : 9.5, v = p.dv, k = 1 - Math.exp(-dt * 3.4), T = [(-s * i.mz + c * i.mx) * f, ((i.jump ? 1 : 0) - (i.low ?? i.crouch ? 1 : 0)) * 6.5, (-c * i.mz - s * i.mx) * f]; for (let j = 0; j < 3; j++) v[j] += (T[j] - v[j]) * k; this.fpvMove(o, v, dt); o.yaw = p.gy; o.mine = this.clock;
     if (!this.host && (p.dsn -= dt) <= 0) { p.dsn = .06; this.net.send({ k: 'vd', i: p.id, p: [o.x, o.y, o.z, wrap(o.yaw)].map(r2) }); }
@@ -38,7 +38,7 @@ export const Fpv = {
   },
   tickFpv(o, own, dt) {
     if (o.hp <= 0) { o.vy = (o.vy || 0) - 14 * dt; o.yaw += dt * 9; o.t = Math.max(o.t, 1); const h = this.world.ray(o.x, o.y, o.z, 0, -1, 0, 60), l = h ? o.y - h.t : 0; o.y += o.vy * dt; if (o.y < l + .2) { this.props.delete(o.id); this.emit({ t: 'spray', k: 1, x: r2(o.x), y: r2(l + .2), z: r2(o.z) }); } return; }
-    if (!own.alive) o.t = Math.min(o.t, FPV_OUT); if (o.t <= FPV_OUT) { o.y += dt * 16; return; }
+    if (o.t <= FPV_OUT) { o.y += dt * 16; return; }
     if (o.to) { const k = 1 - Math.exp(-dt * 16); o.x += (o.to[0] - o.x) * k; o.y += (o.to[1] - o.y) * k; o.z += (o.to[2] - o.z) * k; o.yaw += wrap(o.to[3] - o.yaw) * k; } if (own.bot) this.fpvBot(o, own, dt);
   },
   // a bot's drone looks for somebody under the open sky, goes over them and lets one go

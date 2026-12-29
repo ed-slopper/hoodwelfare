@@ -38,6 +38,10 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Shotguns up close', 'Within about 6 meters one shot to the body is enough, with either shotgun. Further away it drops off as before.'],
+  ['Killstreaks outlive you', 'Get killed while you fly the Trap Drone or work the gun of the Pig Copter and you stay in it until it is over. Then you respawn.'],
+  ['Killcams show the shot', 'The shot that got you is no longer skipped, and your own laser is out of the picture.'],
+  ['Snappier sniper', 'The view snaps up and is back on target in less than half the time.'],
   ['The knife kills in Extraction', 'One stab takes out anybody without armor. With armor it takes two, and the first one throws off their aim.'],
   ['Load guns from the bag', 'Drag a box of ammo onto a gun, or right click either one and pick Load. In the stash the magazine is filled too. In a raid the rounds are spare ones, so you still reload.'],
   ['Right click menu in the stash', 'Right click something and pick Sell, Take, Unload and the rest right there. Hold the button on an empty square and pull a box round several things to sell or move them all at once.'],
@@ -194,7 +198,7 @@ const LOG = [
   ['Trash', 'Trash bags, cans, boxes and litter burst apart when you shoot them.'],
   ['Sights and zoom', 'Red dots are small and a real red. Every long gun zooms in closer when you aim.'], ['Respawn timer', 'When you die, a countdown at the bottom of the screen says how long until you are back in. Skipping the killcam gets you back in sooner again, too.'], ['Blue chains', 'In Kill Confirmed the chains your own team drops are a faded blue. Gold ones are the other side\'s.'], ['Pimp Slap from across the street', 'The perk now rushes people from almost twice as far as a normal knife. With a shank taped to your gun it uses that, and a taped shank is now quicker than pulling out your own.'], ['Ghost Gun', 'New killstreak at 13 kills: a full auto Glock in a 3D printed shell that hits like a sniper. 150 rounds, then your old gun comes back.'], ['Home-made attachments', 'A shank taped under your handgun, The Switch, drums, a pop bottle on the muzzle, a cracked phone for a sight, a forty for a grip, and a 3D printed grip, comp and stock.'], ['Eight more guns', 'MP5, SKS, Double Barrel and M249 up front. Hi-Point C9, Desert Eagle, MAC-10 and TEC-9 on the hip. They open as you rank up, and Gun Game now has 16 rungs.'], ['Six more perks', 'Pocket Check, Fresh Kicks, Medicaid, Bubble Coat, Doorbell Cam and Going Away Party.'], ['Vote for the map and the mode', 'Public lobbies show three maps and three gamemodes. Everybody votes, the ones in front get played, and a draw is settled at random. Nobody can change the map or the bots there, not even the host.'], ['Bots pull up one by one', 'In public matches bots join like people do, and a free place fills up after a few seconds.'], ['Iced out', 'In Kill Confirmed the dead drop an iced out Cuban with a Glock on the medallion instead of dog tags.'], ['Quieter announcer', 'The announcer starts at 45% now. The slider is in Options, Sound.'],
   ['Voice chat', 'Your microphone is live in online rooms, no button to hold. You hear your team in a match and everybody in the lobby and after the match. A speaker shows who talks. Press it in the lobby or on the scoreboard to mute somebody, or press your own to mute yourself.'],
-  ['Look at your gun', 'Press F to turn your gun over. Press F again to get the knife out and flip it. On a phone or controller, press reload with a full mag.'],
+  ['Look at your gun', 'Press F to turn your gun over. On a phone or controller, press reload with a full mag.'],
   ['One-hand aim', 'Aiming turns pistols on their side and holds long guns out in one hand. The sight still sits where the shots go.'],
   ['New modes', 'Domination, Kill Confirmed and Search & Destroy. King of the Hill is called Hardpoint now.'],
   ['Host leaves', 'Somebody else takes over and the match goes on.'],

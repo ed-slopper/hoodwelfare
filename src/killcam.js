@@ -18,13 +18,13 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), mix = (a, b, k) => a + (
 const ARMS = [...LETHAL, ...TACT], FLYING = new Set(['nade', 'tk', ...TACT.map(q => q.id)]), THROWN = new Set(['GRENADE', 'THROWING KNIFE', ...ARMS.map(q => q.n.toUpperCase())]), kindOf = w => THROWN.has(w) ? 'nade' : STREAK[w] ? 'streak' : 'gun', clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 export class Reel {
-  constructor(G) { this.G = G; this.f = []; this.ev = []; this.t = 0; this.best = new Map(); }
+  constructor(G) { this.G = G; this.f = []; this.ev = []; this.t = 0; this.off = 0; /* how many have left ev */ this.best = new Map(); }
   tick() {
     const G = this.G, c = G.clock; if (c < this.t) return; this.t = c + RATE; const p = new Map(), o = new Map();
     for (const q of G.ps.values()) { const g = q.guns?.[q.slot] ?? 0, k = q.pk;
       p.set(q.id, [q.x, q.y, q.z, q.yaw + (k ? k.y.x : 0), q.pitch + (k ? k.x.x : 0), q.eye, q.vx, q.vz, q.vy || 0, (q.alive ? 1 : 0) | (q.crouch ? 2 : 0) | (q.sprint ? 4 : 0) | (q.ads ? 8 : 0) | (q.ground ? 16 : 0) | (q.prone ? 32 : 0) | (q.slip ? 64 : 0), q.lx || 0, G.gunOf(q) ?? g, q.rl, q.melee, q.toss || 0, q.call || 0, q.cool, q.adsF || 0, q.slide || 0, q.rz || 0, q.rs || 0]); }
     for (const [id, m] of G.pch || []) { const q = G.props.get(id); if (q && q.kind !== 'crate') { const r = m.root || m; o.set(id, [r.position.x, r.position.y, r.position.z, r.rotation.y, q.kind, q.by, q.kind === 'nade' ? q.L?.id || G.ps.get(q.by)?.lethal?.id || 'frag' : q.kind, q.hp]); } }
-    this.f.push({ t: c, p, o }); const old = c - KEEP; let n = 0; while (this.f[n] && this.f[n].t < old) n++; if (n > 20) this.f.splice(0, n); while (this.ev[0] && this.ev[0].t < old) this.ev.shift();
+    this.f.push({ t: c, p, o }); const old = c - KEEP; let n = 0; while (this.f[n] && this.f[n].t < old) n++; if (n > 20) this.f.splice(0, n); while (this.ev[0] && this.ev[0].t < old) { this.ev.shift(); this.off++; }
     for (const s of this.best.values()) if (!s.f && c > s.t + AFTER) this.cut(s);
   }
   cut(s) { s.f = this.f.filter(f => f.t > s.t - BEFORE.last - .2 && f.t < s.t + AFTER + .2); s.ev = this.ev.filter(e => e.t > s.t - BEFORE.last - .2 && e.t < s.t + AFTER + .2); }
@@ -41,7 +41,7 @@ export class Reel {
 class Show {
   constructor(K, i, s, last) {
     const G = K.G, R = G.reel; this.K = K; this.i = i; this.s = s; this.last = last; this.f = s.f || R.f; this.ev = s.ev || R.ev; this.kind = kindOf(s.w); this.direct = this.kind === 'nade' && s.w !== 'GRENADE'; this.nid = this.find(); this.tr = 0; if (this.kind === 'nade' && this.nid !== null) { const f = this.f.find(f => f.o.has(this.nid)); this.tr = f.t; this.what = f.o.get(this.nid)[6]; this.L = ARMS.find(q => q.id === this.what) || LETHAL[0]; }
-    this.t = Math.max(this.f[0].t, s.t - (s.pre || (last ? BEFORE.last : BEFORE[this.kind])), this.tr ? this.tr - 1.1 : 0); /* a throw starts with the hand coming up */ { /* a homie who only just showed up is not in the older pictures */ const f0 = this.f.find(f => f.p.has(s.a)); if (f0 && f0.t < s.t) this.t = Math.max(this.t, f0.t + .001); } this.end = s.t + AFTER; this.at = 0; this.n = 0; while (this.ev[this.n] && this.ev[this.n].t < this.t) this.n++;
+    this.t = Math.max(this.f[0].t, s.t - (s.pre || (last ? BEFORE.last : BEFORE[this.kind])), this.tr ? this.tr - 1.1 : 0); /* a throw starts with the hand coming up */ { /* a homie who only just showed up is not in the older pictures */ const f0 = this.f.find(f => f.p.has(s.a)); if (f0 && f0.t < s.t) this.t = Math.max(this.t, f0.t + .001); } this.end = s.t + AFTER; this.at = 0; this.n = 0; while (this.ev[this.n] && this.ev[this.n].t < this.t) this.n++; this.R = s.ev ? null : R; this.n += this.R?.off || 0;
     const A = G.ps.get(s.a), first = this.sample(this.t); this.g = new Map(); this.K.scene.updateMatrixWorld?.();
     const c0 = first.p.get(s.a), near = [...first.p].filter(([id, q]) => id !== s.a && G.ps.has(id) && (id === s.b || c0 && Math.hypot(q[0] - c0[0], q[2] - c0[2]) < NEAR)).sort((x, y) => (y[0] === s.b) - (x[0] === s.b)).slice(0, phone ? 5 : 9);
     if (this.kind !== 'gun') near.push([s.a]); for (const [id] of near) { const p = G.ps.get(id), c = new Character(p.ch.o); c.root.visible = false; if (!G.ffa && !G.dad) dress(c, p.team === G.locals[i]?.team ? 0 : 1); G.scene.add(c.root); this.g.set(id, { c, p, gk: -1 }); }
@@ -64,7 +64,7 @@ class Show {
   set(t) { this.t = t; return this.pose(t); }
   step(dt, now, live) {
     const s = this.s, G = this.K.G, solo = this.K.n === 1; let d = dt; if (this.last) { const q = Math.abs(this.t - s.t - .1); d *= q < .42 ? .32 : 1; } if (this.direct && this.fly) { /* a knife is there in a blink: slow enough to see it go */ const q = this.t < s.t ? clamp((s.t - this.tr) / 1.3, .2, 1) : this.t < s.t + .2 ? .45 : 1; d = Math.min(d, dt * q); } this.set(this.t + d);
-    while (this.ev[this.n] && this.ev[this.n].t <= this.t) { const e = this.ev[this.n++];
+    for (let e; (e = this.ev[this.n - (this.R?.off || 0)]) && e.t <= this.t;) { this.n++;
       if (e.k === 'shot' && e.i === s.a) { this.P.shots++; if (e.h) this.P.shl = (this.P.shl || 0) + 1; const g = G.def(this.P, e.gi); this.P.kick = 1; gunSnd(g.id, 0, 0, g.sup); if (solo && !this.fly) { const m = this.P.vm(e.h); G.fx.muzzle(m, g.sup ? .16 : g.pellets ? .7 : .42, g.wonder ? 0xff5a1a : 0xffa24a, 1 + this.i); for (const q of e.ends) G.fx.tracer(m, q, 0xffd9a0); } }
       else if (e.k === 'shot') { const q = this.g.get(e.i); const r = q && this.row(e.i); if (r) { q.c.kick = .25; const g = G.def(q.p, e.gi), S = Math.sin(r[3]), C = Math.cos(r[3]); gunSnd(g.id, Math.hypot(r[0] - this.P.x, r[2] - this.P.z), 0, g.sup); /* flash and tracers, like in the match */ if (solo && !g.rocket) { const sd = (e.h ? -.2 : .2) + (r[10] || 0), m = new THREE.Vector3(r[0] - S * .85 + C * sd, r[1] + r[5] - .22, r[2] - C * .85 - S * sd); G.fx.muzzle(m, g.sup ? .16 : g.pellets ? .7 : g.d > 50 ? .8 : .42, g.wonder ? 0xff5a1a : 0xffa24a, 0); for (const u of e.ends) G.fx.tracer(m, u, g.wonder ? 0xff4a10 : 0xffd9a0); } } }
       else if (e.k === 'boom') { if (solo) { G.fx.poof(e.x, e.y + .3, e.z, 3, 1.3, .35, 26, .9); G.fx.muzzle(new THREE.Vector3(e.x, e.y + .7, e.z), 3.4); } play('boom', .9 / (1 + Math.hypot(e.x - this.P.x, e.z - this.P.z) * .04), 0); }
@@ -88,7 +88,7 @@ class Show {
   // swap the live match for the recorded one, only while this screen is drawn
   pre() {
     const G = this.K.G, U = this.un = [], hide = o => { if (o && o.visible) { o.visible = false; U.push(() => o.visible = true); } }, show = o => { o.visible = true; U.push(() => o.visible = false); };
-    for (const p of G.ps.values()) hide(p.ch.root); for (const c of G.corpses || []) hide(c.ch.root); const lv = this.K.S.v[this.i]; hide(lv.vm); if (this.fly && this.v) hide(this.v.vm);
+    for (const p of G.ps.values()) hide(p.ch.root); for (const c of G.corpses || []) hide(c.ch.root); const lv = this.K.S.v[this.i]; for (const o of [lv.vm, lv.las.dot, lv.las.ray]) hide(o); if (this.fly && this.v) for (const o of [this.v.vm, this.v.las.dot, this.v.las.ray]) hide(o);
     for (const [id, m] of G.pch || []) { const r = m.root || m, o = this.a.o.get(id); if (G.props.get(id)?.kind === 'crate') continue; if (!o) { hide(r); continue; } const x = r.position.clone(), y = r.rotation.y; r.position.set(o[0], o[1], o[2]); r.rotation.y = o[3]; U.push(() => { r.position.copy(x); r.rotation.y = y; }); if (this.nade && id === this.nid) hide(r); }
     for (const q of this.g.values()) if (q.on) show(q.c.root); if (this.s.took && this.t < this.s.t && G.mv?.B) show(G.mv.B.g); if (this.nade && this.nadeOn) show(this.nade); G.scene.updateMatrixWorld();
     if (!this.fly && this.v) this.v.pre();
@@ -118,7 +118,7 @@ export class Killcam {
   // S: the running match, View: first-person view class, views(): what is on screen now, gun(): makes a gun or knife mesh
   constructor(S, View, views, gun) { Object.assign(this, { S, G: S.G, View, views, gun, n: S.nLocal, scene: S.G.scene, wait: [], on: [], c: S.G.clock, was: [] }); S.G.killcam = this; this.tapped = false; tapTo = this; }
   // a local player just died
-  died(p, s) { const i = p.local; this.close(i); if (!settings.kc || !s.an || s.a === s.b || this.G.over) { this.wait[i] = null; this.G.back(p); return; } this.wait[i] = { p, s, t: WAIT }; }
+  died(p, s) { const i = p.local; this.close(i); if (this.G.pilot(p) || !settings.kc || !s.an || s.a === s.b || this.G.over) { this.wait[i] = null; this.G.back(p); return; } this.wait[i] = { p, s, t: WAIT }; }
   // Search & Destroy, a round is over: the kill that ended it, the one who took the pack back, or the pack going up
   round(e) {
     const G = this.G, R = G.reel, p = G.ps.get(e.i); let s = null; if (R) R.win = null; if (e.w === 'dead') { const k = R?.lastK; if (k && G.clock - k.t < 1.5) s = { ...k, f: null, ev: null, pre: 3 }; } else if (e.w === 'taken' && p) s = { t: G.clock, k: 'kill', w: 'Took the pack', took: 1, a: p.id, b: -1, an: (p.bot ? '[BOT] ' : '') + p.name, bn: '', at: p.team, x: p.x, z: p.z, f: null, ev: null, pre: 3 }; else if (e.w === 'sold') s = { pack: 1 };

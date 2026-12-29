@@ -20,7 +20,7 @@ export const FEEL = {
   taco: { up: .23, down: .17, out: .15, draw: .36, cam: .0096, climb: .0046, side: .55, w: 18, push: .036, tip: .045, roll: .05, fov: .5 },
   repo: { up: .2, down: .15, out: .13, draw: .32, cam: .006, climb: .003, side: .4, w: 20, push: .025, tip: .028, roll: .03, fov: .35 },
   sweeper: { up: .22, down: .17, out: .13, draw: .36, cam: .046, climb: .006, side: .3, w: 12, push: .095, tip: .2, roll: .1, fov: 2.4 },
-  pastdue: { up: .27, down: .16, out: .16, draw: .42, cam: .085, climb: .004, side: .22, w: 8.5, push: .15, tip: .2, roll: .1, fov: 3.4 },
+  pastdue: { up: .27, down: .16, out: .16, draw: .42, cam: .06, climb: .004, side: .22, w: 19, push: .15, tip: .2, roll: .1, fov: 1.6 },
   defroster: { up: .24, down: .18, out: .15, draw: .38, cam: .02, climb: .003, side: .3, w: 14, push: .06, tip: .1, roll: .06, fov: 1.4 },
   rpg: { up: .34, down: .22, out: .22, draw: .55, cam: .05, climb: .004, side: .3, w: 9.5, push: .11, tip: .16, roll: .07, fov: 3 },
   ghost: { up: .19, down: .14, out: .12, draw: .4, cam: .0085, climb: .0022, side: .5, w: 20, push: .03, tip: .03, roll: .04, fov: .6 },

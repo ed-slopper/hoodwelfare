@@ -29,7 +29,7 @@ export const Choppers = {
     if (o.kind === 'fpv') return this.tickFpv(o, own, dt);
     const C = this.circle(); o.a += dt; if (o.hp <= 0) { // shot down: spins into the ground
       o.vy = (o.vy || 0) - 9 * dt; o.y += o.vy * dt; o.yaw += dt * 5; o.x += (o.dx || 0) * dt; o.z += (o.dz || 0) * dt; o.t = Math.max(o.t, 1); const h = this.world.ray(o.x, o.y + 1, o.z, 0, -1, 0, 60), g = h ? o.y + 1 - h.t : 0; if (o.y < g + 1.2) { this.props.delete(o.id); this.emit({ t: 'boom', x: r1(o.x), y: r1(g + .6), z: r1(o.z) }); } return; }
-    const auto = o.kind === 'heli' || own.bot; if (!auto && !own.alive && o.t > OUT) o.t = OUT; // nobody at the gun any more
+    const auto = o.kind === 'heli' || own.bot;
     const come = Math.max(0, 1 - o.a / 3), go = Math.max(0, 1 - o.t / OUT), far = 1 + come * come * 1.8 + go * go * 3, v = auto && o.q ? .5 : 1, x = o.x, z = o.z; o.sp = (o.sp ?? 1) + (v - (o.sp ?? 1)) * dt; o.th += dt * 8.5 * o.sp / Math.max(12, (C.rx + C.rz) / 2); o.x = C.x + Math.cos(o.th) * C.rx * far; o.z = C.z + Math.sin(o.th) * C.rz * far; o.y = C.y + 14 * (come + go) + Math.sin(this.clock * .8 + o.id) * .5; o.dx = clamp((o.x - x) / dt, -20, 20); o.dz = clamp((o.z - z) / dt, -20, 20); o.yaw += wrap(Math.atan2(-o.dx, -o.dz) - o.yaw) * Math.min(1, dt * 2.5);
     if (!auto || o.a < 2.5 || o.t < OUT) return; const man = o.kind === 'gunner';
     o.sc = (o.sc || 0) - dt; if (o.sc <= 0) { o.sc = .25; const q = this.skyAim(o, own); if (q !== o.q) { o.q = q; o.up = man ? .6 : .9; o.n = 0; } } const q = o.q; if (!q?.alive) return; o.up -= dt; o.cool -= dt; if (o.up > 0 || o.cool > 0) return; if (!(o.n > 0)) o.n = 8 + Math.floor(rand(6)); o.cool = --o.n > 0 ? .085 : rand(.8, 1.5);
@@ -39,13 +39,13 @@ export const Choppers = {
   crashed(e, p) { if (e.k === 3) this.dropLost(e); const s = ['Pig Patrol', 'Pig Copter', 'Trap Drone', 'Prison Drone'][e.k] || 'Pig Patrol'; if (p) this.hud.feed({ a: this.nameOf(p), at: p.team, verb: 'shot down', b: s, bt: e.m, ic: ['patrol', 'gunner', 'fpv', 'crate'][e.k] || 'patrol', w: s, ffa: this.ffa }); if (p?.local >= 0) this.hud.center(p.local, `${s.toUpperCase()} DOWN`, e.k === 3 && !e.g ? 'The package is coming down' : 'Good riddance'); play('boom', e.k > 1 ? .2 : .5); },
 
   /* ---------- at the gun of the Pig Copter ---------- */
-  pilot(p) { if (!p?.alive || this.over || !(p.local >= 0 || p.owner)) return null; for (const o of this.props.values()) if ((o.kind === 'gunner' || o.kind === 'fpv') && o.by === p.id && o.hp > 0 && o.t > outOf(o)) return o; return null; },
+  pilot(p) { if (!p || this.over || !(p.local >= 0 || p.owner)) return null; for (const o of this.props.values()) if ((o.kind === 'gunner' || o.kind === 'fpv') && o.by === p.id && o.hp > 0 && o.t > outOf(o)) return o; return null; },
   muzzleOf(o) { return v3(o.x - Math.sin(o.yaw) * 1.5, o.y - 1.5, o.z - Math.cos(o.yaw) * 1.5); },
-  // instead of walking: turn the gun, zoom, shoot. The body stays crouched where it was and can be killed
+  // instead of walking: turn the gun, zoom, shoot. The body stays crouched where it was and can be killed, which does not end it: they come back when it is over
   fly(p, o, i, dt) {
     if (o.kind === 'fpv') return this.fpvFly(p, o, i, dt);
     if (p.flo !== o.id) { p.flo = o.id; p.gheat = p.gl = p.gq = 0; p.fz = 0; p.gc = .9; const C = this.circle(); p.gy = Math.atan2(o.x - C.x, o.z - C.z); p.gp = -.7; p.opn = 0; p.flw = 1; } // starts looking at the middle of the map
-    p.ads = false; p.rl = 0; p.near = null; p.call = 0; this.walk(p, 0, 0, { crouch: true }, dt); p.fz += ((i.ads ? 1 : 0) - p.fz) * (1 - Math.exp(-dt * 10)); const s = 1 - p.fz * .58; p.gy += i.lx * s; p.gp = clamp(p.gp + i.ly * s, -1.5, .1);
+    p.ads = false; p.rl = 0; p.near = null; p.call = 0; if (p.alive) this.walk(p, 0, 0, { crouch: true }, dt); p.fz += ((i.ads ? 1 : 0) - p.fz) * (1 - Math.exp(-dt * 10)); const s = 1 - p.fz * .58; p.gy += i.lx * s; p.gp = clamp(p.gp + i.ly * s, -1.5, .1);
     p.prompt = 'HOLD USE: leave the gun'; if (!i.use) { p.opn = 0; p.flw = 0; } else if (!p.flw) { p.opT = .8; if ((p.opn += dt) >= .8) { p.opn = 0; p.flw = 1; this.host ? o.t = Math.min(o.t, OUT) : this.net.send({ k: 'vx', i: p.id }); } }
     // the barrels heat up: three seconds of holding it down and they lock until they are cold again. Letting go in time cools them too
     p.gq += dt; if (p.gq > .25) p.gheat = Math.max(0, p.gheat - dt * (p.gl ? .4 : .36)); if (p.gl && !p.gheat) { p.gl = 0; play('mag', .7); }
