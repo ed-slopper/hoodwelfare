@@ -43,7 +43,7 @@ export class Loose {
     // what stood on it comes along
     for (const o of this.L) if (o !== b && !o.moved && o.p.y > b.p.y && o.p.y - o.h.y < b.p.y + b.h.y + .15 && Math.hypot(o.p.x - b.p.x, o.p.z - b.p.z) < b.r + .15) this.wake(o); return true;
   }
-  noise(b, v) { if (b.sd > 0 || v < .7) return; b.sd = .09; const [d, a] = this.G.hear({ x: b.p.x, z: b.p.z }); if (d < 45) strike(b.K.s, Math.min(1, .16 + v * .13) / (1 + d * .1), a, 0, 900); }
+  noise(b, v) { if (b.sd > 0 || v < 1.6 || this.nt > this.G.clock) return; b.sd = .7; this.nt = this.G.clock + .16; /* a soft knock, not one for every corner that touches the ground */ const [d, a] = this.G.hear({ x: b.p.x, z: b.p.z }); if (d < 45) strike(b.K.s, Math.min(.2, .05 + v * .02) / (1 + d * .1), a, 0, 900); }
   // how far the box reaches along the world's axes
   ext(b, o) { M4.makeRotationFromQuaternion(b.q); const e = M4.elements, h = b.h; return o.set(Math.abs(e[0]) * h.x + Math.abs(e[4]) * h.y + Math.abs(e[8]) * h.z, Math.abs(e[1]) * h.x + Math.abs(e[5]) * h.y + Math.abs(e[9]) * h.z, Math.abs(e[2]) * h.x + Math.abs(e[6]) * h.y + Math.abs(e[10]) * h.z); }
   // somebody runs into things

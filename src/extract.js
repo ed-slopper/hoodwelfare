@@ -43,35 +43,38 @@ let paint; function extSign() {
     return { ring: [new THREE.PlaneGeometry(SPOT * 2.2, SPOT * 2.2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: .8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })], wall: [new THREE.CylinderGeometry(SPOT, SPOT, 1.1, 48, 1, true).translate(0, .55, 0), new THREE.MeshBasicMaterial({ map: u, transparent: true, opacity: .2, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })], stick: [new THREE.CylinderGeometry(.016, .016, .22, 10).rotateZ(Math.PI / 2).translate(0, .02, 0), new THREE.MeshBasicMaterial({ color: '#9dffa6' })] }; })();
   const g = new THREE.Group(); for (const [a, b] of Object.values(paint)) g.add(new THREE.Mesh(a, b)); return g;
 }
+// where the last raid began and ended, so the next one is somewhere else
+const past = () => { try { const p = JSON.parse(localStorage.getItem('hw_exits')); if (Array.isArray(p?.o)) return p; } catch { } return { h: -1, o: [] }; };
 export const Extract = {
   extInit() {
-    const W = this.world, L = W.parts_; this.time = RAID; this.cfg.diff = 1; /* one difficulty for everybody */ this.score = [0, 0]; const mid = v => [(v.bounds[0] + v.bounds[2]) / 2, (v.bounds[1] + v.bounds[3]) / 2], gap = (a, b) => hyp(mid(a)[0] - mid(b)[0], mid(a)[1] - mid(b)[1]), last = Math.max(...L.map(v => v.c)), home = pick(L.filter(v => (v.c === 0 || v.c === last) && !MAPS[v.id].indoor));
-    // the ways out are other places every time, never close to the way in and never next to each other
-    const n = phone ? 2 : 4, far = L.filter(v => v !== home).sort((a, b) => gap(b, home) - gap(a, home)).slice(0, phone ? 3 : 10).sort(() => Math.random() - .5), out = far.slice(0, 1); while (out.length < n) { const v = far.filter(q => !out.includes(q)).sort((a, b) => Math.min(...out.map(o => gap(b, o))) - Math.min(...out.map(o => gap(a, o))))[0]; if (!v) break; out.push(v); }
+    const W = this.world, L = W.parts_; this.time = RAID; this.cfg.diff = 1; /* one difficulty for everybody */ this.score = [0, 0]; const last = Math.max(...L.map(v => v.c)), old = past(), edge = L.filter(v => (v.c === 0 || v.c === last) && !MAPS[v.id].indoor), home = pick(edge.filter(v => v.i !== old.h).concat(edge.length < 2 ? edge : []));
+    // the ways out: other blocks than last time, in any order, not next door to the way in and not next to each other
+    const n = phone ? 2 : 4, by = (a, b) => Math.abs(a.row - b.row) + Math.abs(a.c - b.c) < 2, far = L.filter(v => v !== home && (phone || !by(v, home))).map(v => [Math.random() + (old.o.some(q => q[0] === v.i) ? 1 : 0), v]).sort((a, b) => a[0] - b[0]).map(q => q[1]), out = []; for (const v of far) if (out.length < n && !out.some(q => by(q, v))) out.push(v); for (const v of far) if (out.length < n && !out.includes(v)) out.push(v);
     this.x = { home, out: [], crew: L.map(v => ({ v, on: false, t: 0, R: [] })), bodies: [], plan: [], look: null, boards: new Map(), t: 0 };
-    for (const v of out) { this.x.out.push(this.extPlace(v)); }
+    for (const v of out) this.x.out.push(this.extPlace(v, old.o.find(q => q[0] === v.i))); try { localStorage.setItem('hw_exits', JSON.stringify({ h: home.i, o: this.x.out.map(c => [c.v.i, Math.round(c.x), Math.round(c.z)]) })); } catch { }
     // which blocks: any for the first ones but yours, later rather the rich ones. All of it is settled before the raid starts
     for (const [t, n, a, b] of WAVES) for (const v of L.filter(v => t || v !== home).map(v => [Math.random() * (t ? 1 + (RICH[v.id] ?? 1) * .5 : 1), v]).sort((a, b) => b[0] - a[0]).slice(0, n)) this.x.plan.push({ t, v: v[1], n: a + Math.floor(Math.random() * (b - a + 1)) });
     // ammo is hard to find. There is at least one of each kind somewhere
     let kinds = [0, 1, 2, 3, 4].sort(() => Math.random() - .5); const at = s => ({ x: s[0], y: s[2], z: s[1] }), some = [];
-    for (const v of L) { const l = RICH[v.id] ?? 1, n = phone ? 6 : 8; for (let i = 0; i < n; i++) { const g = roll(l), m = GUNS[g].mag; this.extDrop(at(this.extSpot(v)), I.dressUp({ k: 'gun', g, m: Math.ceil(m * rand(.15, .7)), r: Math.random() < .55 ? 0 : Math.min(GUNS[g].res, Math.round(m * rand(.2, .7))) }, Math.random() < .3 ? 1 : 0), 0); } for (let i = 0; i < 3; i++) this.extDrop(at(this.extSpot(v)), { k: 'med' }, 0); for (let i = 0; i < 3; i++) this.extDrop(at(this.extSpot(v)), anyPart(), 0); if (Math.random() < .3 + l * .1) this.extDrop(at(this.extSpot(v)), this.extVest(l, .8), 0); some.push(v, v); }
+    for (const v of L) { const l = RICH[v.id] ?? 1, n = phone ? 1 + (Math.random() < .5) : 2; for (let i = 0; i < n; i++) { const g = roll(l), m = GUNS[g].mag; this.extDrop(at(this.extSpot(v)), I.dressUp({ k: 'gun', g, m: Math.ceil(m * rand(.15, .7)), r: Math.random() < .55 ? 0 : Math.min(GUNS[g].res, Math.round(m * rand(.2, .7))) }, Math.random() < .3 ? 1 : 0), 0); } for (let i = 0; i < 3; i++) this.extDrop(at(this.extSpot(v)), { k: 'med' }, 0); for (let i = 0; i < 3; i++) this.extDrop(at(this.extSpot(v)), anyPart(), 0); if (Math.random() < .3 + l * .1) this.extDrop(at(this.extSpot(v)), this.extVest(l, .8), 0); some.push(v, v); }
     for (const v of some.sort(() => Math.random() - .5)) this.extDrop(at(this.extSpot(v)), kinds.length ? { k: 'ammo', a: kinds.pop() } : box(Math.max(0, (RICH[v.id] ?? 1) - 1)), 0);
   },
   // somewhere on the ground, rather by a wall than in the middle of the street
   extSpot(v) { let b = null, bs = -1; for (let i = 0; i < 5; i++) { const [x, z] = v.randomPos(); if (!this.world.nav[this.world.cell(x, z)]) continue; let s = Math.random(); for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!v.nav[v.cell(x + a, z + c)]) s++; if (s > bs) { bs = s; b = [x, z]; } } b ??= v.pos(v.near(...v.spawns[0][0])); const x = b[0] + rand(-.3, .3), z = b[1] + rand(-.3, .3), f = this.world.ray(x, 1.1, z, 0, -1, 0, 3); return [x, z, f ? Math.max(0, 1.1 - f.t) : 0]; },
-  // a room or a corner with walls round it, with space to stand
-  extPlace(v) {
-    const W = this.world, D = [...Array(8)].map((_, i) => [Math.sin(i * Math.PI / 4), Math.cos(i * Math.PI / 4)]), free = (x, z, r) => D.every(([a, b]) => v.nav[v.cell(x + a * r, z + b * r)]); let best = null, bs = -1e9;
+  // a room or a corner with walls round it, with space to stand. Any good one, but not where it was last time
+  extPlace(v, was) {
+    const W = this.world, D = [...Array(8)].map((_, i) => [Math.sin(i * Math.PI / 4), Math.cos(i * Math.PI / 4)]), free = (x, z, r) => D.every(([a, b]) => v.nav[v.cell(x + a * r, z + b * r)]); const all = [];
     for (let n = 0; n < 260; n++) {
       const [x, z] = v.randomPos(); if (!W.nav[W.cell(x, z)] || !free(x, z, .8) || x < v.bounds[0] + 3 || x > v.bounds[2] - 3 || z < v.bounds[1] + 3 || z > v.bounds[3] - 3 || W.links.some(l => hyp(l[2][0] - x, l[2][1] - z) < l[3] / 2 + 6)) continue;
-      const f = W.ray(x, 1.1, z, 0, -1, 0, 3), roof = !!W.ray(x, 1.3, z, 0, 1, 0, 6), walls = D.filter(([a, b]) => W.ray(x, 1.3, z, a, 0, b, 6.5)).length, s = (roof ? 2.5 : 0) + walls * .5 + (free(x, z, 1.5) ? 1 : 0) + rand(1.6); if (s > bs) { bs = s; best = { x, z, y: f ? Math.max(0, 1.1 - f.t) : 0, roof, walls }; }
+      const f = W.ray(x, 1.1, z, 0, -1, 0, 3), roof = !!W.ray(x, 1.3, z, 0, 1, 0, 6), walls = D.filter(([a, b]) => W.ray(x, 1.3, z, a, 0, b, 6.5)).length, s = (roof ? 2.5 : 0) + walls * .5 + (free(x, z, 1.5) ? 1 : 0); if (!was || hyp(x - was[1], z - was[2]) > 12) all.push({ s, x, z, y: f ? Math.max(0, 1.1 - f.t) : 0, roof, walls });
     }
+    const top = Math.max(...all.map(q => q.s)); let best = all.length ? pick(all.filter(q => q.s > top - 1.6)) : null;
     if (!best) { const [x, z] = v.pos(v.near(...v.spawns[0][0])); best = { x, z, y: 0, roof: false, walls: 0 }; }
     const g = extSign(); g.position.set(best.x, best.y + .02, best.z); g.rotation.y = rand(6.28); this.scene.add(g); return { ...best, g, v, name: MAPS[v.id].name };
   },
   extVest(l, w = 1) { const r = Math.random() * (1 + l * .35), k = r < .75 ? 1 : r < 1.4 ? 2 : 3; return I.vest(k, Math.ceil(I.ARMOR[k - 1].hp * rand(.4, w))); },
   // now and then something was thrown away with the trash
-  extTrash(j) { if (!this.ext || !this.host || this.over || Math.random() > (j.k === 'carton' ? .09 : .14)) return; this.extDrop({ x: j.x, y: j.y, z: j.z }, some(1), .15); },
+  extTrash(j) { if (!this.ext || !this.host || this.over || Math.random() > (j.k === 'carton' ? .0225 : .035)) return; this.extDrop({ x: j.x, y: j.y, z: j.z }, some(1), .15); },
   extDrop(at, it, off = .35) { const id = 2000 + this.nid++, a = rand(6.28), x = at.x + Math.sin(a) * off, z = at.z + Math.cos(a) * off, f = off && this.world.ray(at.x, at.y + .5, at.z, 0, -1, 0, 40), o = { id, kind: it.k === 'gun' ? 'gun' : 'loot', x, z, y: off ? Math.max(0, at.y + .5 - (f ? f.t : .5)) : at.y, yaw: rand(6.28), hp: 0, team: CODE(it), by: 0, t: 1e9, cool: 0, it }; this.props.set(id, o); return o; },
   extArm(p) {
     p.cl = cleanLoad({ a: GI.repo, b: GI.hipoint, am: 0, bm: 0, k: 0 }); p.cl.f = p.cl.g = p.fin = 0; p.nx = p.npk = null; p.am = {}; p.perks = 0; p.lethal = LETHAL[0]; p.tac = null; p.lg = p.gh = null; p.shown = -1; p.load = [GI.hipoint, GI.hipoint];
@@ -87,8 +90,9 @@ export const Extract = {
   },
   // an attachment onto a gun, or off it. What has no room in the bag falls on the ground
   extKeep(p, L) { for (const it of L) if (!I.stow(p.K.i, it)) this.extDrop({ x: p.x, y: p.y, z: p.z }, it, .3); },
-  extFit(p, it, h) { const L = I.fitOn(h, it); if (typeof L === 'string') { play('dry', .6); return L; } I.take(p.K, it); this.extKeep(p, L); play('rack', .7); return `${I.name(it)} on the ${GUNS[h.g].name}`; },
-  extOff(p, h, j) { const n = I.nameOn(h, j); this.extKeep(p, I.takeOff(h, j)); play('magout', .7); return `${n} taken off`; },
+  extGrid(p, h) { return p.K.i.includes(h) ? p.K.i : this.x.bodies.find(b => b.L.includes(h))?.L; },
+  extFit(p, it, h) { const L = I.refit(h, () => I.fitOn(h, it), this.extGrid(p, h)?.filter(q => q !== it)); if (typeof L === 'string') { play('dry', .6); return L; } I.take(p.K, it); this.extKeep(p, L); play('rack', .7); return `${I.name(it)} on the ${GUNS[h.g].name}`; },
+  extOff(p, h, J) { let n = 0; for (const j of J) { const L = I.refit(h, () => I.takeOff(h, j), this.extGrid(p, h)); if (typeof L === 'string') { play('dry', .6); return L; } n = I.nameOn(h, j); this.extKeep(p, L); } play('magout', .7); return J.length > 1 ? 'Everything taken off' : `${n} taken off`; },
   bandage(p) { if (p.band > 0 || !p.alive) return false; if (!p.meds) { this.hud.center(p.local, '', 'No bandages left'); play('dry', .7); return false; } if (p.hp > 99) { this.hud.center(p.local, '', 'You are not hurt'); return false; } p.band = HEAL; p.rl = 0; play('mag', .5); return true; },
   extThrow(p, it) { const K = this.extPull(p); I.take(K, it); delete it.x; delete it.y; this.extPush(p); const d = this.dir(p.yaw, 0); this.extDrop({ x: p.x + d.x * .5, y: p.y, z: p.z + d.z * .5 }, it, .2); play('land', .4); return true; },
   extIn(p, i, dt) {
@@ -114,7 +118,7 @@ export const Extract = {
   },
   // who arrives and what they have on them. From here on they are one person: they go to sleep far away from the player and wake up where they were
   extComes(v, n) {
-    const c = this.x.crew.find(c => c.v === v), l = RICH[v.id] ?? 1, here = [...this.ps.values()].filter(q => q.part === v && q.alive); n = Math.min(n, FULL - here.length - c.R.length); for (let i = 0; i < n; i++) { const s = this.extHide(v, [...here, ...c.R]) || v.randomPos(); let g = roll(Math.max(0, l - 1)); if (GUNS[g].rocket) g = GI.taco; const L = [], put = it => I.stow(L, it); if (Math.random() < .5) put({ k: 'med' }); if (Math.random() < .2) put({ k: 'med' }); if (Math.random() < .3) put({ k: 'ammo', a: I.feeds(g) }); if (Math.random() < .12) put(box(Math.max(0, l - 1))); if (Math.random() < .16) { const q = roll(l); put({ k: 'gun', g: q, m: Math.ceil(GUNS[q].mag * rand(.2, .8)), r: 0 }); } if (Math.random() < .35) put(anyPart()); if (Math.random() < .1) put(anyPart()); const am = I.dressUp({ g }, Math.random() < .35 ? Math.random() < .3 ? 2 : 1 : 0).am | 0, arm = Math.random() < .1 + l * .08 ? this.extVest(l) : null;
+    const c = this.x.crew.find(c => c.v === v), l = RICH[v.id] ?? 1, here = [...this.ps.values()].filter(q => q.part === v && q.alive); n = Math.min(n, FULL - here.length - c.R.length); for (let i = 0; i < n; i++) { const s = this.extHide(v, [...here, ...c.R]) || v.randomPos(); let g = roll(Math.max(0, l - 1)); if (GUNS[g].rocket) g = GI.taco; const L = [], put = it => I.stow(L, it); if (Math.random() < .5) put({ k: 'med' }); if (Math.random() < .2) put({ k: 'med' }); if (Math.random() < .3) put({ k: 'ammo', a: I.feeds(g) }); if (Math.random() < .12) put(box(Math.max(0, l - 1))); if (Math.random() < .04) { const q = roll(l); put({ k: 'gun', g: q, m: Math.ceil(GUNS[q].mag * rand(.2, .8)), r: 0 }); } if (Math.random() < .35) put(anyPart()); if (Math.random() < .1) put(anyPart()); const am = I.dressUp({ g }, Math.random() < .35 ? Math.random() < .3 ? 2 : 1 : 0).am | 0, arm = Math.random() < .1 + l * .08 ? this.extVest(l) : null;
       c.R.push({ x: s[0], z: s[1], hp: 100, name: this.botName(), seed: Math.floor(rand(9999)), arms: g, am, arm, L, bt: { luck: 0, push: rand(.15, 1), camp: Math.random() ** 1.3, nade: 0 } }); } // all of them equally good
   },
   extCrew(dt) {

@@ -54,7 +54,7 @@ export const LAZ = [25, 30], lasOf = (g, d = 0) => !g.las ? 0 : g.slot !== 2 ? 1
 const TRUE = { repo: .18, taco: .18, sks: .22, m249: .22, ghost: .4 };
 // the cone bullets land in, in radians. The crosshair draws this same number, so it never lies
 export function spreadOf(p, g) {
-  const mv = Math.min(1.2, Math.hypot(p.vx, p.vz) / 4.9), b = p.bloom, a = p.adsF >= 1 ? 1 : (p.adsF || 0) * .7, l = lasOf(g, p.lz), hip = g.sp * (g.las ? 1 + (1 - l) * .4925 : 1) /* what the laser took off comes back */ * (g.pellets ? .9 + .2 * b : .58 + .8 * b) * (p.prone ? .55 : p.crouch ? .75 : 1) + mv * .013, aim = (g.ads * (1 + .5 * b) + mv * .0035) * (!p.bot && TRUE[g.id] || 1);
+  const mv = Math.min(1.2, Math.hypot(p.vx, p.vz) / 4.9), b = p.bloom, a = p.adsF >= 1 ? 1 : (p.adsF || 0) * .7, l = p.loff ? 0 : lasOf(g, p.lz), hip = g.sp * (g.las ? 1 + (1 - l) * .4925 : 1) /* what the laser took off comes back */ * (g.pellets ? .9 + .2 * b : .58 + .8 * b) * (p.prone ? .55 : p.crouch ? .75 : 1) + mv * .013, aim = (g.ads * (1 + .5 * b) + mv * .0035) * (!p.bot && TRUE[g.id] || 1);
   const v = hip + (aim - hip) * a;
   return (g.las && !g.ak ? v + (Math.min(hip, aim) - v) * l : v) * (p.ground ? 1 : 1.6);
 }

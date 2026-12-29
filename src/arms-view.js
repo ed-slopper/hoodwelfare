@@ -63,7 +63,7 @@ const sleeves = {}; const sleeve = s => sleeves[s] ??= (() => {
 
 /* ---------- both together, one shape per gun ---------- */
 const made = {}, PALM = { ...GR.knife, c: [[.1, .12, .06, .1], [.04, .1, .06, .02], [.07, .13, .08, -.05], [.12, .18, .1, -.14]], th: [.1, .08, .05], dir: undefined }; // an open hand
-export const BEND = .72; // how far the wrist leans back round the shank, so the forearm trails behind the blade
+export const BEND = -.1; // the wrist round the shank: hand and forearm in one straight line
 const WRIST = { shank: BEND, slash2: BEND / 2, slash: 0 }; // for the backhand it comes straight
 const SHOT = { cock: -1.2, straight: -.25, flick: .75 }; // a jump shot: the wrist laid back under the ball, then snapped over after it
 const WB = 1; // which way the dial faces

@@ -1,6 +1,6 @@
 // Extraction: what can be carried. How big it is in the bag, what it weighs and what it is worth. Used in the raid and in the menu
 import { GUNS, GI } from './models.js';
-import { ATT, AK, HI, CHOKE, SHORT, NOSTOCK, attOf, fits, clash, cleanMask, statsFor, MOST } from './kit.js';
+import { ATT, AK, HI, CHOKE, SHORT, LONG, CAN, SODA, EXT, DRUM, STOCK, WIRE, PSTOCK, AKIMBO, NOSTOCK, attOf, fits, clash, cleanMask, statsFor, MOST } from './kit.js';
 export const COLS = 6, ROWS = 5, WIDE = 9, DEEP = 400 /* the stash */, LIGHT = 6, HEAVY = 28;
 //            squares  kg  dollars  tier
 const T = { hipoint: [2, 1, .9, 150, 0], switchy: [2, 1, .9, 350, 0], babyblue: [2, 1, 1, 400, 0], twin: [3, 1, 2.8, 600, 0], tec9: [2, 1, 1.4, 500, 1], mac10: [2, 1, 2.8, 650, 1], deuce: [2, 1, 1.3, 700, 1], deagle: [2, 1, 2, 900, 1], sweeper: [4, 1, 3.6, 1100, 1], mp5: [3, 1, 3, 1400, 1], taco: [3, 1, 3.4, 1700, 2], sks: [4, 1, 4, 1900, 2], repo: [4, 1, 3.5, 2400, 2], m249: [5, 2, 10, 3800, 3], pastdue: [5, 1, 7, 4200, 3], rpg: [5, 1, 8, 5000, 3] };
@@ -25,7 +25,9 @@ export const vest = (l, hp = ARMOR[l - 1].hp) => ({ k: 'arm', l, hp }), LEVELS =
 export const def = it => statsFor(it.g, it.am | 0), on = it => ATT.map((_, i) => i).filter(i => it.am & bit_(i)), nameOn = (it, i) => attOf(i, it.g).n;
 const row = it => T[GUNS[it.g]?.id] || T.hipoint;
 export const name = it => it.k === 'gun' ? GUNS[it.g].name : oth(it).name, about = it => it.k === 'gun' ? GUNS[it.g].desc : oth(it).desc;
-export const size = it => it.k === 'gun' ? row(it) : [oth(it).w || 1, oth(it).h || 1], kg = it => it.k === 'gun' ? on(it).reduce((a, i) => a + (AT[ATT[i].id]?.[1] || 0), row(it)[2]) : it.k === 'ammo' ? Math.max(.05, Math.round(oth(it).kg * left(it) / full(it) * 20) / 20) : oth(it).kg, cost = it => it.k === 'gun' ? on(it).reduce((a, i) => a + (AT[ATT[i].id]?.[2] || 0), row(it)[3]) : oth(it).cost;
+// what sticks out makes a gun bigger: a long barrel, a silencer or a stock by one square in length, a long magazine or a second gun in height
+const big = it => { const [w, h] = row(it), m = it.am | 0, tube = GUNS[it.g].id === 'sweeper'; if (!m) return [w, h]; const q = b => m & b ? 1 : 0; return [Math.max(2, Math.min(COLS, w + q(LONG) + q(CAN | SODA) + q(STOCK | WIRE | PSTOCK) + (tube ? q(EXT) : 0) - (w > 3 ? q(SHORT) : 0))), Math.max(h, m & (DRUM | AKIMBO | (tube ? 0 : EXT)) ? 2 : 1)]; };
+export const size = it => it.k === 'gun' ? big(it) : [oth(it).w || 1, oth(it).h || 1], kg = it => it.k === 'gun' ? on(it).reduce((a, i) => a + (AT[ATT[i].id]?.[1] || 0), row(it)[2]) : it.k === 'ammo' ? Math.max(.05, Math.round(oth(it).kg * left(it) / full(it) * 20) / 20) : oth(it).kg, cost = it => it.k === 'gun' ? on(it).reduce((a, i) => a + (AT[ATT[i].id]?.[2] || 0), row(it)[3]) : oth(it).cost;
 export const sells = it => it.free ? 0 : Math.round(cost(it) * (it.k === 'ammo' ? left(it) / full(it) : it.k === 'arm' ? it.hp / ARMOR[it.l - 1].hp : 1) / 2 / 5) * 5; // half of what the shop wants for it
 export const gun = (g, mags = 2, free = 0) => { const d = GUNS[g]; return { k: 'gun', g, m: d.mag, r: Math.min(d.res, d.mag * mags), ...(free ? { free: 1 } : {}) }; };
 export const clear = (L, x, y, w, h, me, C = COLS, R = ROWS) => x >= 0 && y >= 0 && x + w <= C && y + h <= R && !L.some(o => { if (o === me) return false; const [a, b] = size(o); return o.x < x + w && o.x + a > x && o.y < y + h && o.y + b > y; });
@@ -50,6 +52,12 @@ export const goes = (h, it) => fits(h.g, it.i) && !special(h, it);
 export function fitOn(h, it) { if (!goes(h, it)) return `That does not fit the ${GUNS[h.g].name}`; if (h.am & bit_(it.i)) return 'It already has one'; const L = on(h), off = L.filter(j => clash(it.i, j, h.g)); if (L.length - off.length >= MOST) return 'Four attachments is the most. Take one off first'; const out = off.map(j => loose_(h, j)); h.am = cleanMask(h.g, (h.am | 0) | bit_(it.i)); return [...out, ...settle(h)]; }
 const loose_ = (h, j) => { h.am &= ~bit_(j); return part(j, AK[GUNS[h.g].id] && bit_(j) & (HI | CHOKE)); };
 export function takeOff(h, j) { const p = loose_(h, j); if (!h.am) delete h.am; return [p, ...settle(h)]; }
+// what is on a gun, as things of their own
+export const pieces = h => on(h).map(j => part(j, AK[GUNS[h.g].id] && bit_(j) & (HI | CHOKE)));
+// a gun in a grid that changed its size: it stays where it is, moves over a bit, or goes where there is room
+function seat(L, h, C, R) { const [w, t] = size(h), X = h.x, Y = h.y, put = (x, y) => clear(L, x, y, w, t, h, C, R) && (h.x = x, h.y = y, true); for (let y = Y; y > Y - 2; y--) for (let x = X; x > X - 3; x--) if (put(x, y)) return true; for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) if (put(x, y)) return true; return false; }
+// fn changes the gun h, which lies in grid L. Without room for its new size nothing happens
+export function refit(h, fn, L, C = COLS, R = ROWS) { const was = { ...h }, o = fn(); if (typeof o === 'string' || !L?.includes(h) || seat(L, h, C, R)) return o; for (const k in h) delete h[k]; Object.assign(h, was); return `No room: the ${GUNS[h.g].name} gets bigger that way`; }
 // attachments that go on this gun, picked at random
 export function dressUp(h, n) { for (; n-- > 0;) { const L = PARTS.filter(p => goes(h, p) && ATT[p.i].id !== 'akimbo' && !on(h).some(j => clash(p.i, j, h.g))); if (L.length && on(h).length < MOST) h.am = cleanMask(h.g, (h.am | 0) | bit_(L[Math.random() * L.length | 0].i)); } if (!h.am) delete h.am; return h; }
 // rounds out of a gun, as boxes of the right kind. L: boxes lying where they go, opened ones are filled up first
@@ -63,8 +71,8 @@ export const HEALS = 50; // what one bandage gives back
 const good = it => it && it.k === 'med' ? { k: 'med' } : it && it.k === 'arm' && ARMOR[it.l - 1] ? { k: 'arm', l: it.l | 0, hp: Math.max(1, Math.min(ARMOR[it.l - 1].hp, Math.round(it.hp) || 1)) } : it && it.k === 'att' && PARTS.some(p => p.i === it.i && !!p.ak === !!it.ak) ? part(it.i | 0, it.ak) : it && it.k === 'ammo' ? (a => ({ k: 'ammo', a, ...(it.n > 0 && it.n < AMMO[a].n ? { n: it.n | 0 || 1 } : {}) }))(AMMO[it.a] ? it.a : 1) : it?.k === 'gun' && T[GUNS[it.g]?.id] ? (am => { const d = statsFor(it.g, am); return { k: 'gun', g: it.g | 0, m: Math.max(0, Math.min(d.mag, it.m | 0)), r: Math.max(0, Math.min(d.res, it.r | 0)), ...(am ? { am } : {}), ...(d.ak ? { l: Math.max(0, Math.min(d.mag, it.l | 0)) } : {}), ...(it.free ? { free: 1 } : {}) }; })(cleanMask(it.g | 0, it.am | 0)) : null;
 const shelf = L => { const o = []; for (const a of (Array.isArray(L) ? L : []).slice(0, 200)) { const g = good(a); if (!g) continue; const [w, h] = size(g); if (Number.isInteger(a.x) && Number.isInteger(a.y) && clear(o, a.x, a.y, w, h, null, WIDE, DEEP)) { g.x = a.x; g.y = a.y; o.push(g); } else stow(o, g, WIDE, DEEP); } return o; };
 export function saved(p) {
-  const e = p.ext && typeof p.ext === 'object' ? p.ext : null, K = { h: [null, null], a: null, i: [] }; if (e) { const k = e.kit || {}; K.h = [0, 1].map(i => { const g = good(k.h?.[i]); return g?.k === 'gun' ? g : null; }); { const a = good(k.a); K.a = a?.k === 'arm' ? a : null; } for (const o of Array.isArray(k.i) ? k.i : []) { const g = good(o); if (!g) continue; const [w, h] = size(g); if (clear(K.i, o.x | 0, o.y | 0, w, h)) { g.x = o.x | 0; g.y = o.y | 0; K.i.push(g); } else stow(K.i, g); } }
-  return p.ext = { cash: Math.max(0, Math.min(9999999, Number.isFinite(e?.cash) ? Math.round(e.cash) : 300)), stash: shelf(e?.stash), kit: even(K), out: e?.out | 0, lost: e?.lost | 0, best: e?.best | 0, hp: e?.hp > 0 ? Math.min(100, Math.ceil(e.hp)) : 100 };
+  const e = p.ext && typeof p.ext === 'object' ? p.ext : null, K = { h: [null, null], a: null, i: [] }, more = []; if (e) { const k = e.kit || {}; K.h = [0, 1].map(i => { const g = good(k.h?.[i]); return g?.k === 'gun' ? g : null; }); { const a = good(k.a); K.a = a?.k === 'arm' ? a : null; } for (const o of Array.isArray(k.i) ? k.i : []) { const g = good(o); if (!g) continue; const [w, h] = size(g); if (clear(K.i, o.x | 0, o.y | 0, w, h)) { g.x = o.x | 0; g.y = o.y | 0; K.i.push(g); } else if (!stow(K.i, g)) more.push(g); } }
+  return p.ext = { cash: Math.max(0, Math.min(9999999, Number.isFinite(e?.cash) ? Math.round(e.cash) : 300)), stash: (S => { for (const g of more) stow(S, g, WIDE, DEEP); return S; })(shelf(e?.stash)), kit: even(K), out: e?.out | 0, lost: e?.lost | 0, best: e?.best | 0, hp: e?.hp > 0 ? Math.min(100, Math.ceil(e.hp)) : 100 };
 }
 export const copy = K => JSON.parse(JSON.stringify(K));
 // the name somebody typed for this mode, cleaned up
