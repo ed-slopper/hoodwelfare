@@ -157,7 +157,7 @@ export class Smash {
     for (const t of this.T) if (!t.dead && Math.hypot(t.x - b.x, t.z - b.z) < .36 && b.y < 1.25) { if (host) this.hurtTank(t, dmg, by); return; }
     const W = this.W.wins; for (let i = 0; i < W.length; i++) { const o = W[i], x = b.x - o.x, z = b.z - o.z; if (Math.abs(x * o.nx + z * o.nz) > .16) continue; const s = Math.abs(x * o.nz - z * o.nx), h = b.y - o.y; if (s < o.w * .42 && h > o.h * .06 && h < o.h * .94) return this.smashWin(i, h > o.h / 2 ? 1 : 0, ux, uz); }
   }
-  stab(p) { const d = this.G.dir(p.yaw, p.pitch), a = v3(p.x, p.y + p.eye, p.z), w = this.W.ray(a.x, a.y, a.z, d.x, d.y, d.z, 1.7); this.shot(a, a.clone().addScaledVector(d, w ? Math.min(1.7, w.t) : 1.7), p, 12); }
+  stab(p) { const d = this.G.dir(p.yaw, p.pitch), a = v3(p.x, p.y + p.eye, p.z), w = this.W.ray(a.x, a.y, a.z, d.x, d.y, d.z, 1.7); this.shot(a, a.clone().addScaledVector(d, w ? Math.min(1.7, w.t) : 1.7), p, 12); this.tr.poke(p); }
   // the host's word on a pane
   gl(e) { for (const p of this.P) if (Math.abs(p.x - e.x) + Math.abs(p.y - e.y) + Math.abs(p.z - e.z) < .12) return this.crack(p); }
   // something went off here

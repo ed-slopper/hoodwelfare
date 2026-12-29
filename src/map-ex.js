@@ -8,6 +8,7 @@ import { loadGaps } from './gaps.js';
 import { readyMap } from './smash.js';
 import { liteMap } from './lite.js';
 import { phone } from './touch.js';
+import { findTrash } from './trash.js';
 Object.defineProperty(MAPS, 'ex', { enumerable: false, value: { name: 'The Whole Hood', desc: 'Every block there is, and a few ways out.', time: 'dusk' } });
 // a phone has no memory for all of them at once
 const PLAN = phone ? [['burbs', 'courts'], ['plaza', 'hood']] : [['burbs', 'courts', 'oblock', 'trenches', 'hood'], ['lot', 'plaza', 'downtown', 'stoe', 'kave'], ['burbs', 'mall', 'yard', 'ward']];
@@ -105,7 +106,7 @@ class Squares {
   get(x0, z0, x1, z1, o = []) { const s = ++this.s; for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++) for (let j = Math.floor(z0 / CELL); j <= Math.floor(z1 / CELL); j++) { const q = this.m.get(i * 4096 + j); if (q) for (const c of q) if (c.sq !== s) { c.sq = s; o.push(c); } } return o; }
 }
 export function join(W) {
-  const { list, links } = ready, P = World.prototype, own = [...W.col], cat = k => list.flatMap(r => r.W[k] || []); ready = null; for (const c of own) c.late = true; for (const r of list) { r.W.group.name = 'part'; W.group.add(r.W.group); }
+  findTrash(W); /* what lies in the tunnels and streets between the blocks */ const { list, links } = ready, P = World.prototype, own = [...W.col], cat = k => list.flatMap(r => r.W[k] || []); ready = null; for (const c of own) c.late = true; for (const r of list) { r.W.group.name = 'part'; W.group.add(r.W.group); }
   W.col = [...own, ...cat('col')]; for (const k of ['lamps', 'wins', 'loose', 'bins', 'junkL', 'litL']) W[k] = [...W[k] || [], ...cat(k)]; W.tanks = []; W.breaks = { meshes: list.flatMap(r => r.W.breaks.meshes), names: new Map(list.flatMap(r => [...r.W.breaks.names])), panes: list.flatMap(r => r.W.breaks.panes), rides: list.flatMap(r => r.W.breaks.rides) };
   const S = new Squares(W.col), as = (w, L, f) => { const c = w.col; w.col = L; try { return f(); } finally { w.col = c; } };
   W.solid = function (...a) { const c = P.solid.apply(this, a); S.add(c); return c; };

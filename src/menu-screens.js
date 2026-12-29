@@ -38,6 +38,10 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Attachments and armor', 'In Extraction every attachment is loot now, and in the shop: put them on your guns or take them off, in the stash or in the middle of a raid. Armor comes in three levels.'],
+  ['You come back hurt', 'Your health stays the way it was when you got out. Bandages work in the stash too. If you die you start over with 100.'],
+  ['Something in the trash', 'Trash that bursts sometimes has something in it, the bags in the tunnels burst too, and a knife is enough.'],
+  ['Extraction on phones', 'Tap to move things, hold your finger on one for the rest. Phones get four of the blocks.'],
   ['Nobody tells you', 'No hitmarkers, no kill messages and no list of who died in Extraction. Go and look.'],
   ['Unload and load', 'Right click a gun to unload it, in the menu, in your bag during a raid or on a body. The rounds become ammo you can carry, sell or load into another gun.'],
   ['Hurt people are slow', 'In Extraction you lose speed below 70 health, up to about a third when you are almost dead. A bandage gets it back.'],

@@ -5,7 +5,7 @@ import { rand } from './world.js';
 import { litter } from './world-parts.js';
 import { phone } from './touch.js';
 import { play } from './audio.js';
-const R = { bag: .25, can: .28, canr: .28, carton: .22, tray: .18, spray: .05 }, H = { bag: .56, can: .92, canr: .92, carton: .35, tray: .27, spray: .23 }, TOP = new Set(['tray', 'spray']); // those only go when what they stand on goes
+const R = { bag: .3, can: .28, canr: .28, carton: .22, tray: .18, spray: .05 }, H = { bag: .56, can: .92, canr: .92, carton: .35, tray: .27, spray: .23 }, TOP = new Set(['tray', 'spray']); // those only go when what they stand on goes
 const Z4 = new THREE.Matrix4().makeScale(0, 0, 0), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E3 = new THREE.Euler(), P3 = new THREE.Vector3(), S3 = new THREE.Vector3(), C = new THREE.Color();
 const N = phone ? 22 : 60, PAPER = ['#d8d4c8', '#cfcabd', '#b9b1a0', '#c4bba6', '#8f3d30', '#a88b46', '#5b6d7d'], RAG = ['#131315', '#1b1b1e', '#0e0e10'], BOX = ['#9a7a52', '#8a6d4a', '#a88a62'], TIN = ['#8e9296', '#6d7174', '#565a5c'];
 const pick = a => a[Math.random() * a.length | 0];
@@ -36,7 +36,7 @@ export class Trash {
     const j = this.W.junkL[n]; if (!j || this.off.has(n)) return false; this.off.add(n); this.sm.lo?.gone(j); if (j.col) j.col.on = false; if (j.o) { j.o.gone = true; for (const [m, i] of j.o.im || []) { m.setMatrixAt(i, Z4); m.instanceMatrix.needsUpdate = true; } } else this.sm.fold2(j);
     // whatever stood on it comes down with it
     this.W.junkL.forEach((q, i) => { if (q !== j && q.y > j.y + .12 && q.y < j.y + j.h + .12 && Math.hypot(q.x - j.x, q.z - j.z) < j.r + .1) this.burst(i, dx, dz, quiet); });
-    if (quiet) return true; const { x, z } = j, y = j.y, can = j.k === 'can' || j.k === 'canr' || j.k === 'bin', k = can ? 'bin' : j.k; this.fly(k, x, y, z, j.r, j.h, dx, dz, phone ? .5 : 1, j.c || '#7b8084'); this.puff(x, y + j.h * .5, z, can ? 9 : k === 'bag' ? 7 : 4, can ? 1.25 : 1); this.noise(x, z, can ? 'trashcan' : k === 'bag' ? 'trashbag' : 'trashbox'); return true;
+    if (quiet) return true; this.G.extTrash?.(j); const { x, z } = j, y = j.y, can = j.k === 'can' || j.k === 'canr' || j.k === 'bin', k = can ? 'bin' : j.k; this.fly(k, x, y, z, j.r, j.h, dx, dz, phone ? .5 : 1, j.c || '#7b8084'); this.puff(x, y + j.h * .5, z, can ? 9 : k === 'bag' ? 7 : 4, can ? 1.25 : 1); this.noise(x, z, can ? 'trashcan' : k === 'bag' ? 'trashbag' : 'trashbox'); return true;
   }
   noise(x, z, s, v = 1) { const G = this.G, [d, a] = G.hear({ x, z }); if (d < 50 && !(this.gt > G.clock)) { this.gt = G.clock + .04; play(s, v / (1 + d * .07), a); } }
   scrap(l, loud) { if (l.gone === this) return; l.gone = this; const M = new THREE.Matrix4(); l.m.getMatrixAt(l.i, M); this.lost.push([l, M]); l.m.setMatrixAt(l.i, Z4); l.m.instanceMatrix.needsUpdate = true; if (loud) { this.fly('lit', l.x, l.y, l.z, .1, .1, 0, 0, 1); this.puff(l.x, l.y + .05, l.z, 2, .5); this.noise(l.x, l.z, 'trashbox', .45); } }
@@ -44,6 +44,11 @@ export class Trash {
   shot(o, D, b, ux, uz) {
     const L = this.W.junkL, host = this.G.host; for (let n = 0; n < L.length; n++) { const j = L[n]; if (TOP.has(j.k) || this.off.has(n)) continue; let lo = 0, hi = 1; const B = [j.x, j.y + j.h / 2, j.z], e = [j.r, j.h / 2, j.r]; for (let k = 0; k < 3 && lo <= hi; k++) { const q = 1 / (D[k] || 1e-9), s = (B[k] - e[k] - o[k]) * q, t = (B[k] + e[k] - o[k]) * q; lo = Math.max(lo, Math.min(s, t)); hi = Math.min(hi, Math.max(s, t)); } if (lo <= hi && this.burst(n, ux, uz) && host) this.G.emit({ t: 'tr', n }); }
     for (const l of this.W.litL) if (Math.abs(l.x - b.x) < .17 && Math.abs(l.z - b.z) < .17 && Math.abs(l.y - b.y) < .22) { this.scrap(l, true); break; }
+  }
+  // a knife does not have to be aimed at it: the closest thing in front of the feet goes
+  poke(p) {
+    let b = -1, bd = 1.75; const L = this.W.junkL; for (let n = 0; n < L.length; n++) { const j = L[n]; if (TOP.has(j.k) || this.off.has(n) || Math.abs(j.y - p.y) > 1.3) continue; const dx = j.x - p.x, dz = j.z - p.z, l = Math.hypot(dx, dz), d = l - j.r; if (d > bd || d > .25 && (-Math.sin(p.yaw) * dx - Math.cos(p.yaw) * dz) / l < .8) continue; const w = this.W.ray(p.x, p.y + 1, p.z, dx / (l || 1), (j.y + j.h * .7 - p.y - 1) / (l || 1), dz / (l || 1), l); if (w && w.t < l - j.r - .15) continue; bd = d; b = n; }
+    if (b >= 0 && this.burst(b, -Math.sin(p.yaw), -Math.cos(p.yaw)) && this.G.host) this.G.emit({ t: 'tr', n: b });
   }
   boom(x, y, z) { let n = 0; this.W.junkL.forEach((j, i) => { const dx = j.x - x, dz = j.z - z, l = Math.hypot(dx, dz) || 1; if (l < 5 && Math.abs(j.y - y) < 3 && !TOP.has(j.k)) this.burst(i, dx / l * 1.8, dz / l * 1.8, n++ > 7); }); for (const l of this.W.litL) if (Math.hypot(l.x - x, l.z - z) < 2.2 && Math.abs(l.y - y) < 2) this.scrap(l, n++ < 5); }
   tick(dt) {
