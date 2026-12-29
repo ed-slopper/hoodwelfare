@@ -88,6 +88,8 @@ export const Extract = {
   extUseItem(p, it) {
     if (it.k === 'med') return this.bandage(p); if (it.k !== 'ammo') return false; this.extPull(p); const say = t => { this.hud.center(p.local, '', t); play('dry', .6); return false; }, s = [p.slot, p.slot ^ 1].find(s => p.K.h[s] && I.feeds(p.K.h[s].g) === it.a); if (s === undefined) return say(`You hold no gun that takes ${I.name(it).toLowerCase()}`); const h = p.K.h[s], d = I.def(h); if (h.r >= d.res) return say('That gun has all the ammo it can take'); I.load(it, h); if (!it.n && it.n !== undefined) I.take(p.K, it); this.extPush(p); play('magin', .9); this.hud.center(p.local, '', `${I.name(it)} for the ${d.name}`); return true;
   },
+  // a box of ammo into a gun: spare rounds, the magazine still has to be reloaded. B: the body it lies on
+  extFill(p, it, h, B) { if (!I.suits(h, it)) { play('dry', .6); return `${I.name(it)} does not go in the ${GUNS[h.g].name}`; } this.extPull(p); const n = I.load(it, h); if (it.n === 0) { I.take(p.K, it); if (B) B.L = B.L.filter(q => q !== it); } if (!n) { play('dry', .6); return `The ${GUNS[h.g].name} has all the ammo it can take`; } this.extPush(p); play('magin', .9); return `${n} ${n > 1 ? 'rounds' : 'round'} for the ${GUNS[h.g].name}`; },
   // an attachment onto a gun, or off it. What has no room in the bag falls on the ground
   extKeep(p, L) { for (const it of L) if (!I.stow(p.K.i, it)) this.extDrop({ x: p.x, y: p.y, z: p.z }, it, .3); },
   extGrid(p, h) { return p.K.i.includes(h) ? p.K.i : this.x.bodies.find(b => b.L.includes(h))?.L; },
@@ -137,7 +139,7 @@ export const Extract = {
   extTook(B, it) { if (B.prop?.it === it) { this.props.delete(B.prop.id); B.prop = null; } },
   // the body stays for the whole raid
   extLie(q) { const ch = q.ch, x = ch.rag?.x, B = q.body; if (x && B) { B.x = x[0]; B.z = x[2]; B.y = Math.max(0, x[1] - .12); } if (q.tag) q.tag.removeFromParent(); this.untag(q); ch.layer(0); if (ch.hand) ch.hand.visible = false; if (ch.hand2) ch.hand2.visible = false; ch.root.visible = true; (this.corpses ??= []).push({ ch, t: 1e9 }); if (B) B.ch = ch; this.ps.delete(q.id); },
-  extThink(p, dt) { const W = this.world, B = this.bots, v = p.part; if (!v) return; this.world = v; this.bots = this.x.boards.get(v); try { think(this, p, dt); } finally { this.x.boards.set(v, this.bots); this.bots = B; this.world = W; } },
+  extThink(p, dt) { const W = this.world, B = this.bots, v = p.part; if (!v) return; if (p.reel > this.clock) return this.halt(p, dt); /* just got stabbed */ this.world = v; this.bots = this.x.boards.get(v); try { think(this, p, dt); } finally { this.x.boards.set(v, this.bots); this.bots = B; this.world = W; } },
   extTick(dt) {
     const p = this.locals[0]; this.extCrew(dt); if (this.over || !p) return; { const was = this.time; this.time = Math.max(0, was - dt); for (const [s, t] of [[300, '5 MINUTES LEFT'], [60, '1 MINUTE LEFT']]) if (was > s && this.time <= s) { this.hud.center(p.local, t, ''); play('rack', .6); } } if ((this.x.t -= dt) <= 0 && p.alive) { this.x.t = .3; this.extLoad(p); for (const b of this.x.bodies) if (b.ch) { const d = hyp(b.x - p.x, b.z - p.z); b.ch.root.visible = d < 60; if (d < 60) b.ch.lod(d); } } if (!p.alive && this.clock - (p.deadAt ?? this.clock) > 3.4) this.extEnd(p, 0, '', this.x.late); else if (this.time <= 0 && p.alive) { this.x.late = 1; p.safe = 0; this.damage(p, 9999, p, 'Too late'); }
   },

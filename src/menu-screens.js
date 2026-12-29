@@ -38,6 +38,9 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['The knife kills in Extraction', 'One stab takes out anybody without armor. With armor it takes two, and the first one throws off their aim.'],
+  ['Load guns from the bag', 'Drag a box of ammo onto a gun, or right click either one and pick Load. In the stash the magazine is filled too. In a raid the rounds are spare ones, so you still reload.'],
+  ['Right click menu in the stash', 'Right click something and pick Sell, Take, Unload and the rest right there. Hold the button on an empty square and pull a box round several things to sell or move them all at once.'],
   ['Attachments on and off in the stash', 'Right click a gun to see what is on it. Click a part to take it off, or All off. Drag a part onto a gun to put it on: guns it fits light up. Long barrels, silencers, stocks and long magazines make the gun take up more squares.'],
   ['What things are worth', 'Everything in the stash and in your bag shows what you get for it. Nothing jumps around any more when you click something.'],
   ['Other ways out every raid', 'The ways out are in other blocks and other spots than last time, and you start somewhere else too.'],

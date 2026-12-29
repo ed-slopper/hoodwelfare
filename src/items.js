@@ -66,6 +66,10 @@ export function unload(it, L = []) { const a = feeds(it.g), N = AMMO[a].n, out =
 export function strip(it, L) { const was = it.m + it.r + (it.l | 0); let n = 0; for (const b of unload(it, L)) if (!stow(L, b)) n += left(b); it.m = Math.min(def(it).mag, n); it.r = n - it.m; return was - n; }
 // rounds from a box into a gun. mag: into the magazine too. Says how many went in, what is over stays in the box
 export function load(it, h, mag) { const d = def(h), was = left(it); let n = was; if (mag) { const q = Math.min(n, Math.max(0, d.mag - h.m)); h.m += q; n -= q; } const q = Math.min(n, Math.max(0, d.res - h.r)); h.r += q; n -= q; if (n < full(it)) it.n = n; return was - n; }
+// is this box for that gun, and the guns in some lists it is for (each name once)
+export const suits = (h, it) => h?.k === 'gun' && feeds(h.g) === it.a, takers = (it, ...L) => { const o = []; for (const h of L.flat()) if (suits(h, it) && !o.some(q => q.g === h.g)) o.push(h); return o.slice(0, 4); };
+// boxes for a gun, the ones already opened first
+export const boxes = (h, L) => L.filter(b => b.k === 'ammo' && suits(h, b)).sort((a, b) => left(a) - left(b)), wants = (h, mag) => { const d = def(h); return h.r < d.res || !!mag && h.m < d.mag; };
 export const HEALS = 50; // what one bandage gives back
 // what is kept between raids. Anything odd in an old or edited save is left out
 const good = it => it && it.k === 'med' ? { k: 'med' } : it && it.k === 'arm' && ARMOR[it.l - 1] ? { k: 'arm', l: it.l | 0, hp: Math.max(1, Math.min(ARMOR[it.l - 1].hp, Math.round(it.hp) || 1)) } : it && it.k === 'att' && PARTS.some(p => p.i === it.i && !!p.ak === !!it.ak) ? part(it.i | 0, it.ak) : it && it.k === 'ammo' ? (a => ({ k: 'ammo', a, ...(it.n > 0 && it.n < AMMO[a].n ? { n: it.n | 0 || 1 } : {}) }))(AMMO[it.a] ? it.a : 1) : it?.k === 'gun' && T[GUNS[it.g]?.id] ? (am => { const d = statsFor(it.g, am); return { k: 'gun', g: it.g | 0, m: Math.max(0, Math.min(d.mag, it.m | 0)), r: Math.max(0, Math.min(d.res, it.r | 0)), ...(am ? { am } : {}), ...(d.ak ? { l: Math.max(0, Math.min(d.mag, it.l | 0)) } : {}), ...(it.free ? { free: 1 } : {}) }; })(cleanMask(it.g | 0, it.am | 0)) : null;
