@@ -38,6 +38,7 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['The stash up front', 'Extraction opens right on your bag and your stash. The stash is a grid now: drag things across, or right click to send them over. The shop is the tab next to it.'],
   ['Name it yourself', 'Extraction has a Mode name field in its menu. What you type there shows everywhere on your device.'],
   ['Ways out in Extraction', 'Four rooms or corners marked WAY OUT, in other places every raid. Stay in the ring for 10 seconds and you are out. You have 20 minutes, the clock is in the top right.'],
   ['One difficulty in Extraction', 'Everybody who lives there is equally good now, and they spread out over their block.'],
