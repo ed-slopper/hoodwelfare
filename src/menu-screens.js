@@ -38,6 +38,12 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Nobody tells you', 'No hitmarkers, no kill messages and no list of who died in Extraction. Go and look.'],
+  ['Unload and load', 'Right click a gun to unload it, in the menu, in your bag during a raid or on a body. The rounds become ammo you can carry, sell or load into another gun.'],
+  ['Hurt people are slow', 'In Extraction you lose speed below 70 health, up to about a third when you are almost dead. A bandage gets it back.'],
+  ['Raids that make you work for it', 'You go in with what you packed and nothing else, but you always have your knife. No minimap and no signs to the ways out, those are only on the map in your bag. Some blocks are empty at first, and more people arrive at set times.'],
+  ['Search the dead', 'Bodies stay where they fall. Search one and click what you want, or drag it into your bag.'],
+  ['Ammo comes by kind', 'Pistol, rifle, shotgun, sniper and rockets, and much less of it. Reload with nothing left and you open what is in your bag.'],
   ['The stash up front', 'Extraction opens right on your bag and your stash. The stash is a grid now: drag things across, or right click to send them over. The shop is the tab next to it.'],
   ['Name it yourself', 'Extraction has a Mode name field in its menu. What you type there shows everywhere on your device.'],
   ['Ways out in Extraction', 'Four rooms or corners marked WAY OUT, in other places every raid. Stay in the ring for 10 seconds and you are out. You have 20 minutes, the clock is in the top right.'],
