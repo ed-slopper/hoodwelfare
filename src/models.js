@@ -241,6 +241,8 @@ export function gunMesh(i, fin = 0, mask = 0) {
   const id = GUNS[i].id; if (id === 'ghost') mask = DOT | PGRIP | PCOMP | PSTOCK; /* always built the same way */ const v = shapeOf(id, mask), g = gunGeo(id, v), mt = gunMat(g, g.k || id, fin), m = new THREE.Mesh(g, mt); m.castShadow = true; farParts(m); Object.assign(m.userData, g.userData, { id });
   let q = null; if (g.magG) { q = new THREE.Mesh(g.magG, gunMat(g.magG, id + 'mag' + (v?.m || ''), fin)); q.name = 'mag'; q.castShadow = true; farParts(q); m.add(q); } return mask ? bolt(m, id, mask, q) : m;
 }
+// with the magazine taken out
+export const magless = m => { const q = m.children.find(c => c.name === 'mag'); if (q) q.visible = false; return m; };
 export function knifeMesh() { const g = knifeGeo(), m = new THREE.Mesh(g, gunMat(g, 'knife', 0)); m.castShadow = true; m.userData.id = 'knife'; return m; }
 // a worn rubber house slide: shaped footbed with a rim, thick sole, wide ribbed strap; held by the heel
 let slideG; const slideM = {}; export function slipperMesh() {

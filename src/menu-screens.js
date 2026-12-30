@@ -38,8 +38,9 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['One in the chamber', 'In Extraction a gun with a magazine holds one more round in the chamber: 31 in a rifle for 30. It stays there when you take the magazine out, and you can put a single round in by hand.'], ['See what is in a gun', 'In the stash and the bag a gun without its magazine is drawn without it. The red bar under a gun is its condition: all the way across is like new.'], ['Easier to see', 'Things in the stash, the bag and the shop lie on a lighter plate, so black guns no longer vanish. A seller shows Hand it in only when you have everything for the job.'],
   ['Thermal scope', 'People glow hot in a cold gray picture, also through smoke and in the dark. In multiplayer it is the last optic a gun opens. In Extraction it is rare, or The Bondsman sells it once you did his jobs.'],
-  ['Magazines in Extraction', 'A gun only has what is in its magazine, so carry spare ones. R puts in the fullest you have. Without a fuller one the magazine comes out and loose rounds go in one by one. Drag ammo onto a magazine to fill it.'],
+  ['Magazines in Extraction', 'A gun only has what is in its magazine, so carry spare ones. R puts in the fullest you have. Without a fuller one the magazine comes out and loose rounds go in one by one, four a second. In your stash loading is done at once.'],
   ['Four sellers and their jobs', 'The shop has four people now, each with a few guns ready to go. Do their jobs and they sell you better things.'],
   ['Guns and armor wear out', 'What you find has been used. A worn gun misfires or jams, press R to clear it. Repair things in your stash.'],
   ['Backpacks', 'Three sizes, with their own space inside. Find them, take them off somebody or buy one.'],
