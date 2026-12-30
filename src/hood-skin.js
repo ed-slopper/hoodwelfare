@@ -30,13 +30,13 @@ function print() {
 }
 let done; function kit() {
   if (done) return; done = 1; dressKit(); const m = materials(), base = m.kvIn; const M = m.hwIn = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 });
-  M.onBeforeCompile = s => { base.onBeforeCompile(s); s.uniforms.kM = MASK; s.fragmentShader = s.fragmentShader.replace('(q-vec2(-36.,-23.))/vec2(72.,51.)', `(q-vec2(${MX}.,${MZ}.))/vec2(${MW}.,${MD}.)`).replace('y=kW.y-.16', `y=kW.y-step(3.4,kW.y)*${UP}`).replace('q.x/.12', 'q.x/.09'); }; M.customProgramCacheKey = () => 'hwin';
+  M.onBeforeCompile = s => { base.onBeforeCompile(s); s.uniforms.kM = MASK; s.fragmentShader = s.fragmentShader.replace('(q-vec2(-36.,-23.))/vec2(72.,51.)', `(q-vec2(${MX}.,${MZ}.))/vec2(${MW}.,${MD}.)`).replace('y=kW.y-.16', `y=kW.y-floor(max(0.,kW.y)/${UP}+.006)*${UP}`).replace('q.x/.12', 'q.x/.09'); }; M.customProgramCacheKey = () => 'hwin';
   m.hwP = new THREE.MeshStandardMaterial({ map: print(), vertexColors: true, roughness: .66, side: 2 });
 }
 const SAME = { kvPaint: 'paint', kvCloth: 'paint', kvSteel: 'steel' };
 Object.assign(World.prototype, {
   // call first in the map: materials, and the rest of the settings for the walls
-  hwStart() { kit(); this.hwSk = {}; this.hwLeft = 0; },
+  hwStart() { kit(); MASK.value = null; this.hwSk = {}; this.hwLeft = 0; },
   // worn box: y is its foot, k what it is (K), ceil height of the ceiling above it
   hwS(x, y, z, w, h, d, c, k = 0, ceil = 3.2) { this.parts([[flat(new THREE.BoxGeometry(w, h, d), k, ceil), 'hwIn', c]], x, y + h / 2, z); },
   hwG(x0, z0, x1, z1, y, k, c, v = 0) { const g = new THREE.PlaneGeometry(Math.abs(x1 - x0), Math.abs(z1 - z0)); g.rotateX(-PI / 2); this.parts([[flat(g, k, v), 'hwIn', c]], (x0 + x1) / 2, y, (z0 + z1) / 2); },

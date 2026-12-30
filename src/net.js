@@ -47,9 +47,9 @@ export class Net {
     });
   }
   // Serverless quick play: into a match that is already running, else the fullest room that waits, else open one.
-  async quick(hello, status, zm = false) { status('Looking for open rooms...'); // zombies have their own slots; rooms of older versions can be the wrong kind in either
-    const PRE = zm ? 'ZOM' : PUB, kind = m => (m.cfg?.mode === 'dad') === zm, stop = () => { if (this.dead) throw new Error('Cancelled.'); }; await this.open(); const R = await this.look(PRE, status); stop();
-    const good = R.filter(q => q.s === 'is' && !q.m.full && !!q.m.zm === zm && (q.m.n | 0) + (hello.n || 1) <= 8).sort((a, b) => (b.m.g ? 1 : 0) - (a.m.g ? 1 : 0) || b.m.n - a.m.n); let wel = null;
+  async quick(hello, status, zm = false, ext = null) { status('Looking for open rooms...'); // zombies have their own slots; rooms of older versions can be the wrong kind in either
+    const PRE = ext ? 'EXT' : zm ? 'ZOM' : PUB, kind = m => ext ? m.cfg?.mode === 'ext' : (m.cfg?.mode === 'dad') === zm && m.cfg?.mode !== 'ext', /* a raid: only the same time of day, and not too late for how you go in */ raid = m => ext ? !!m.ext && m.nt === ext.nt && m.tl > ext.tl : !m.ext, stop = () => { if (this.dead) throw new Error('Cancelled.'); }; await this.open(); const R = await this.look(PRE, status); stop();
+    const good = R.filter(q => q.s === 'is' && !q.m.full && !!q.m.zm === zm && raid(q.m) && (q.m.n | 0) + (hello.n || 1) <= 8).sort((a, b) => (b.m.g ? 1 : 0) - (a.m.g ? 1 : 0) || b.m.n - a.m.n); let wel = null;
     for (const q of R) if (q.c && !good.includes(q)) q.c.close(); for (const q of good) { if (wel) { q.c.close(); continue; } stop(); status(q.m.g ? 'Joining a match...' : 'Joining a room...'); try { wel = await this.joinRoom(PRE + q.i, hello, kind, 10000, q.c); } catch { } } if (wel) return { wel };
     stop(); const far = R.filter(q => q.s === 'far').length; this.peer.destroy(); this.peer = null; for (const { i } of R.filter(q => q.s === 'none')) { stop(); try { await this.hostRoom(PRE + i); return { hosted: true, far }; } catch (e) { stop(); this.peer = null; this.host = false; if (e?.type === 'unavailable-id') { /* somebody opened it a moment ago: go in there */ await new Promise(r => setTimeout(r, 700)); try { return { wel: await this.joinRoom(PRE + i, hello, kind) }; } catch { this.peer?.destroy(); this.peer = null; } } } } throw new Error(far ? FAR : 'Every public room is full. Host a private one.');
   }

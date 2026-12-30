@@ -38,6 +38,12 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['A new map for Extraction', 'Welfare City: eleven city blocks, the woods behind them and the old plant, all in one piece. Buildings have floors, stairs and furniture, the woods have hills and a lake.'],
+  ['Dark rooms, day and night', 'Inside it is dark. The clock out there runs seven times as fast as yours, and you pick the day or the night raid in the menu.'],
+  ['Flashlights', 'Find, buy or make one and put it under any gun. T turns it on and off. Everybody else sees it too. Bots see less in the dark, unless your light is on or you shoot.'],
+  ['Things to pick up', '42 kinds: spray paint, tools, batteries, gold chains, graphics cards. Sell them, or make ammo, armor, bandages and gun parts out of them at the new workbench.'],
+  ['Scavs and scav runs', 'Scavs live all over the map. You can go in as one too, with borrowed things, late in a raid. What you carry out is yours, and then the next run takes about 25 minutes.'],
+  ['Extraction online', 'Other real people can be in your raid. Everybody starts somewhere else, scavs come in later. Or play alone, or with friends on one side.'],
   ['Rounds end properly', 'The announcer tells you when your side won or lost a round in Search & Destroy, and the picture goes grey while everybody stands still.'],
   ['Two lasers for two guns', 'Akimbo with the laser on: both guns have one now.'],
   ['Double click in the bag', 'In Extraction, double click a bandage to use it and double click ammo to load it.'],

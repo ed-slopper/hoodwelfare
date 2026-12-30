@@ -19,14 +19,14 @@ export class Ragdoll {
       if (side) { vx += o.dx * side * .6; vz += o.dz * side * .6; } if (o.blast) { vy += 3.4 + r() * 1.6; vx += o.dx * 2.6 + r() * 2; vz += o.dz * 2.6 + r() * 2; } q[i * 3] = x[i * 3] - vx * h; q[i * 3 + 1] = x[i * 3 + 1] - vy * h; q[i * 3 + 2] = x[i * 3 + 2] - vz * h; }
     // one knee gives first, so nobody falls like a plank
     const k = r() > 0 ? LK : RK, fx = -Math.sin(ch.root.rotation.y), fz = -Math.cos(ch.root.rotation.y); q[k * 3] -= fx * 2.2 * h; q[k * 3 + 2] -= fz * 2.2 * h; this.fold = o.blast ? 0 : .3;
-    const cx = x[0], cz = x[2]; this.near = world ? world.col.filter(c => c.on && c.x1 > cx - 3.2 && c.x0 < cx + 3.2 && c.z1 > cz - 3.2 && c.z0 < cz + 3.2 && c.y0 < x[1] + 2) : [];
+    const cx = x[0], cz = x[2]; this.W = world; this.near = world ? world.near8 ? [...world.near8(cx, cz, 3.2)].filter(c => c.on && c.y0 < x[1] + 2) : world.col.filter(c => c.on && c.x1 > cx - 3.2 && c.x0 < cx + 3.2 && c.z1 > cz - 3.2 && c.z0 < cz + 3.2 && c.y0 < x[1] + 2) : [];
   }
   pull(a, b, L, stiff) { const x = this.x; a *= 3; b *= 3; const dx = x[b] - x[a], dy = x[b + 1] - x[a + 1], dz = x[b + 2] - x[a + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-5, k = (d - L) / d * .5 * stiff; x[a] += dx * k; x[a + 1] += dy * k; x[a + 2] += dz * k; x[b] -= dx * k; x[b + 1] -= dy * k; x[b + 2] -= dz * k; return d; }
   fwd() { const x = this.x, g = (a, b, v) => v.set(x[b * 3] - x[a * 3], x[b * 3 + 1] - x[a * 3 + 1], x[b * 3 + 2] - x[a * 3 + 2]); g(LH, RH, X); g(P, C, Y); return Z.crossVectors(Y, X).normalize(); }
   // keeps a joint on one side of the line between its neighbours. want: +1 knees forward, -1 elbows back
   hinge(a, j, b, f, want, gap) { const x = this.x; a *= 3; b *= 3; j *= 3; const d = ((x[j] - (x[a] + x[b]) / 2) * f.x + (x[j + 1] - (x[a + 1] + x[b + 1]) / 2) * f.y + (x[j + 2] - (x[a + 2] + x[b + 2]) / 2) * f.z) * want; if (d >= gap) return; const k = (gap - d) * want * .45; for (const [i, s] of [[j, 1], [a, -.5], [b, -.5]]) { x[i] += f.x * k * s; x[i + 1] += f.y * k * s; x[i + 2] += f.z * k * s; } }
   touch(i) {
-    const x = this.x, q = this.q, r = RAD[i] * this.s, j = i * 3; let hit = false; if (x[j + 1] < r) { x[j + 1] = r; hit = true; }
+    const x = this.x, q = this.q, r = RAD[i] * this.s, j = i * 3; let hit = false; { const g = this.W?.terr.length ? this.W.hAt(x[j], x[j + 2]) : 0; if (x[j + 1] < g + r) { x[j + 1] = g + r; hit = true; } }
     for (const c of this.near) { const ax = x[j] - c.x0 + r, bx = c.x1 + r - x[j], ay = x[j + 1] - c.y0 + r, by = c.y1 + r - x[j + 1], az = x[j + 2] - c.z0 + r, bz = c.z1 + r - x[j + 2]; if (ax <= 0 || bx <= 0 || ay <= 0 || by <= 0 || az <= 0 || bz <= 0) continue; const m = Math.min(ax, bx, by, az, bz); if (m === by) { x[j + 1] += by; hit = true; } else if (m === ax) x[j] -= ax; else if (m === bx) x[j] += bx; else if (m === az) x[j + 2] -= az; else x[j + 2] += bz; }
     if (hit) { q[j] += (x[j] - q[j]) * .3; q[j + 2] += (x[j + 2] - q[j + 2]) * .3; q[j + 1] = x[j + 1]; }
   }

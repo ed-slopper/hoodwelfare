@@ -107,7 +107,7 @@ export function mountLobby(A) {
   const show = () => { if (!open()) M.go('lobby'); else M.refresh(); };
   // the lobby is there at once, the code follows when the room is up
   // what somebody who looks for a room gets to know
-  const about = () => { const G = A.S()?.G, zm = (G ? G.cfg : L?.cfg)?.mode === 'dad'; return G && !G.over ? { g: 1, n: G.humans().length, zm } : { g: 0, n: L ? L.rows.filter(r => !r[3]).length : 0, zm, full: !L || !!L.busy }; };
+  const about = () => { const G = A.S()?.G, zm = (G ? G.cfg : L?.cfg)?.mode === 'dad'; return G && !G.over ? { g: 1, n: G.humans().length, zm, ...(G.ext ? { ext: 1, tl: Math.round(G.time), nt: G.cfg.nt | 0, full: G.time < 300 } : {}) } : { g: 0, n: L ? L.rows.filter(r => !r[3]).length : 0, zm, full: !L || !!L.busy }; };
   const far = T => { if (!relayed()) strict().then(b => { if (!b) return; T.far = true; if (L === T) paint(true); }); }; // is this machine one that people outside cannot reach?
   async function host(cfg = raw()) {
     const net = new Net(), T = start({ kind: 'private', net, cfg, note: 'Opening a room...' }); wireHost(net); L.rows = rows(); A.people(cfg.mode === 'dad');

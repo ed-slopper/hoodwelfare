@@ -147,7 +147,7 @@ export function meshFromParts(parts) {
 /* ---------- the world ---------- */
 export class World {
   constructor(id) {
-    this.id = id; this.time = World.sky || MAPS[id]?.time || 'day'; /* day, dusk or night */ this.day = this.time === 'day'; this.group = new THREE.Group(); this.col = []; this.lamps = []; this.batches = {}; this.R = seeded(id.length * 77 + 5); this.D = seeded(id.length * 31 + 9); this.E = seeded(id.length * 53 + 3); /* E: looks only, so R and D stay in step with the collision */ this.putList = []; this.wins = []; this.stains = []; this.kerbs = []; this.spots = [];
+    this.id = id; this.time = World.sky || MAPS[id]?.time || 'day'; /* day, dusk or night */ this.day = this.time === 'day'; this.group = new THREE.Group(); this.col = []; this.lamps = []; this.batches = {}; this.R = seeded(id.length * 77 + 5); this.D = seeded(id.length * 31 + 9); this.E = seeded(id.length * 53 + 3); /* E: looks only, so R and D stay in step with the collision */ this.putList = []; this.wins = []; this.stains = []; this.kerbs = []; this.spots = []; this.terr = []; /* hills and hollows: patches of ground that are not at 0 */
     this.spawns = [[], []]; this.zones = []; this.gates = []; this.shops = []; this.drive = null; this.anim = [];
     this[id](); this.tagAll(); this.finish(); loadGaps(this);
   }
@@ -388,7 +388,7 @@ export class World {
   /* ---------- collision ---------- */
   // whole: every box counts as filled, for where somebody can walk. Otherwise shots and eyes pass through the open parts
   ray(ox, oy, oz, dx, dy, dz, max = 200, see = false, whole = false, shot = false) {
-    let best = max, n = null; if (dy < 0) { const t = -oy / dy; if (t > 0 && t < best) { best = t; n = [0, 1, 0]; } }
+    let best = max, n = null; if (dy < 0) { const t = -oy / dy; if (t > 0 && t < best && !(this.terr.length && this.patch(ox + dx * t, oz + dz * t))) { best = t; n = [0, 1, 0]; } } if (this.terr.length) { const h = this.rise(ox, oy, oz, dx, dy, dz, best); if (h) { best = h.t; n = h.n; if (see) return { t: best }; } }
     const ix = 1 / (dx || 1e-9), iy = 1 / (dy || 1e-9), iz = 1 / (dz || 1e-9);
     for (const c of this.col) {
       if (!c.on || c.see || shot && c.soft) continue; let a = (c.x0 - ox) * ix, b = (c.x1 - ox) * ix, lo = Math.min(a, b), hi = Math.max(a, b), ax = 0;
@@ -397,6 +397,15 @@ export class World {
       if (hi >= lo && lo > 0 && lo < best) { best = lo; if (see) return { t: lo }; n = ax === 0 ? [-Math.sign(dx), 0, 0] : ax === 1 ? [0, -Math.sign(dy), 0] : [0, 0, -Math.sign(dz)]; }
     }
     return n || see ? { t: best, n } : null;
+  }
+  patch(x, z) { for (const q of this.terr) if (x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1) return q; return null; }
+  // height of the ground itself, without anything standing on it
+  hAt(x, z) { if (!this.terr.length) return 0; const q = this.patch(x, z); if (!q) return 0; const u = (x - q.x0) / q.s, v = (z - q.z0) / q.s, i = Math.min(q.nx - 1, u | 0), j = Math.min(q.nz - 1, v | 0), a = u - i, b = v - j, H = q.H, k = j * (q.nx + 1) + i, h00 = H[k], h11 = H[k + q.nx + 2]; return a > b ? h00 + (H[k + 1] - h00) * a + (h11 - H[k + 1]) * b : h00 + (H[k + q.nx + 1] - h00) * b + (h11 - H[k + q.nx + 1]) * a; }
+  // where a line first goes into a hill
+  rise(ox, oy, oz, dx, dy, dz, max) {
+    let best = null; for (const q of this.terr) { let a = 0, b = max; for (const [o, d, lo, hi] of [[ox, dx, q.x0, q.x1], [oy, dy, q.lo - .01, q.hi + .01], [oz, dz, q.z0, q.z1]]) { if (Math.abs(d) < 1e-9) { if (o < lo || o > hi) b = -1; continue; } const s = (lo - o) / d, t = (hi - o) / d; a = Math.max(a, Math.min(s, t)); b = Math.min(b, Math.max(s, t)); } if (b <= a) continue;
+      const h = Math.hypot(dx, dz), st = Math.min(b - a, Math.max(.05, h > .01 ? .7 / h : 9)), f = t => oy + dy * t - this.hAt(ox + dx * t, oz + dz * t); let p = a, fp = f(a + 1e-4); if (fp < 0) continue; for (let t = a + st; ; t += st) { const e = Math.min(t, b), v = f(e - 1e-5); if (v < 0) { let l = p, r = e; for (let i = 0; i < 9; i++) { const m = (l + r) / 2; f(m) < 0 ? r = m : l = m; } if (!best || l < best.t) { const x = ox + dx * l, z = oz + dz * l, gx = this.hAt(x - .3, z) - this.hAt(x + .3, z), gz = this.hAt(x, z - .3) - this.hAt(x, z + .3), L = Math.hypot(gx, .6, gz); best = { t: Math.max(1e-4, l), n: [gx / L, .6 / L, gz / L] }; } break; } if (e >= b) break; p = e; } }
+    return best && best.t < max ? best : null;
   }
   clear(ax, ay, az, bx, by, bz, whole) { const dx = bx - ax, dy = by - ay, dz = bz - az, L = Math.hypot(dx, dy, dz) || 1; const h = this.ray(ax, ay, az, dx / L, dy / L, dz / L, L - .05, false, whole); return !h || h.t >= L - .06; }
   low(p, r = .34) { for (const c of this.col) if (c.on && p.x + r > c.x0 && p.x - r < c.x1 && p.z + r > c.z0 && p.z - r < c.z1 && p.y + 1.75 > c.y0 && p.y + 1.19 < c.y1) return true; return false; }
@@ -412,13 +421,13 @@ export class World {
     p.x = clamp(p.x, this.bounds[0], this.bounds[2]); p.z = clamp(p.z, this.bounds[1], this.bounds[3]);
     let ny = p.y + dy, g = false; const c = hit(p.x, ny, p.z, () => true);
     if (c) { if (dy <= 0) { let t = 0; hit(p.x, ny, p.z, c => { if (c.y1 <= p.y + .06) t = Math.max(t, c.y1); return false; }); ny = t || p.y; g = true; } else ny = p.y; p.vy = 0; }
-    if (ny <= 0) { ny = 0; g = true; p.vy = 0; } p.y = ny; p.ground = g;
+    /* on a slope the feet stay on the ground on the way down as well */ const g0 = this.terr.length ? this.hAt(p.x, p.z) : 0; if (ny <= g0 || p.ground && dy <= 0 && !g && g0 && ny - g0 < .16) { ny = g0; g = true; p.vy = 0; } p.y = ny; p.ground = g;
   }
 
   /* ---------- navigation grid ---------- */
   buildNav() {
     const [x0, z0, x1, z1] = this.bounds; this.nw = Math.ceil(x1 - x0); this.nh = Math.ceil(z1 - z0); this.nav = new Uint8Array(this.nw * this.nh).fill(1); const gates = new Set(this.gates.map(g => g.c));
-    for (const c of this.col) { if (gates.has(c) || c.y1 < .5 || c.y0 > 1.6) continue; const e = Math.max(.42, .505 - (c.x1 - c.x0) / 2), f = Math.max(.42, .505 - (c.z1 - c.z0) / 2); /* thin walls must cover at least one cell, or paths go through them */ for (let j = Math.max(0, Math.floor(c.z0 - f - z0)); j < Math.min(this.nh, c.z1 + f - z0); j++) for (let i = Math.max(0, Math.floor(c.x0 - e - x0)); i < Math.min(this.nw, c.x1 + e - x0); i++) { const px = x0 + i + .5, pz = z0 + j + .5; if (px > c.x0 - e && px < c.x1 + e && pz > c.z0 - f && pz < c.z1 + f) this.nav[j * this.nw + i] = 0; } }
+    for (const c of this.col) { const g0 = this.terr.length ? this.hAt((c.x0 + c.x1) / 2, (c.z0 + c.z1) / 2) : 0; if (gates.has(c) || c.y1 < g0 + .5 || c.y0 > g0 + 1.6) continue; const e = Math.max(.42, .505 - (c.x1 - c.x0) / 2), f = Math.max(.42, .505 - (c.z1 - c.z0) / 2); /* thin walls must cover at least one cell, or paths go through them */ for (let j = Math.max(0, Math.floor(c.z0 - f - z0)); j < Math.min(this.nh, c.z1 + f - z0); j++) for (let i = Math.max(0, Math.floor(c.x0 - e - x0)); i < Math.min(this.nw, c.x1 + e - x0); i++) { const px = x0 + i + .5, pz = z0 + j + .5; if (px > c.x0 - e && px < c.x1 + e && pz > c.z0 - f && pz < c.z1 + f) this.nav[j * this.nw + i] = 0; } }
     // keep only the main connected area so nobody spawns in a wall
     const s = this.spawns[0][0], seen = new Uint8Array(this.nav.length), q = [this.near(s[0], s[1])]; seen[q[0]] = 1;
     while (q.length) { const c = q.pop(), i = c % this.nw; for (const n of [i ? c - 1 : -1, i < this.nw - 1 ? c + 1 : -1, c - this.nw, c + this.nw]) if (n >= 0 && n < seen.length && !seen[n] && this.nav[n]) { seen[n] = 1; q.push(n); } }
@@ -426,7 +435,7 @@ export class World {
   }
   cell(x, z) { return clamp(Math.floor(z - this.bounds[1]), 0, this.nh - 1) * this.nw + clamp(Math.floor(x - this.bounds[0]), 0, this.nw - 1); }
   pos(c) { return [this.bounds[0] + c % this.nw + .5, this.bounds[1] + Math.floor(c / this.nw) + .5]; }
-  near(x, z) { const c = this.cell(x, z); if (this.nav[c]) return c; const ci = c % this.nw, cj = Math.floor(c / this.nw); let far = -1; for (let r = 1; r < 14; r++) { let best = -1, bd = 1e9; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const a = ci + i, b = cj + j; if (a >= 0 && b >= 0 && a < this.nw && b < this.nh && this.nav[b * this.nw + a]) { const n = b * this.nw + a, [px, pz] = this.pos(n), d = Math.hypot(px - x, pz - z); if (far < 0) far = n; if (d < bd && this.clear(x, 1, z, px, 1, pz, true)) { bd = d; best = n; } } } if (best >= 0) return best; if (far >= 0 && r > 2) return far; } return far < 0 ? c : far; }
+  near(x, z) { const c = this.cell(x, z); if (this.nav[c]) return c; const ci = c % this.nw, cj = Math.floor(c / this.nw); let far = -1; for (let r = 1; r < 14; r++) { let best = -1, bd = 1e9; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const a = ci + i, b = cj + j; if (a >= 0 && b >= 0 && a < this.nw && b < this.nh && this.nav[b * this.nw + a]) { const n = b * this.nw + a, [px, pz] = this.pos(n), d = Math.hypot(px - x, pz - z); if (far < 0) far = n; if (d < bd && this.clear(x, 1 + this.hAt(x, z), z, px, 1 + this.hAt(px, pz), pz, true)) { bd = d; best = n; } } } if (best >= 0) return best; if (far >= 0 && r > 2) return far; } return far < 0 ? c : far; }
   randomPos(x0 = this.bounds[0], x1 = this.bounds[2]) { for (let i = 0; i < 80; i++) { const c = this.cell(rand(x0, x1), rand(this.bounds[1], this.bounds[3])); if (this.nav[c]) return this.pos(c); } return this.pos(this.near((x0 + x1) / 2, 0)); }
   path(ax, az, bx, bz) {
     const W = this.nw, s = this.near(ax, az), e = this.near(bx, bz), g = new Map([[s, 0]]), from = new Map(), heap = [[0, s]], ei = e % W, ej = Math.floor(e / W), done = new Set();

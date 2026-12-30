@@ -27,7 +27,7 @@ class Board {
       if (!q.alive) continue; const loud = c - (q.loud ?? -9) < .3, rev = q.eff.rev > 0 && !q.crouch; if (loud || rev) { if (G.ffa) { for (const p of G.ps.values()) if (p.bot && G.enemy(p, q) && hyp(p.x - q.x, p.z - q.z) < 60) this.report(p, q, 2.5); } else { const p = this.any?.[q.team ^ 1]; if (p) this.report(p, q, 2.5); } }
     }
     // share of bot time spent upstairs steers itself to about one in nine
-    for (const p of G.ps.values()) if (p.bot && p.alive) p.y > 2 ? this.hi++ : this.lo++; const n = this.hi + this.lo; if (n > 300) { this.upk = clamp(1 + (.11 - this.hi / n) * 24, .15, 3); if (n > 6000) { this.hi /= 2; this.lo /= 2; } }
+    for (const p of G.ps.values()) if (p.bot && p.alive) high(p) > 2 ? this.hi++ : this.lo++; const n = this.hi + this.lo; if (n > 300) { this.upk = clamp(1 + (.11 - this.hi / n) * 24, .15, 3); if (n > 6000) { this.hi /= 2; this.lo /= 2; } }
     this.any = [null, null]; for (const p of G.ps.values()) if (p.bot) this.any[p.team] = p;
   }
 }
@@ -55,7 +55,7 @@ const fresh = () => ({ sc: rand(.15), tg: null, vis: 0, nt: new Map(), ex: 0, ey
 function see(W, p, q) { if (p.blind > .6 || W.smoke?.length && smoked(W, p.x, p.y + p.eye, p.z, q.x, q.y + 1.2, q.z)) return 0; const lx = Math.cos(q.yaw) * (q.lx || 0), lz = -Math.sin(q.yaw) * (q.lx || 0), y = p.y + p.eye, body = q.kind ? .9 : q.prone ? .3 : q.crouch ? .9 : 1.3; if (W.clear(p.x, y, p.z, q.x + lx, q.y + body, q.z + lz)) return 1; return !q.kind && !q.prone && W.clear(p.x, y, p.z, q.x + lx, q.y + (q.crouch ? 1.17 : 1.66), q.z + lz) ? 2 : 0; }
 function scan(G, p, a, me, B, st) {
   const W = G.world, c = G.clock, L = []; for (const q of G.targets(p)) {
-    if (q.safe > 0) continue; const d = hyp(q.x - p.x, q.z - p.z); if (d > 75) continue; if (q.kind && !foeProp(G, p, q)) continue; const bomb = q.kind === 'bomber', car = q.kind === 'driveby'; const air = q.kind === 'heli' || q.kind === 'gunner' || q.kind === 'fpv'; if ((car || air) && !a.dsh) continue; const f = Math.abs(wrap(bearing(p, q.x, q.z) - p.yaw));
+    if (q.safe > 0) continue; const d = hyp(q.x - p.x, q.z - p.z); if (d > (G.ext ? G.extDim(q) : 75)) continue; if (q.kind && !foeProp(G, p, q)) continue; const bomb = q.kind === 'bomber', car = q.kind === 'driveby'; const air = q.kind === 'heli' || q.kind === 'gunner' || q.kind === 'fpv'; if ((car || air) && !a.dsh) continue; const f = Math.abs(wrap(bearing(p, q.x, q.z) - p.yaw));
     if (f > 1.12 && d > (bomb ? 13 : 2.6) && a.tg !== q) { if (!q.kind && d < 13 && q.sprint && !(q.perks & QUIET) && chance(.25 + me.sk * .3)) { B.report(p, q, 1.5); if (!a.tg && !(a.heed?.t > c)) a.heed = { x: q.x, z: q.z, t: c + rand(.7, 1.4), at: c + rand(.15, .4) }; } continue; }
     L.push([d * (q === a.tg ? .55 : 1) * (1 + f * .5) * (bomb ? d < 25 ? .15 : 1 : car ? 2.2 : air ? 2.6 : q.kind ? 1.7 : 1) * (a.from === q ? .7 : 1), q, d, f]);
   }
@@ -77,7 +77,7 @@ function reload(G, p, a, g) { if (p.rl > 0 || p.ammo[p.slot][0] >= g.mag || p.sl
 
 /* ---- where to go ---- */
 // off the ground: on a flight, a deck, upstairs
-const aloft = p => p.y > .45, nodeAt = (B, x, y, z) => y > .8 && B.U.ready ? B.U.under(x, y, z, 6, true) : -1;
+/* how far somebody is above the ground there */ let land = null; const high = q => land?.terr.length ? q.y - land.hAt(q.x, q.z) : q.y; const aloft = p => high(p) > .45, nodeAt = (B, x, y, z) => y > .8 && B.U.ready ? B.U.under(x, y, z, 6, true) : -1;
 /* a way from here to there. a.f1: points with a height, walked first (down from upstairs, or straight to another spot up there). a.path: the flat part. a.f2: points up to o.node at the end */
 function route(G, p, a, me, B, x, z, o = {}) {
   const N = B.N, U = B.U, heat = B.heat[G.ffa ? 0 : p.team], crowd = friends(G, p), s = me.seed + (a.rn = (a.rn || 0) + 1) * 17; let fx = p.x, fz = p.z; B.budget--; a.path = []; a.pi = 0; a.f1 = a.f2 = null; a.fi = 1; a.pid = -1; a.gy = 0;
@@ -92,7 +92,7 @@ function upper(G, p, a, me, B, k, near) {
   for (const q of U.real) { const d = hyp(q.x - p.x, q.z - p.z); if (d > 48 || inYard(B, G, p, q.x, q.z) || a.upl === q.id) continue; let n = 0, m = 0; for (const o of mates) if (o) { const e = hyp(o.x - q.x, o.z - q.z); if (e < 6) n++; if (e < 14) m++; } if (n || m > 1) continue; let e = -1; if (near) { if (hyp(q.x - near.x, q.z - near.z) > 30) continue; for (const [, i] of q.spots) if (G.world.clear(U.X[i], U.Y[i] + 1.5, U.Z[i], near.x, 1.2, near.z)) { e = i; break; } if (e < 0) continue; } const w = q.view * Math.exp(-d / 22); L.push([w, q, e]); tot += w; }
   let r = rand(tot); for (const [w, q, v] of L) if ((r -= w) <= 0) { const e = v < 0 ? U.spot(q) : v; if (!route(G, p, a, me, B, 0, 0, { node: e })) return false; a.pid = a.upl = q.id; a.arrive = near || chance(.72) ? 'hold' : ''; return true; } return false;
 }
-const busy = (G, p, k) => { let n = 0; for (const q of friends(G, p)) if (q.ai && (q.ai.f1 || q.ai.f2 || q.y > .8) && Math.abs((q.ai.f1 || q.ai.f2 ? q.ai.gy : q.y) - k.y) < 1.5 && hyp((q.ai.goal?.[0] ?? q.x) - k.x, (q.ai.goal?.[1] ?? q.z) - k.z) < 7) n++; return n > 1; };
+const busy = (G, p, k) => { let n = 0; for (const q of friends(G, p)) if (q.ai && (q.ai.f1 || q.ai.f2 || high(q) > .8) && Math.abs((q.ai.f1 || q.ai.f2 ? q.ai.gy : q.y) - k.y) < 1.5 && hyp((q.ai.goal?.[0] ?? q.x) - k.x, (q.ai.goal?.[1] ?? q.z) - k.z) < 7) n++; return n > 1; };
 const inYard = (B, G, p, x, z) => !G.ffa && (p.team ? -1 : 1) * B.N.along(x, z) > .8;
 function next(G, p, a, me, B) {
   const N = B.N, W = G.world, c = G.clock, gun = kindOf(p), side = p.team ? -1 : 1; a.mode = 'go'; a.arrive = '';
@@ -103,7 +103,7 @@ function next(G, p, a, me, B) {
   if (!p.hm && (G.dom ? flagGo(G, p, a, me, B) : G.snd ? bombGo(G, p, a, me, B) : G.point && turf(G, p, a, me, B))) return;
   // called in for a minute: straight to where the others are
   if (p.hm) { const k = B.news(p, 70, 12), L = [...G.ps.values()].filter(q => q.alive && G.enemy(p, q)).sort((u, v) => hyp(u.x - p.x, u.z - p.z) - hyp(v.x - p.x, v.z - p.z)), q = k || L[Math.floor(rand(Math.min(3, L.length)))], e = k ? 2 : 7; a.born = 0; if (q && !inYard(B, G, p, q.x, q.z) && route(G, p, a, me, B, q.x + rand(-e, e), q.z + rand(-e, e), { node: k ? nodeAt(B, q.x, q.y, q.z) : -1 })) { a.arrive = 'look'; a.gt = Math.min(a.gt, 9); return; } }
-  const k = B.news(p, 42, 9); if (k && !inYard(B, G, p, k.x, k.z) && chance(.2 + me.push * .45) && !(k.y > .8 && busy(G, p, k))) { a.mem = { q: k.q, x: k.x, y: k.y, z: k.z, vx: k.vx, vz: k.vz, t: k.t }; const far = hyp(k.x - p.x, k.z - p.z) > 14, fl = far && chance(.45); a.arrive = 'look'; if (route(G, p, a, me, B, k.x, k.z, { node: nodeAt(B, k.x, k.y, k.z), ...fl ? { shun: { x: (k.x + p.x) / 2, z: (k.z + p.z) / 2, r: 9 } } : {} })) return; }
+  const k = B.news(p, 42, 9); if (k && !inYard(B, G, p, k.x, k.z) && chance(.2 + me.push * .45) && !(high(k) > .8 && busy(G, p, k))) { a.mem = { q: k.q, x: k.x, y: k.y, z: k.z, vx: k.vx, vz: k.vz, t: k.t }; const far = hyp(k.x - p.x, k.z - p.z) > 14, fl = far && chance(.45); a.arrive = 'look'; if (route(G, p, a, me, B, k.x, k.z, { node: nodeAt(B, k.x, k.y, k.z), ...fl ? { shun: { x: (k.x + p.x) / 2, z: (k.z + p.z) / 2, r: 9 } } : {} })) return; }
   // a window upstairs, now and then, most of all for a long gun
   if (!p.hm && upper(G, p, a, me, B, UP * (gun === 'pastdue' ? 1.8 : 1) * (a.born ? .6 : 1))) { a.born = 0; a.lane = N.lane(...a.goal); return; }
   // a lane that suits the gun and is not full of friends
@@ -180,7 +180,7 @@ function streaks(G, p, a, B) {
 }
 
 /* ---- one frame ---- */
-export function think(G, p, dt) {
+export function think(G, p, dt) { land = G.world;
   const B = boardOf(G); B.tick(); const N = B.N, W = G.world, c = G.clock, me = p.bt ??= persOf(G, p), a = p.ai ??= fresh(); if (me.sk === undefined || a.born && !a.lvl) { a.lvl = 1; me.sk = clamp((me.lv ?? (G.cfg.diff ?? 1) / 2 + me.luck) + Math.min(2, short(G, p)) * .12, 0, 1); } let g = G.def(p, gunOf(p)), am = p.ammo[p.slot]; const slot = p.slot, kind = g.id, R = RANGE[kind] || [15, 50];
   a.mt -= dt; a.st -= dt; a.ft -= dt; a.use -= dt; a.gt -= dt; a.glt -= dt; p.rl -= dt; if (a.re && p.rl <= 0) { a.re = 0; am[0] = g.mag; if (g.ak) am[2] = g.mag; } if (am[0] <= 0 && p.rl <= 0) { const side = p.guns[0] >= 0 && p.slot === 0 && a.tg && a.vis && hyp(a.tg.x - p.x, a.tg.z - p.z) < 15 && p.ammo[1][0] > 0; side ? swap(G, p, a) : reload(G, p, a, g); }
   if ((a.sc -= dt) <= 0) { const s = rand(.12, .19); scan(G, p, a, me, B, s); a.sc = s; for (const o of G.props.values()) if (o.kind === 'nade' && o.by !== p.id && a.nf !== o.id && hyp(o.x - p.x, o.z - p.z) < 5.5 && o.fu < 1.7 && (G.ffa || o.team !== p.team)) { a.nf = o.id; G.bark(p, 'grenade', .6); if (chance(.35 + me.sk * .55)) hide(G, p, a, B, o, 1.3, 'nade'); } }
@@ -203,7 +203,7 @@ export function think(G, p, dt) {
       const F = a.f1, n = F[a.fi], q = F[a.fi - 1]; if (!n) { a.f1 = null; a.cut = 0; break; } const dx = n[0] - q[0], dz = n[2] - q[2], l = hyp(dx, dz) || .01, t = ((p.x - q[0]) * dx + (p.z - q[2]) * dz) / l; if (l - t < .28) { a.fi++; continue; }
       if (Math.abs((p.x - q[0]) * dz - (p.z - q[2]) * dx) / l > 1.4 || t < -1.8 || p.ground && Math.abs(p.y - q[1] - (n[1] - q[1]) * clamp(t / l, 0, 1)) > 1.6) return lost(); const k = Math.min(l, Math.max(0, t) + .7) / l; to(q[0] + dx * k, q[2] + dz * k); return l - t + (F.length - a.fi - 1) * 2 + a.path.length + (a.f2 ? 3 : 0) + .5;
     }
-    if (p.y > .8 && p.ground && a.path.length && c > (a.rp || 0)) { a.rp = c + 1; return lost(); }
+    if (high(p) > .8 && p.ground && a.path.length && c > (a.rp || 0)) { a.rp = c + 1; return lost(); }
     const P = a.path; while (a.pi < P.length && hyp(P[a.pi][0] - p.x, P[a.pi][1] - p.z) < .7) a.pi++; if ((a.cut = (a.cut || 0) - dt) <= 0) { a.cut = .12; for (let j = Math.min(P.length - 1, a.pi + 7); j > a.pi; j--) if (N.walk(p.x, p.z, P[j][0], P[j][1])) { a.pi = j; break; } } const n = P[a.pi]; if (!n) { const F = a.f2; if (!F) return 0; a.f2 = null; if (hyp(F[0][0] - p.x, F[0][2] - p.z) > 2) return lost(); a.f1 = F; a.fi = 1; a.cut = 0; return follow(); } to(n[0], n[1]); return P.length - a.pi + hyp(n[0] - p.x, n[1] - p.z) - 1 + (a.f2 ? 3 : 0); };
   let left = 0, td = T ? hyp(T.x - p.x, T.z - p.z) : 0, wantProne = false;
 
@@ -214,7 +214,7 @@ export function think(G, p, dt) {
   if ((G.snd || G.ctf) && (a.jt = (a.jt || 0) - dt) <= 0) { a.jt = .25; const j = G.ctf ? flagJob(G, p) : packJob(G, p); if (j !== a.pj && !T && !flight() && B.budget > 0) { a.pj = j; if (j) { a.mode = 'go'; a.path = []; a.f1 = a.f2 = null; a.pause = 0; a.top = 0; next(G, p, a, me, B); } } else if (!j) a.pj = ''; }
 
   /* legs */
-  if (p.slip && T) { left = to(T.x, T.z); if (hi || T.y > .8 || !N.walk(p.x, p.z, T.x, T.z)) { if (idle()) { route(G, p, a, me, B, T.x, T.z, { node: nodeAt(B, T.x, T.y, T.z) }); a.gt = 1.4; } left = follow() + 3; } o.sprint = td > 3.4; if (td > 5) { if (a.st <= 0) { a.st = rand(.3, .7); a.str = pick([-1, 1]); } const s = a.str * .45, x = wx; wx = x - wz * s; wz = wz + x * s; } }
+  if (p.slip && T) { left = to(T.x, T.z); if (hi || high(T) > .8 || !N.walk(p.x, p.z, T.x, T.z)) { if (idle()) { route(G, p, a, me, B, T.x, T.z, { node: nodeAt(B, T.x, T.y, T.z) }); a.gt = 1.4; } left = follow() + 3; } o.sprint = td > 3.4; if (td > 5) { if (a.st <= 0) { a.st = rand(.3, .7); a.str = pick([-1, 1]); } const s = a.str * .45, x = wx; wx = x - wz * s; wz = wz + x * s; } }
   else if (a.mode === 'cover') {
     left = follow(); const close = left < 4; if (left > .35 && a.gt > 0) { if (!(T && a.vis && close)) o.sprint = left > 1.6; if (left < 3 && p.sp0 > 3.9 && !hi && a.sl === undefined && chance(.02)) a.sl = c + .5; } else { a.path = []; a.f1 = null; wx = wz = 0; if (!a.in) { a.in = 1; if (a.gt <= 0) a.mt = 0; } o.crouch = a.cv.low || p.hp < 40; }
     if (a.in) { if (am[0] < g.mag * .7 && !(T && a.vis && am[0] > 3)) reload(G, p, a, g); if (a.mt <= 0 && p.rl <= 0 && (p.hp > 55 || a.mt < -1.6) || T && a.vis && (td < 7 || a.mt < 0) ) { const q = T ? null : hi ? B.U.peek(p, a.th) : N.peek(p.x, p.z, a.th.x, a.th.z), low = a.cv.low; if (!T && (low || q) && chance(.65)) { a.mode = 'peek'; a.pk = { in: [p.x, p.z], out: q || [p.x, p.z], low: low && !q, n: 1 + Math.floor(rand(3)) }; a.mt = rand(.9, 1.8); a.ph = 1; } else if (T) { a.mode = 'fight'; a.ft = 0; } else { a.mode = 'wait'; a.mt = .1; a.then = chance(.5) ? 'flank' : 'chase'; } } }
@@ -237,10 +237,10 @@ export function think(G, p, dt) {
     }
   } else if (a.mode === 'wait' && flight()) { left = follow(); a.mt = Math.max(a.mt, .1); o.ads = p.rl <= 0 && !p.slip; // nobody stops or turns round halfway up
   } else if (a.mode === 'wait') { // gun on the spot where they went out of sight
-    o.ads = p.rl <= 0 && !p.slip; if (am[0] < g.mag * .4 && a.mt < .3) reload(G, p, a, g); const m = a.mem; if (a.nd) a.mt = Math.max(a.mt, .1); if (hi && a.top > c + 1 && a.mt <= 0 && chance(.7)) { a.mode = 'hold'; a.mt = a.top - c; views(G, p, a, B); } else if (!m || a.mt <= 0 && B.budget > 0) { a.mode = 'go'; if (m && c - m.t < 9 && !(inYard(B, G, p, m.x, m.z) && chance(.7)) && !(G.point && a.cap && (storm || chance(.75)))) { if (a.then === 'cover' && hide(G, p, a, B, m, rand(2, 3.5))) { /* hiding */ } else { const nd = m.y > .8 && busy(G, p, m) ? -1 : nodeAt(B, m.x, m.y, m.z), x = m.x + clamp(m.vx, -3.5, 3.5) * .9, z = m.z + clamp(m.vz, -3.5, 3.5) * .9; a.arrive = 'look'; a.top = 0; route(G, p, a, me, B, x, z, nd >= 0 ? { node: nd } : a.then === 'flank' ? { shun: { x: (p.x + m.x) / 2, z: (p.z + m.z) / 2, r: Math.min(10, hyp(p.x - m.x, p.z - m.z) * .45) } } : {}); } } else { a.path = []; a.f1 = a.f2 = null; } } else if (m && a.mt > .5 && a.st <= 0) { a.st = rand(.4, .9); a.str = -a.str; if (chance(.4)) a.str = Math.sign(a.str) || 1; } }
+    o.ads = p.rl <= 0 && !p.slip; if (am[0] < g.mag * .4 && a.mt < .3) reload(G, p, a, g); const m = a.mem; if (a.nd) a.mt = Math.max(a.mt, .1); if (hi && a.top > c + 1 && a.mt <= 0 && chance(.7)) { a.mode = 'hold'; a.mt = a.top - c; views(G, p, a, B); } else if (!m || a.mt <= 0 && B.budget > 0) { a.mode = 'go'; if (m && c - m.t < 9 && !(inYard(B, G, p, m.x, m.z) && chance(.7)) && !(G.point && a.cap && (storm || chance(.75)))) { if (a.then === 'cover' && hide(G, p, a, B, m, rand(2, 3.5))) { /* hiding */ } else { const nd = high(m) > .8 && busy(G, p, m) ? -1 : nodeAt(B, m.x, m.y, m.z), x = m.x + clamp(m.vx, -3.5, 3.5) * .9, z = m.z + clamp(m.vz, -3.5, 3.5) * .9; a.arrive = 'look'; a.top = 0; route(G, p, a, me, B, x, z, nd >= 0 ? { node: nd } : a.then === 'flank' ? { shun: { x: (p.x + m.x) / 2, z: (p.z + m.z) / 2, r: Math.min(10, hyp(p.x - m.x, p.z - m.z) * .45) } } : {}); } } else { a.path = []; a.f1 = a.f2 = null; } } else if (m && a.mt > .5 && a.st <= 0) { a.st = rand(.4, .9); a.str = -a.str; if (chance(.4)) a.str = Math.sign(a.str) || 1; } }
   else if (a.mode === 'hold') { const z = G.point && a.zone; if (a.mt <= 0 || z && passed(G, p, a)) { a.mode = 'go'; a.path = []; a.f1 = a.f2 = null; a.top = 0; } o.crouch = a.hc; if (am[0] < g.mag * .75) reload(G, p, a, g); }
   else { // on the move
-    left = follow(); if (a.pause > 0 && !flight()) { a.pause -= dt; wx = wz = 0; if (am[0] < g.mag * .55) reload(G, p, a, g); } if ((left < .5 || a.gt <= 0) && B.budget > 0) { const h = a.arrive; a.arrive = ''; if (left < .5 && h && a.goal && hyp(a.goal[0] - p.x, a.goal[1] - p.z) < 1.6 && Math.abs(p.y - (a.gy || 0)) < 1.2) { views(G, p, a, B); a.mode = 'hold'; a.hc = h === 'hold' && chance(.4); a.mt = h === 'look' ? rand(.2, .7) : G.point ? rand(1.4, 3.6) : rand(1, 2.6) * (kind === 'pastdue' ? 2.2 : 1) * (.6 + me.camp); if (h === 'look') a.mem = null; else if (p.y > .8) { a.mt = p.y < 2 ? rand(2, 5) : G.point ? rand(5, 10) : rand(6, 15); a.top = c + a.mt; } } else { next(G, p, a, me, B); left = follow(); } }
+    left = follow(); if (a.pause > 0 && !flight()) { a.pause -= dt; wx = wz = 0; if (am[0] < g.mag * .55) reload(G, p, a, g); } if ((left < .5 || a.gt <= 0) && B.budget > 0) { const h = a.arrive; a.arrive = ''; if (left < .5 && h && a.goal && hyp(a.goal[0] - p.x, a.goal[1] - p.z) < 1.6 && Math.abs(p.y - (a.gy || 0)) < 1.2) { views(G, p, a, B); a.mode = 'hold'; a.hc = h === 'hold' && chance(.4); a.mt = h === 'look' ? rand(.2, .7) : G.point ? rand(1.4, 3.6) : rand(1, 2.6) * (kind === 'pastdue' ? 2.2 : 1) * (.6 + me.camp); if (h === 'look') a.mem = null; else if (high(p) > .8) { a.mt = high(p) < 2 ? rand(2, 5) : G.point ? rand(5, 10) : rand(6, 15); a.top = c + a.mt; } } else { next(G, p, a, me, B); left = follow(); } }
     if (G.point && a.zone && passed(G, p, a) && B.budget > 0 && !flight()) { next(G, p, a, me, B); left = follow(); }
     // the others hold the corner: do not walk in alone if a friend is just behind
     if (a.cap && a.zone && held(G, a) === (p.team ^ 1) && a.ral !== a.zid) { const z = a.zone, d = hyp(p.x - z.x, p.z - z.z); if (d > 17 && d < 27) { a.ral = a.zid; let near = 0, back = 0; for (const q of G.ps.values()) if (q !== p && q.alive && q.team === p.team) { const e = hyp(q.x - p.x, q.z - p.z); if (e < 9) near++; else if (e < 26 && hyp(q.x - z.x, q.z - z.z) > d) back++; } if (!near && back) a.pause = rand(1.2, 2.8); } }
@@ -258,7 +258,7 @@ export function think(G, p, dt) {
   } else if (a.heed && c < a.heed.t) { if (c > a.heed.at) { look = bearing(p, a.heed.x, a.heed.z); if (m) lp = tilt(m); if (left > 0 && a.mode === 'go' && hyp(a.heed.x - p.x, a.heed.z - p.z) < 22) o.ads = Math.abs(wrap(look - p.yaw)) < .5; } }
   else if (a.mode === 'cover' && a.in || a.mode === 'peek') { const t = m || a.th; look = bearing(p, t.x, t.z); lp = tilt(t); o.ads = a.mode === 'peek' && a.ph === 1; }
   else if (a.mode === 'wait' && m) { look = bearing(p, m.x + clamp(m.vx, -3, 3) * .35, m.z + clamp(m.vz, -3, 3) * .35); lp = tilt(m); }
-  else if (a.mode === 'hold' && a.vw) { if ((a.vt -= dt) <= 0) { a.vt = rand(.8, 2.2); a.vi = chance(.55) ? 0 : Math.floor(rand(a.vw.length)); a.gl = rand(-.18, .18); } look = a.vw[a.vi] + a.gl; if (p.y > 2) lp = -.13; stiff = 5; o.ads = kind === 'pastdue' || a.mt > 1.5 && me.camp > .5; }
+  else if (a.mode === 'hold' && a.vw) { if ((a.vt -= dt) <= 0) { a.vt = rand(.8, 2.2); a.vi = chance(.55) ? 0 : Math.floor(rand(a.vw.length)); a.gl = rand(-.18, .18); } look = a.vw[a.vi] + a.gl; if (high(p) > 2) lp = -.13; stiff = 5; o.ads = kind === 'pastdue' || a.mt > 1.5 && me.camp > .5; }
   if (look === null || look === undefined) { // walking: look where the way goes, a glance to the side now and then, and at a place where somebody was just seen
     if (a.f1?.[a.fi]) { const n = a.f1[a.fi], l = hyp(n[0] - p.x, n[2] - p.z), q = l < 1.1 && a.f1[a.fi + 1] || n; look = bearing(p, q[0], q[2]); lp = clamp((n[1] - p.y) / Math.max(1.5, l), -1, 1) * .45; if (a.gl) a.gl *= .5; }
     else if (a.path.length) { const n = a.path[Math.min(a.path.length - 1, a.pi + 4)]; look = bearing(p, n[0], n[1]); if (hyp(n[0] - p.x, n[1] - p.z) < .8) look = p.yaw; } else look = p.yaw; if (a.glt <= 0) { a.gl = a.gl ? 0 : rand(-.75, .75); a.glt = a.gl ? rand(.35, .8) : rand(1.5, 4); }
@@ -279,7 +279,7 @@ export function think(G, p, dt) {
     } else if (td > R[1] && p.slot === 0 && p.guns[0] >= 0 && p.rl <= 0 && p.cool <= -.3 && (RANGE[GUNS[p.guns[1]].id]?.[1] || 0) > R[1] * 1.3) swap(G, p, a);
   }
   // a grenade at the place they hid
-  if (!T && !a.nd && p.nades > 0 && a.mode === 'wait' && m && !m.q.kind && !hi && !(m.y > 1) && c - m.t < 2.5 && c > (p.nt || 0) && c > (a.nn || 0)) { a.nn = c + .7; if (c - (G.ffa ? -9 : B.nade[p.team] || -9) > 5 && chance(me.nade * .4) && !(p.rl > 0)) lob(G, p, a, B, m.x + clamp(m.vx, -2.2, 2.2) * .6, m.z + clamp(m.vz, -2.2, 2.2) * .6); }
+  if (!T && !a.nd && p.nades > 0 && a.mode === 'wait' && m && !m.q.kind && !hi && !(high(m) > 1) && c - m.t < 2.5 && c > (p.nt || 0) && c > (a.nn || 0)) { a.nn = c + .7; if (c - (G.ffa ? -9 : B.nade[p.team] || -9) > 5 && chance(me.nade * .4) && !(p.rl > 0)) lob(G, p, a, B, m.x + clamp(m.vx, -2.2, 2.2) * .6, m.z + clamp(m.vz, -2.2, 2.2) * .6); }
   else if (!T && !a.nd && p.nades > 0 && !hi && G.point && a.zone && a.mode === 'go' && c > (a.nn || 0) && c - (B.nade[p.team] || -9) > 6) { a.nn = c + 1.5; const k = B.news(p, 19, 3); if (k && held(G, a) === (p.team ^ 1) && hyp(k.x - a.zone.x, k.z - a.zone.z) < a.zone.r + 1 && chance(me.nade * .5)) lob(G, p, a, B, k.x, k.z); else if (held(G, a) === (p.team ^ 1) && chance(me.nade * .5)) lob(G, p, a, B, a.zone.x + rand(-2.5, 2.5), a.zone.z + rand(-2.5, 2.5)); }
 
   // hands on the pack: stand still, unless somebody is shooting and it is not nearly done

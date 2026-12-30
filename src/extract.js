@@ -1,17 +1,22 @@
-// Extraction: every map as one, guns lying around, crews who live there, and a few spots where somebody picks you up. Alone against bots for now.
+// Extraction: a city, a forest and a factory with things lying around, scavs and other crews, and a few spots where somebody picks you up.
+// Online the host runs the raid. Everybody else keeps their own bag and tells the host about it.
 import * as THREE from 'three';
 import { GUNS, GI, gunMesh } from './models.js';
-import { rand, pick, MAPS } from './world.js';
+import { rand, pick } from './world.js';
+import { Character, outfit } from './models.js';
 import { LETHAL, ATT, cleanLoad } from './kit.js';
 import { think } from './bots.js';
 import { play } from './audio.js';
 import { phone } from './touch.js';
 import * as I from './items.js';
-const RAID = 20 * 60, HEAL = 2.6, WAIT = 10, SPOT = 2.4, WAKE = 26, SLEEP = 48, FULL = phone ? 3 : 6, hyp = Math.hypot;
-// who is where: some blocks have people from the start, and more arrive when the raid is this many seconds old: [when, how many blocks, fewest, most]. Nobody else ever comes
-const WAVES = phone ? [[0, 2, 2, 3], [240, 1, 2, 2], [540, 1, 2, 2], [840, 1, 2, 2]] : [[0, 7, 2, 4], [150, 2, 2, 3], [330, 2, 2, 3], [510, 2, 2, 4], [720, 2, 2, 3], [930, 1, 3, 4]];
+import { junkMesh, junkAt, torchMesh } from './ex-junk.js';
+import { SPEED, nightly } from './ex-sky.js';
+export const RAID = 20 * 60; const HEAL = 2.6, WAIT = 10, SPOT = 2.4, WAKE = 26, SLEEP = 48, FULL = phone ? 3 : 5, AWAKE = phone ? 7 : 15, hyp = Math.hypot;
+// who is where: scavs live in some places from the start and more of them come when the raid is this many seconds old: [when, how many places, fewest, most].
+// CREWS came in like you did, at the start, and are better armed. Nobody else ever comes
+const WAVES = phone ? [[0, 5, 1, 3], [240, 2, 1, 2], [540, 1, 2, 2], [840, 1, 2, 2]] : [[0, 10, 1, 4], [150, 2, 1, 3], [330, 2, 2, 3], [510, 2, 1, 3], [720, 2, 2, 3], [930, 1, 3, 4]], CREWS = phone ? 2 : 4;
 const MIX = [[.46, .32, .18, .03, .01], [.38, .32, .16, .1, .04], [.3, .34, .14, .14, .08]], box = l => { let r = Math.random(), a = 0; while (a < 4 && (r -= MIX[l][a]) > 0) a++; return { k: 'ammo', a }; };
-const RICH = { burbs: 0, courts: 1, hood: 1, trenches: 1, lot: 1, plaza: 1, stoe: 1, oblock: 2, downtown: 2, kave: 2, yard: 2, mall: 3, ward: 3 }, ODDS = [[.72, .26, .02, 0], [.5, .38, .11, .01], [.3, .42, .23, .05], [.14, .4, .33, .13]];
+const ODDS = [[.72, .26, .02, 0], [.5, .38, .11, .01], [.3, .42, .23, .05], [.14, .4, .33, .13]];
 const roll = l => { let r = Math.random(), t = 0; while (t < 3 && (r -= ODDS[l][t]) > 0) t++; return pick(I.TIER[t]); };
 // a vest on its back
 const vests = [, , ,]; function vestMesh(l) {
@@ -26,11 +31,11 @@ const parts = new Map(); function partMesh(it) {
     const q = new THREE.Group(); q.add(...L); q.rotation.z = Math.PI / 2; g.add(q); g.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g); q.position.set(-(b.min.x + b.max.x) / 2, -b.min.y + .003, -(b.min.z + b.max.z) / 2); g.scale.setScalar(1.6); parts.set(k, g); } return parts.get(k).clone();
 }
 // a number for what lies there: 0 a bandage, 1 to 5 the kinds of ammo, 60 and up armor, 100 and up attachments
-const CODE = it => it.k === 'gun' ? it.g : it.k === 'ammo' ? 1 + it.a : it.k === 'arm' ? 60 + it.l : it.k === 'att' ? 100 + it.i + (it.ak ? 50 : 0) : 0;
-const anyPart = () => ({ ...pick(I.PARTS) }), some = l => { const r = Math.random(); return r < .3 ? { k: 'med' } : r < .5 ? (b => ({ ...b, n: Math.max(1, Math.ceil(I.full(b) * rand(.15, .6))) }))(box(l)) : r < .93 ? anyPart() : { k: 'gun', g: roll(0), m: Math.floor(rand(1, 7)), r: 0 }; };
+const CODE = it => it.k === 'gun' ? it.g : it.k === 'ammo' ? 1 + it.a : it.k === 'arm' ? 60 + it.l : it.k === 'junk' ? 200 + it.j : it.k === 'att' ? 100 + it.i + (it.ak ? 50 : 0) : 0;
+const anyPart = () => Math.random() < .12 ? I.part(I.TORCH) : { ...pick(I.PARTS) }, junk = (k, l) => ({ k: 'junk', j: junkAt(k, l) }), some = l => { const r = Math.random(); return Math.random() < .5 ? junk('any', l) : r < .3 ? { k: 'med' } : r < .5 ? (b => ({ ...b, n: Math.max(1, Math.ceil(I.full(b) * rand(.15, .6))) }))(box(l)) : r < .93 ? anyPart() : { k: 'gun', g: roll(0), m: Math.floor(rand(1, 7)), r: 0 }; };
 let shapes;
 export function lootMesh(t) {
-  if (t >= 100) return partMesh({ i: (t - 100) % 50, ak: t >= 150 }); if (t >= 60) return vestMesh(t - 60);
+  if (t >= 200) return junkMesh(t - 200); if (t === 100 + I.TORCH) { const g = torchMesh(), q = new THREE.Group(); g.rotation.y = .6; g.position.y = .024; g.scale.setScalar(1.4); q.add(g); return q; } if (t >= 100) return partMesh({ i: (t - 100) % 50, ak: t >= 150 }); if (t >= 60) return vestMesh(t - 60);
   shapes ??= (() => { const m = (c, r = .85) => new THREE.MeshStandardMaterial({ color: c, roughness: r }), G = [0, 1, 2, 3, 4, 5].map(() => new THREE.Group()), add = (g, geo, mat, x, y, z) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; }, white = m('#e2ded2'), red = m('#a3231c'), green = m('#4a5236'), band = m('#c9a640');
     add(G[0], new THREE.BoxGeometry(.24, .1, .17), white, 0, .05, 0); add(G[0], new THREE.BoxGeometry(.11, .006, .034), red, 0, .102, 0); add(G[0], new THREE.BoxGeometry(.034, .006, .11), red, 0, .1025, 0); add(G[0], new THREE.CylinderGeometry(.045, .045, .09, 14), white, .19, .045, .05);
     [['#4a5236', '#c9a640', 1], ['#3c4a30', '#d8d2c0', 1.25], ['#6b2c22', '#d6a94a', .9], ['#39424c', '#b5653a', 1.1]].forEach(([c, d, k], i) => { const g = G[i + 1], green = m(c), band = m(d); add(g, new THREE.BoxGeometry(.24 * k, .13, .15), green, 0, .065, 0); add(g, new THREE.BoxGeometry(.25 * k, .03, .16), green, 0, .143, 0); add(g, new THREE.BoxGeometry(.242 * k, .03, .152), band, 0, .075, 0); const brass = new THREE.MeshStandardMaterial({ color: i === 2 ? '#b23a2a' : '#c99a3e', roughness: .4, metalness: i === 2 ? 0 : .8 }), q = [.006, .008, .011, .009][i], l = [.03, .055, .065, .1][i]; for (let n = 0; n < 4; n++) add(g, new THREE.CylinderGeometry(q * .8, q, l, 10).rotateZ(Math.PI / 2).rotateY(n * 1.3), brass, .17 * k + (n % 2) * .05, q, -.05 + n * .035); });
@@ -47,43 +52,64 @@ let paint; function extSign() {
 const past = () => { try { const p = JSON.parse(localStorage.getItem('hw_exits')); if (Array.isArray(p?.o)) return p; } catch { } return { h: -1, o: [] }; };
 export const Extract = {
   extInit() {
-    const W = this.world, L = W.parts_; this.time = RAID; this.cfg.diff = 1; /* one difficulty for everybody */ this.score = [0, 0]; const last = Math.max(...L.map(v => v.c)), old = past(), edge = L.filter(v => (v.c === 0 || v.c === last) && !MAPS[v.id].indoor), home = pick(edge.filter(v => v.i !== old.h).concat(edge.length < 2 ? edge : []));
-    // the ways out: other blocks than last time, in any order, not next door to the way in and not next to each other
-    const n = phone ? 2 : 4, by = (a, b) => Math.abs(a.row - b.row) + Math.abs(a.c - b.c) < 2, far = L.filter(v => v !== home && (phone || !by(v, home))).map(v => [Math.random() + (old.o.some(q => q[0] === v.i) ? 1 : 0), v]).sort((a, b) => a[0] - b[0]).map(q => q[1]), out = []; for (const v of far) if (out.length < n && !out.some(q => by(q, v))) out.push(v); for (const v of far) if (out.length < n && !out.includes(v)) out.push(v);
-    this.x = { home, out: [], crew: L.map(v => ({ v, on: false, t: 0, R: [] })), bodies: [], plan: [], look: null, boards: new Map(), t: 0 };
-    for (const v of out) this.x.out.push(this.extPlace(v, old.o.find(q => q[0] === v.i))); try { localStorage.setItem('hw_exits', JSON.stringify({ h: home.i, o: this.x.out.map(c => [c.v.i, Math.round(c.x), Math.round(c.z)]) })); } catch { }
-    // which blocks: any for the first ones but yours, later rather the rich ones. All of it is settled before the raid starts
-    for (const [t, n, a, b] of WAVES) for (const v of L.filter(v => t || v !== home).map(v => [Math.random() * (t ? 1 + (RICH[v.id] ?? 1) * .5 : 1), v]).sort((a, b) => b[0] - a[0]).slice(0, n)) this.x.plan.push({ t, v: v[1], n: a + Math.floor(Math.random() * (b - a + 1)) });
-    // ammo is hard to find. There is at least one of each kind somewhere
-    let kinds = [0, 1, 2, 3, 4].sort(() => Math.random() - .5); const at = s => ({ x: s[0], y: s[2], z: s[1] }), some = [];
-    for (const v of L) { const l = RICH[v.id] ?? 1, n = phone ? 1 + (Math.random() < .5) : 2; for (let i = 0; i < n; i++) { const g = roll(l), m = GUNS[g].mag; this.extDrop(at(this.extSpot(v)), I.dressUp({ k: 'gun', g, m: Math.ceil(m * rand(.15, .7)), r: Math.random() < .55 ? 0 : Math.min(GUNS[g].res, Math.round(m * rand(.2, .7))) }, Math.random() < .3 ? 1 : 0), 0); } for (let i = 0; i < 3; i++) this.extDrop(at(this.extSpot(v)), { k: 'med' }, 0); for (let i = 0; i < 3; i++) this.extDrop(at(this.extSpot(v)), anyPart(), 0); if (Math.random() < .3 + l * .1) this.extDrop(at(this.extSpot(v)), this.extVest(l, .8), 0); some.push(v, v); }
-    for (const v of some.sort(() => Math.random() - .5)) this.extDrop(at(this.extSpot(v)), kinds.length ? { k: 'ammo', a: kinds.pop() } : box(Math.max(0, (RICH[v.id] ?? 1) - 1)), 0);
+    const W = this.world, L = W.parts_, late = Math.max(0, Math.min(RAID - 300, this.cfg.late | 0)); this.time = RAID - late; this.cfg.diff = 1; /* one difficulty for everybody */ this.score = [0, 0];
+    this.x = { W, out: [], crew: L.map(v => ({ v, on: false, t: 0, R: [] })), bodies: [], plan: [], look: null, boards: new Map(), t: 0, kt: 0 }; this.extHour(); if (!this.host || this.cfg.moved) return; const old = past();
+    // the ways out: other places than last time, as far from each other as it gets
+    const mid = v => [(v.bounds[0] + v.bounds[2]) / 2, (v.bounds[1] + v.bounds[3]) / 2], apart = (a, b) => { const p = mid(a), q = mid(b); return hyp(p[0] - q[0], p[1] - q[1]); }, far = L.map(v => [Math.random() + (old.o.some(q => q[0] === v.i) ? 1 : 0), v]).sort((a, b) => a[0] - b[0]).map(q => q[1]), out = [];
+    for (const d of [150, 110, 70, 0]) for (const v of far) if (out.length < (phone ? 3 : 5) && !out.includes(v) && out.every(q => apart(q, v) > d)) out.push(v);
+    for (const v of out) this.x.out.push(this.extPlace(v, old.o.find(q => q[0] === v.i))); try { localStorage.setItem('hw_exits', JSON.stringify({ h: -1, o: this.x.out.map(c => [c.v.i, Math.round(c.x), Math.round(c.z)]) })); } catch { }
+    // who comes when, and where. All of it is settled before the raid starts
+    for (const [t, n, a, b] of WAVES) for (const v of L.map(v => [Math.random() * (t ? 1 + v.rich * .5 : 1), v]).sort((a, b) => b[0] - a[0]).slice(0, n)) this.x.plan.push({ t, v: v[1], sc: 1, n: a + Math.floor(Math.random() * (b - a + 1)) }); for (const v of [...L].sort(() => Math.random() - .5).slice(0, CREWS)) this.x.plan.push({ t: 0, v, sc: 0, n: 1 + (Math.random() < .45) });
+    this.extLoot(late ? .62 : 1);
+  },
+  // what lies around. Every place knows its shelves, tables, floors and trunks (finds in ex-kit.js) and what kind of thing would be there. k: how much of it is still there
+  extLoot(k) {
+    const W = this.world, L = W.parts_, sets = new Map(L.map(v => [v, []])), kinds = [0, 1, 2, 3, 4].sort(() => Math.random() - .5); for (const f of W.finds) sets.get(W.partAt(f.x, f.z))?.push(f);
+    for (const v of L) {
+      const l = v.rich, F = sets.get(v).sort(() => Math.random() - .5), used = [], half = phone ? .5 : 1, n = q => { q *= k * half; return Math.floor(q) + (Math.random() < q % 1); }, at = want => { for (const only of want) for (const f of F) if (!f.u && (only === '*' || f.k === only) && used.every(q => hyp(q.x - f.x, q.z - f.z) > .32 || Math.abs(q.y - f.y) > .3)) { f.u = 1; used.push(f); return f; } const s = this.extSpot(v); return { x: s[0], y: s[2], z: s[1], k: 'any' }; }, lay = (want, it) => { const f = at(want); this.extDrop(f, typeof it === 'function' ? it(f.k) : it, 0); };
+      for (let i = n(1.3); i-- > 0;) { const g = roll(l), m = GUNS[g].mag, h = I.dressUp({ k: 'gun', g, m: Math.ceil(m * rand(.15, .7)), r: Math.random() < .55 ? 0 : Math.min(GUNS[g].res, Math.round(m * rand(.2, .7))) }, Math.random() < .3 ? 1 : 0); if (Math.random() < .15) h.fl = 1; lay(['gun', 'rich', 'any'], h); }
+      for (let i = n(2.2); i-- > 0;) lay(['med', 'any'], { k: 'med' }); for (let i = n(2.4); i-- > 0;) lay(['gun', 'tool', 'any'], anyPart()); for (let i = n(2 + l * .3); i-- > 0;) lay(['ammo', 'gun', 'any'], kinds.length ? { k: 'ammo', a: kinds.pop() } : box(Math.max(0, l - 1))); if (Math.random() < (.2 + l * .1) * k) lay(['gun', 'rich', 'any'], this.extVest(l, .8));
+      for (let i = n(2 + l * 1.5); i-- > 0;) lay(['rich', 'any'], a => junk(a === 'rich' ? 'rich' : 'any', l)); for (let i = n(8); i-- > 0;) lay(['tool', 'any'], a => junk(a === 'tool' ? 'tool' : 'any', l)); for (let i = n(20); i-- > 0;) lay(['*'], a => junk(a === 'ammo' ? 'gun' : a, l)); for (const f of used) delete f.u;
+    }
   },
   // somewhere on the ground, rather by a wall than in the middle of the street
-  extSpot(v) { let b = null, bs = -1; for (let i = 0; i < 5; i++) { const [x, z] = v.randomPos(); if (!this.world.nav[this.world.cell(x, z)]) continue; let s = Math.random(); for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!v.nav[v.cell(x + a, z + c)]) s++; if (s > bs) { bs = s; b = [x, z]; } } b ??= v.pos(v.near(...v.spawns[0][0])); const x = b[0] + rand(-.3, .3), z = b[1] + rand(-.3, .3), f = this.world.ray(x, 1.1, z, 0, -1, 0, 3); return [x, z, f ? Math.max(0, 1.1 - f.t) : 0]; },
+  extSpot(v) { let b = null, bs = -1; for (let i = 0; i < 5; i++) { const [x, z] = v.randomPos(); if (!this.world.nav[this.world.cell(x, z)]) continue; let s = Math.random(); for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!v.nav[v.cell(x + a, z + c)]) s++; if (s > bs) { bs = s; b = [x, z]; } } b ??= v.pos(v.near(...v.spawns[0][0])); const x = b[0] + rand(-.3, .3), z = b[1] + rand(-.3, .3), h = this.world.hAt(x, z), f = this.world.ray(x, h + 1.1, z, 0, -1, 0, 3); return [x, z, f ? h + 1.1 - f.t : h]; },
   // a room or a corner with walls round it, with space to stand. Any good one, but not where it was last time
   extPlace(v, was) {
     const W = this.world, D = [...Array(8)].map((_, i) => [Math.sin(i * Math.PI / 4), Math.cos(i * Math.PI / 4)]), free = (x, z, r) => D.every(([a, b]) => v.nav[v.cell(x + a * r, z + b * r)]); const all = [];
     for (let n = 0; n < 260; n++) {
-      const [x, z] = v.randomPos(); if (!W.nav[W.cell(x, z)] || !free(x, z, .8) || x < v.bounds[0] + 3 || x > v.bounds[2] - 3 || z < v.bounds[1] + 3 || z > v.bounds[3] - 3 || W.links.some(l => hyp(l[2][0] - x, l[2][1] - z) < l[3] / 2 + 6)) continue;
-      const f = W.ray(x, 1.1, z, 0, -1, 0, 3), roof = !!W.ray(x, 1.3, z, 0, 1, 0, 6), walls = D.filter(([a, b]) => W.ray(x, 1.3, z, a, 0, b, 6.5)).length, s = (roof ? 2.5 : 0) + walls * .5 + (free(x, z, 1.5) ? 1 : 0); if (!was || hyp(x - was[1], z - was[2]) > 12) all.push({ s, x, z, y: f ? Math.max(0, 1.1 - f.t) : 0, roof, walls });
+      const [x, z] = v.randomPos(); if (!W.nav[W.cell(x, z)] || !free(x, z, .8) || x < v.bounds[0] + 3 || x > v.bounds[2] - 3 || z < v.bounds[1] + 3 || z > v.bounds[3] - 3) continue;
+      const h = W.hAt(x, z), f = W.ray(x, h + 1.1, z, 0, -1, 0, 3), roof = !!W.ray(x, h + 1.3, z, 0, 1, 0, 6), walls = D.filter(([a, b]) => W.ray(x, h + 1.3, z, a, 0, b, 6.5)).length, s = (roof ? 2.5 : 0) + walls * .5 + (free(x, z, 1.5) ? 1 : 0); if (!was || hyp(x - was[1], z - was[2]) > 12) all.push({ s, x, z, y: f ? h + 1.1 - f.t : h, roof, walls });
     }
     const top = Math.max(...all.map(q => q.s)); let best = all.length ? pick(all.filter(q => q.s > top - 1.6)) : null;
-    if (!best) { const [x, z] = v.pos(v.near(...v.spawns[0][0])); best = { x, z, y: 0, roof: false, walls: 0 }; }
-    const g = extSign(); g.position.set(best.x, best.y + .02, best.z); g.rotation.y = rand(6.28); this.scene.add(g); return { ...best, g, v, name: MAPS[v.id].name };
+    if (!best) { const [x, z] = v.pos(v.near(...v.spawns[0][0])); best = { x, z, y: W.hAt(x, z), roof: false, walls: 0 }; }
+    return this.extMark({ ...best, v });
   },
+  extMark(c) { const g = extSign(); g.position.set(c.x, c.y + .02, c.z); g.rotation.y = rand(6.28); this.scene.add(g); return { ...c, g, name: c.v.name }; },
   extVest(l, w = 1) { const r = Math.random() * (1 + l * .35), k = r < .75 ? 1 : r < 1.4 ? 2 : 3; return I.vest(k, Math.ceil(I.ARMOR[k - 1].hp * rand(.4, w))); },
   // now and then something was thrown away with the trash
   extTrash(j) { if (!this.ext || !this.host || this.over || Math.random() > (j.k === 'carton' ? .0225 : .035)) return; this.extDrop({ x: j.x, y: j.y, z: j.z }, some(1), .15); },
-  extDrop(at, it, off = .35) { const id = 2000 + this.nid++, a = rand(6.28), x = at.x + Math.sin(a) * off, z = at.z + Math.cos(a) * off, f = off && this.world.ray(at.x, at.y + .5, at.z, 0, -1, 0, 40), o = { id, kind: it.k === 'gun' ? 'gun' : 'loot', x, z, y: off ? Math.max(0, at.y + .5 - (f ? f.t : .5)) : at.y, yaw: rand(6.28), hp: 0, team: CODE(it), by: 0, t: 1e9, cool: 0, it }; this.props.set(id, o); return o; },
+  extDrop(at, it, off = .35) {
+    if (!this.host) { this.net?.send({ k: 'xd', i: this.locals[0].id, at: [at.x, at.y, at.z], it, o: off }); return null; } const id = 2000 + this.nid++, a = rand(6.28), x = at.x + Math.sin(a) * off, z = at.z + Math.cos(a) * off, f = off && this.world.ray(at.x, at.y + .5, at.z, 0, -1, 0, 40), o = this.extLay([id, x, off ? f ? at.y + .5 - f.t : this.world.hAt(at.x, at.z) : at.y, z, rand(6.28)], it); this.extCast({ t: 'xi', o: this.extRow(o), it }); return o;
+  },
+  extRow: o => [o.id, +o.x.toFixed(2), +o.y.toFixed(3), +o.z.toFixed(2), +o.yaw.toFixed(2)],
+  extLay([id, x, y, z, yaw], it) { const o = { id, kind: it.k === 'gun' ? 'gun' : 'loot', x, y, z, yaw, hp: 0, team: CODE(it), by: 0, t: 1e9, cool: 0, it }; this.props.set(id, o); return o; },
+  extGone(id) { this.props.delete(id); this.extCast({ t: 'xo', id }); },
+  extCast(e) { if (this.host && this.net) this.net.cast({ k: 'ev', e }); },
   extArm(p) {
     p.cl = cleanLoad({ a: GI.repo, b: GI.hipoint, am: 0, bm: 0, k: 0 }); p.cl.f = p.cl.g = p.fin = 0; p.nx = p.npk = null; p.am = {}; p.perks = 0; p.lethal = LETHAL[0]; p.tac = null; p.lg = p.gh = null; p.shown = -1; p.load = [GI.hipoint, GI.hipoint];
     p.slip = false; p.wa = null; p.stop = 0; if (p.bot) { const g = p.arms ?? GI.hipoint, d = I.def({ g, am: p.rec?.am }); p.am = { [g]: p.rec?.am | 0 }; p.wa = p.rec?.arm || null; p.stop = p.wa ? I.ARMOR[p.wa.l - 1].stop : 0; p.guns = [-1, g]; p.slot = 1; p.ammo = [[0, 0], [d.mag, d.res]]; return; }
-    if (!p.at) { p.at = this.extSpot(this.x.home); p.part = null; } const K = p.K ??= I.copy(this.cfg.kit || { h: [null, null], a: null, i: [] }); I.even(K); /* no gun packed: there is the knife */ p.slot = K.h[0] ? 0 : 1; this.extPush(p);
+    if (p.local < 0 && !p.K) p.K = I.none(); if (p.local < 0 && !this.host) { p.guns = [-1, GI.hipoint]; p.slot = 1; p.ammo = [[0, 0], [0, 0]]; return; }
+    if (!p.at) { p.at = p.back || this.extHome(p); p.part = null; } const go = p.local >= 0 && I.going; p.hp0 ??= go ? go.hp || this.cfg.hp : 100; if (go && go.sc) p.sc = 1; const K = p.K ??= I.copy(go && go.kit || this.cfg.kit || I.none()); I.even(K); /* no gun packed: there is the knife */ p.slot = K.h[0] ? 0 : 1; this.extPush(p); p.first = 1;
+  },
+  // where somebody comes in: at the edge of the map, away from everybody else and from the ways out. A scav turns up anywhere
+  extHome(p) {
+    const W = this.world, B = W.bounds, U = [...this.ps.values()].filter(q => q !== p && !q.bot && q.at).map(q => q.alive ? [q.x, q.z] : q.at); let b = null, bs = -1e9; for (let i = 0; i < 70; i++) { const v = pick(W.parts_), s = this.extSpot(v), [x, z] = s, edge = Math.min(x - B[0], B[2] - x, z - B[1], B[3] - z), near = Math.min(140, ...U.map(q => hyp(q[0] - x, q[1] - z))), out = Math.min(120, ...this.x.out.map(c => hyp(c.x - x, c.z - z))), roof = !!W.ray(x, s[2] + 1.3, z, 0, 1, 0, 8), q = near * 1.2 + (p.sc ? 0 : out * .8 - Math.max(0, edge - 25) * 1.6) - (roof ? 25 : 0) + rand(25); if (q > bs) { bs = q; b = s; } } return b;
   },
   // the two guns in your hands are fired from p.guns and p.ammo, so those go back and forth with what the bag says
   extPull(p) { p.K.h.forEach((it, s) => { if (it) { it.m = p.ammo[s][0]; it.r = p.ammo[s][1]; if (it.l !== undefined) it.l = p.ammo[s][2] | 0; } }); if (p.wa) p.wa.hp = p.armor; if (p.K.a && p.K.a.hp <= 0) p.K.a = null; return p.K; },
-  extPush(p, now) { const K = I.even(p.K), was = p.slip ? -2 : p.guns?.[p.slot]; if (p.wa) p.wa.hp = p.armor; if (K.a && K.a.hp <= 0) K.a = null; p.wa = K.a || null; p.armor = K.a ? K.a.hp : 0; p.stop = K.a ? I.ARMOR[K.a.l - 1].stop : 0; p.slip = !K.h[1]; p.guns = K.h.map(it => it ? it.g : -1); if (p.slip) p.guns[1] = GI.hipoint; /* never seen, the knife is out */ p.ammo = K.h.map(it => it ? it.l !== undefined ? [it.m, it.r, it.l] : [it.m, it.r] : [0, 0]); if (now !== undefined && K.h[now]) p.slot = now; if (p.guns[p.slot] < 0) p.slot = p.guns[0] < 0 ? 1 : 0; p.shown = -1; for (const s of [p.slot ^ 1, p.slot]) if (K.h[s]) p.am[K.h[s].g] = K.h[s].am | 0; if ((p.slip ? -2 : p.guns[p.slot]) !== was) { p.rl = 0; p.cool = p.cooL = .35; p.adsF = 0; p.bloom = 0; p.gr = null; } this.extLoad(p); },
+  extPush(p, now) { const K = I.even(p.K), was = p.slip ? -2 : p.guns?.[p.slot]; if (p.wa) p.wa.hp = p.armor; if (K.a && K.a.hp <= 0) K.a = null; p.wa = K.a || null; p.armor = K.a ? K.a.hp : 0; p.stop = K.a ? I.ARMOR[K.a.l - 1].stop : 0; p.slip = !K.h[1]; p.guns = K.h.map(it => it ? it.g : -1); if (p.slip) p.guns[1] = GI.hipoint; /* never seen, the knife is out */ p.ammo = K.h.map(it => it ? it.l !== undefined ? [it.m, it.r, it.l] : [it.m, it.r] : [0, 0]); if (now !== undefined && K.h[now]) p.slot = now; if (p.guns[p.slot] < 0) p.slot = p.guns[0] < 0 ? 1 : 0; p.shown = -1; for (const s of [p.slot ^ 1, p.slot]) if (K.h[s]) p.am[K.h[s].g] = K.h[s].am | 0; if ((p.slip ? -2 : p.guns[p.slot]) !== was) { p.rl = 0; p.cool = p.cooL = .35; p.adsF = 0; p.bloom = 0; p.gr = null; } this.extLoad(p); if (!this.host && p.local >= 0) this.extSync(p); },
+  extSync(p) { this.x.kt = Math.max(this.x.kt, .12); p.arT = this.clock + .8; }, // a guest: the host hears about it in a moment
   extLoad(p) { p.kg = I.weight(p.K); p.pv = I.pace(p.kg); p.hv = p.pv * I.limp(p.hp); p.norun = p.kg > I.HEAVY; p.meds = p.K.i.filter(o => o.k === 'med').length; },
   extUseItem(p, it) {
     if (it.k === 'med') return this.bandage(p); if (it.k !== 'ammo') return false; this.extPull(p); const say = t => { this.hud.center(p.local, '', t); play('dry', .6); return false; }, s = [p.slot, p.slot ^ 1].find(s => p.K.h[s] && I.feeds(p.K.h[s].g) === it.a); if (s === undefined) return say(`You hold no gun that takes ${I.name(it).toLowerCase()}`); const h = p.K.h[s], d = I.def(h); if (h.r >= d.res) return say('That gun has all the ammo it can take'); I.load(it, h); if (!it.n && it.n !== undefined) I.take(p.K, it); this.extPush(p); play('magin', .9); this.hud.center(p.local, '', `${I.name(it)} for the ${d.name}`); return true;
@@ -100,7 +126,7 @@ export const Extract = {
   extIn(p, i, dt) {
     if (!p.alive) return i; { const h = p.K.h[p.slot]; if (h && !p.slip && (p.am[h.g] | 0) !== (h.am | 0)) { p.am[h.g] = h.am | 0; p.shown = -1; } } /* two of the same gun may have other things on them */ p.hv = (p.pv ?? 1) * I.limp(p.hp); if (i.heal || i.pad && i.streak === 3) this.bandage(p); i = { ...i, nade: false, tact: false, cook: false, tcook: false, streak: -1, sprint: i.sprint && !p.norun && !(p.band > 0) };
     if (i.reload && !p.slip && !(p.near && i.useHit) && p.ammo[p.slot][1] <= 0) { const it = p.K.i.find(o => o.k === 'ammo' && o.a === I.feeds(p.guns[p.slot])); if (it) this.extUseItem(p, it); } // out of spare rounds: a reload opens what is in the bag
-    if (p.band > 0) { if (i.fire || i.tap || i.melee || i.swap) { p.band = 0; this.hud.center(p.local, '', 'Bandage put away'); return i; } i.ads = i.reload = false; if ((p.band -= dt) <= 0) { const it = p.K.i.find(o => o.k === 'med'); p.band = 0; if (it) { this.extPull(p); I.take(p.K, it); this.extPush(p); p.hp = Math.min(100, p.hp + I.HEALS); play('mag', .7); } } } return i;
+    if (p.band > 0) { if (i.fire || i.tap || i.melee || i.swap) { p.band = 0; this.hud.center(p.local, '', 'Bandage put away'); return i; } i.ads = i.reload = false; if ((p.band -= dt) <= 0) { const it = p.K.i.find(o => o.k === 'med'); p.band = 0; if (it) { this.extPull(p); I.take(p.K, it); this.extPush(p); p.hp = Math.min(100, p.hp + I.HEALS); if (!this.host) this.net.send({ k: 'xh', i: p.id }); play('mag', .7); } } } return i;
   },
   extWait(p, dt) {
     const W = this.world, c = this.x.out.find(c => Math.abs(p.y - c.y) < 1.4 && hyp(c.x - p.x, c.z - p.z) < SPOT && W.clear(p.x, p.y + 1.2, p.z, c.x, c.y + 1.2, c.z)) || null; if (c !== p.spot) { if (c) play('rack', .5); p.spot = c; p.wt0 = 0; } if (!c) return;
@@ -110,42 +136,102 @@ export const Extract = {
     this.extWait(p, dt); if (this.over) return; p.near = null; p.prompt = ''; p.opn = 0; if (p.band > 0) { p.prompt = p.spot ? `Putting on a bandage. Out in ${Math.max(1, Math.ceil(WAIT - p.wt0))}` : 'Putting on a bandage'; p.opn = HEAL - p.band; p.opT = HEAL; return; }
     // the wait goes on by itself, also while you bandage or pick something up. One step outside and it starts over
     const at = this.x.out.find(c => c === p.spot); if (at) { p.opn = p.wt0; p.opT = WAIT; p.prompt = `Stay here: ${Math.max(1, Math.ceil(WAIT - p.wt0))}`; }
-    let b = null, bd = 1.8; for (const o of this.props.values()) if (o.it && Math.abs(o.y - p.y) < 1.5) { const d = hyp(o.x - p.x, o.z - p.z); if (d < bd) { bd = d; b = o; } } for (const o of this.x.bodies) if (Math.abs(o.y - p.y) < 1.5) { const d = hyp(o.x - p.x, o.z - p.z) - .3; if (d < bd) { bd = d; b = o; } } if (!b) return; const B = b.L ? b : b.body; if (B) { p.near = 1; p.prompt = `USE: search ${B.name}${B.L.length ? '' : ', nothing left'}`; if (i.useHit) this.x.look = B; return; }
+    // what is in front of your eyes counts more than what is closer to your feet
+    const ex = p.x, ey = p.y + p.eye, ez = p.z, D = this.dir(p.yaw, p.pitch), C = [], see = (o, r, w = 0) => { const dx = o.x - ex, dy = o.y + .08 - ey, dz = o.z - ez, h = hyp(dx, dz); if (h > r || o.y - p.y > 2.3 || p.y - o.y > .7) return; const l = hyp(dx, dy, dz) || 1, c = (dx * D.x + dy * D.y + dz * D.z) / l; if (c < .2 && h > .8) return; C.push([h * .5 + (1 - c) * 3.4 + w, o]); }; for (const o of this.props.values()) if (o.it) see(o, 1.9); for (const o of this.x.bodies) see(o, 1.9, -.12);
+    C.sort((a, b) => a[0] - b[0]); const b = C.slice(0, 4).find(([, o]) => hyp(o.x - ex, o.z - ez) < .7 || this.world.clear(ex, ey, ez, o.x, o.y + .16, o.z, true))?.[1]; if (!b) return; const B = b.L ? b : b.body; if (B) { p.near = 1; const busy = B.by && B.by !== p.id; p.prompt = busy ? `Somebody is searching ${B.name}` : `USE: search ${B.name}${B.L.length ? '' : ', nothing left'}`; if (i.useHit && !busy) this.extOpen(p, B); return; }
     const it = b.it, don = it.k === 'arm' && !p.K.a, free = don || it.k === 'gun' && !(p.K.h[0] && p.K.h[1]), fits = free || I.room(p.K.i, it); p.near = 1; p.prompt = fits ? `USE: take ${I.name(it)}  ${I.kg(it)} kg` : `No room for ${I.name(it)}`; if (!i.useHit) return; if (!fits) return play('dry', .7);
-    this.props.delete(b.id); this.extPull(p); if (don) { p.K.a = it; this.extPush(p); } else if (free) { p.K.h[p.K.h[1] ? 0 : 1] = it; this.extPush(p); } else { I.stow(p.K.i, it); this.extPush(p); } play(it.k === 'gun' ? 'rack' : 'mag', .7); this.hud.center(p.local, '', don ? `${I.name(it)} on` : free ? I.name(it) : `${I.name(it)} in your bag`);
+    if (this.host) { this.extGone(b.id); this.extGet(p, it); } else if (!(b.ask > this.clock)) { b.ask = this.clock + 1; this.net.send({ k: 'xt', i: p.id, id: b.id }); }
   },
+  extGet(p, it) {
+    const don = it.k === 'arm' && !p.K.a, free = don || it.k === 'gun' && !(p.K.h[0] && p.K.h[1]); this.extPull(p); if (don) p.K.a = it; else if (free) p.K.h[p.K.h[1] ? 0 : 1] = it; else if (!I.stow(p.K.i, it)) return void this.extDrop(p, it, .3); this.extPush(p); play(it.k === 'gun' ? 'rack' : 'mag', .7); this.hud.center(p.local, '', don ? `${I.name(it)} on` : free ? I.name(it) : `${I.name(it)} in your bag`);
+  },
+  // one at a time goes through somebody's things
+  extOpen(p, B) { if (this.host) { B.by = p.id; this.extBy(B); this.x.look = B; } else if (!(B.ask > this.clock)) { B.ask = this.clock + 1; this.net.send({ k: 'xs', i: p.id, b: B.id }); } },
+  extBy(B) { this.extCast({ t: 'xs', b: B.id, i: B.by | 0 }); },
+  // the bag says that something on this body was moved. done: it was closed again
+  extBody(B, done) { if (this.host) { if (done) { B.by = 0; } this.extCast(this.extB(B)); return; } this.net.send({ k: 'xl', i: this.locals[0].id, b: B.id, L: B.L, g: B.prop ? 0 : 1, d: done ? 1 : 0 }); if (done) B.by = 0; },
+  extB: B => ({ t: 'xb', b: B.id, n: B.name, p: [B.x, B.y, B.z].map(v => +v.toFixed(2)), L: B.L, pr: B.prop?.id || 0, g: B.prop ? B.L.indexOf(B.prop.it) : -1, by: B.by | 0, s: B.seed, tm: B.team }),
   // out of sight of the player, on this block. near: rather close to that spot, else as far from the player and the others as it gets
   extHide(v, pals = [], near = null) {
-    const p = this.locals[0], W = this.world; let s = null, sb = -1e9; for (let i = 0; i < 40; i++) { const t = v.randomPos(), d = hyp(t[0] - p.x, t[1] - p.z); if (!W.nav[W.cell(...t)] || d < 24 || d < 75 && W.clear(p.x, p.y + 1.6, p.z, t[0], 1.5, t[1])) continue; const f = near ? -hyp(t[0] - near[0], t[1] - near[1]) : Math.min(60, d) * .4 + Math.min(30, ...pals.map(q => hyp(q.x - t[0], q.z - t[1]))) + rand(8); if (f > sb) { sb = f; s = t; } } return s;
+    const W = this.world, U = this.extUs(); let s = null, sb = -1e9; for (let i = 0; i < 40; i++) { const t = v.randomPos(), d = Math.min(99, ...U.map(p => hyp(t[0] - p.x, t[1] - p.z))); if (!W.nav[W.cell(...t)] || d < 24 || d < 75 && this.extSeen(t[0], t[1])) continue; const f = near ? -hyp(t[0] - near[0], t[1] - near[1]) : Math.min(60, d) * .4 + Math.min(30, ...pals.map(q => hyp(q.x - t[0], q.z - t[1]))) + rand(8); if (f > sb) { sb = f; s = t; } } return s;
   },
+  extUs() { return [...this.ps.values()].filter(q => !q.bot && q.alive); }, // the people in the raid
+  extSeen(x, z) { const W = this.world, y = W.hAt(x, z) + 1.5; return this.extUs().some(p => hyp(x - p.x, z - p.z) < 75 && W.clear(p.x, p.y + 1.6, p.z, x, y, z)); },
   // who arrives and what they have on them. From here on they are one person: they go to sleep far away from the player and wake up where they were
-  extComes(v, n) {
-    const c = this.x.crew.find(c => c.v === v), l = RICH[v.id] ?? 1, here = [...this.ps.values()].filter(q => q.part === v && q.alive); n = Math.min(n, FULL - here.length - c.R.length); for (let i = 0; i < n; i++) { const s = this.extHide(v, [...here, ...c.R]) || v.randomPos(); let g = roll(Math.max(0, l - 1)); if (GUNS[g].rocket) g = GI.taco; const L = [], put = it => I.stow(L, it); if (Math.random() < .5) put({ k: 'med' }); if (Math.random() < .2) put({ k: 'med' }); if (Math.random() < .3) put({ k: 'ammo', a: I.feeds(g) }); if (Math.random() < .12) put(box(Math.max(0, l - 1))); if (Math.random() < .04) { const q = roll(l); put({ k: 'gun', g: q, m: Math.ceil(GUNS[q].mag * rand(.2, .8)), r: 0 }); } if (Math.random() < .35) put(anyPart()); if (Math.random() < .1) put(anyPart()); const am = I.dressUp({ g }, Math.random() < .35 ? Math.random() < .3 ? 2 : 1 : 0).am | 0, arm = Math.random() < .1 + l * .08 ? this.extVest(l) : null;
-      c.R.push({ x: s[0], z: s[1], hp: 100, name: this.botName(), seed: Math.floor(rand(9999)), arms: g, am, arm, L, bt: { luck: 0, push: rand(.15, 1), camp: Math.random() ** 1.3, nade: 0 } }); } // all of them equally good
+  extComes(v, n, sc = 1) {
+    const c = this.x.crew.find(c => c.v === v), l = sc ? Math.max(0, v.rich - 1) : Math.max(2, v.rich), here = [...this.ps.values()].filter(q => q.part === v && q.alive); n = Math.min(n, FULL - here.length - c.R.length); for (let i = 0; i < n; i++) { const s = this.extHide(v, [...here, ...c.R]) || v.randomPos(); let g = roll(Math.max(0, l - 1)); if (GUNS[g].rocket) g = GI.taco; const L = [], put = it => I.stow(L, it); if (Math.random() < .5) put({ k: 'med' }); if (Math.random() < .2) put({ k: 'med' }); if (Math.random() < .3) put({ k: 'ammo', a: I.feeds(g) }); if (Math.random() < .12) put(box(Math.max(0, l - 1))); if (Math.random() < .04) { const q = roll(l); put({ k: 'gun', g: q, m: Math.ceil(GUNS[q].mag * rand(.2, .8)), r: 0 }); } if (Math.random() < .3) put(anyPart()); for (let k = Math.random() * 3 | 0; k-- > 0;) put(junk('any', v.rich)); if (!sc) put(junk('rich', v.rich)); const am = I.dressUp({ g }, Math.random() < .35 ? Math.random() < .3 ? 2 : 1 : 0).am | 0, arm = Math.random() < (sc ? .06 : .4) + l * .08 ? this.extVest(l) : null, fl = Math.random() < (sc ? .3 : .75) ? 1 : 0;
+      c.R.push({ x: s[0], z: s[1], hp: 100, sc, fl, name: this.botName(), seed: Math.floor(rand(9999)), arms: g, am, arm, L, bt: { luck: 0, push: rand(.15, 1), camp: Math.random() ** 1.3, nade: 0 } }); } // all of them equally good
   },
   extCrew(dt) {
-    const p = this.locals[0], W = this.world; if (!p) return; const old = RAID - this.time; this.x.plan = this.x.plan.filter(w => w.t > old || (this.extComes(w.v, w.n), false));
-    for (const q of [...this.ps.values()]) if (q.fallen && !q.alive && (q.deadT < 1 || q.ch.rag?.done)) this.extLie(q);
+    const W = this.world, U = this.extUs(), old = RAID - this.time; let ros = 0; this.x.plan = this.x.plan.filter(w => w.t > old || (this.extComes(w.v, w.n, w.sc), false));
+    for (const q of [...this.ps.values()]) if (q.fallen && !q.alive && (q.deadT < 1 || q.ch.rag?.done)) { this.extLie(q); ros = 1; } let up = 0; for (const q of this.ps.values()) if (q.bot && q.alive) up++;
     for (const c of this.x.crew) {
-      const d = W.away(c.v, p.x, p.z); c.on = c.on ? d < SLEEP : d < WAKE; if (!c.on) { for (const q of [...this.ps.values()]) if (q.part === c.v && q.alive) { if (q.wa) q.wa.hp = q.armor; c.R.push({ ...q.rec, x: q.x, z: q.z, hp: q.hp }); this.remove(q.id); } continue; }
-      if (!c.R.length || (c.t -= dt) > 0) continue; c.t = .3; const r = c.R[0], D = hyp(r.x - p.x, r.z - p.z); let s = [r.x, r.z]; if (D < 16 || D < 75 && W.clear(p.x, p.y + 1.6, p.z, r.x, 1.5, r.z)) s = this.extHide(c.v, [], s); /* nobody appears in front of your eyes */ if (!s) continue;
-      c.R.shift(); const q = this.add({ name: r.name, seed: r.seed, bot: true, team: 1 }); q.rec = r; q.part = c.v; q.bt = { ...r.bt }; q.arms = r.arms; q.at = s; this.spawn(q); q.hp = r.hp;
-    }
+      const d = Math.min(1e3, ...U.map(p => W.away(c.v, p.x, p.z))); c.on = c.on ? d < SLEEP : d < WAKE; if (!c.on) { for (const q of [...this.ps.values()]) if (q.part === c.v && q.alive) { if (q.wa) q.wa.hp = q.armor; c.R.push({ ...q.rec, x: q.x, z: q.z, hp: q.hp }); this.remove(q.id); ros = 1; up--; } continue; }
+      if (!c.R.length || up >= AWAKE || (c.t -= dt) > 0) continue; c.t = .3; const r = c.R[0], D = Math.min(99, ...U.map(p => hyp(r.x - p.x, r.z - p.z))); let s = [r.x, r.z]; if (D < 16 || this.extSeen(r.x, r.z)) s = this.extHide(c.v, [], s); /* nobody appears in front of your eyes */ if (!s) continue;
+      c.R.shift(); const q = this.add({ name: r.name, seed: r.seed, bot: true, team: 1, sc: r.sc }); q.rec = r; q.part = c.v; q.bt = { ...r.bt }; q.arms = r.arms; q.at = s; this.sendRoster(); ros = 0; this.spawn(q); q.hp = r.hp; up++;
+    } if (ros) this.sendRoster();
   },
   // somebody dies: the gun lies next to them, and it is among the things you find when you search them
   extFell(at, g) {
-    if (!at.bot || at.fallen) return; at.fallen = 1; const L = [], am = at.am?.[g] | 0, gun = { k: 'gun', g, ...(am ? { am } : {}), m: Math.max(0, at.ammo[at.slot][0]), r: Math.random() < .5 ? 0 : Math.round(Math.min(GUNS[g].res, GUNS[g].mag * rand(.2, .8))) }; I.stow(L, gun); if (at.wa && at.armor >= 1) { at.wa.hp = at.armor; I.stow(L, at.wa); } for (const it of at.rec?.L || []) I.stow(L, it); const B = at.body = { name: at.name, x: at.x, y: at.y, z: at.z, L }; B.prop = this.extDrop(at, gun, .45); B.prop.body = B; this.x.bodies.push(B);
+    if (at.fallen) return; at.fallen = 1; const L = [], am = at.am?.[g] | 0; let gun = null; if (at.bot) { gun = { k: 'gun', g, ...(am ? { am } : {}), ...(at.rec?.fl ? { fl: 1 } : {}), m: Math.max(0, at.ammo[at.slot][0]), r: Math.random() < .5 ? 0 : Math.round(Math.min(GUNS[g].res, GUNS[g].mag * rand(.2, .8))) }; I.stow(L, gun); if (at.wa && at.armor >= 1) { at.wa.hp = at.armor; I.stow(L, at.wa); } for (const it of at.rec?.L || []) I.stow(L, it); }
+    else { if (at.local >= 0) this.extPull(at); const K = I.copy(at.K || I.none()); gun = K.h[at.slot] || K.h[1]; if (K.a) K.a.hp = Math.max(1, Math.round(at.armor)); for (const it of [...K.h, K.a, ...K.i]) if (it && !(it.k === 'arm' && at.armor < 1)) I.stow(L, it, I.COLS, 12); }
+    const B = at.body = { id: at.id, name: at.name, x: at.x, y: at.y, z: at.z, L, seed: at.seed, team: at.team }; if (gun) { B.prop = this.extDrop(at, gun, .45); B.prop.body = B; } this.x.bodies.push(B); this.extCast(this.extB(B));
   },
-  extTook(B, it) { if (B.prop?.it === it) { this.props.delete(B.prop.id); B.prop = null; } },
+  extTook(B, it) { if (B.prop?.it === it) { this.host ? this.extGone(B.prop.id) : this.props.delete(B.prop.id); B.prop = null; } },
   // the body stays for the whole raid
-  extLie(q) { const ch = q.ch, x = ch.rag?.x, B = q.body; if (x && B) { B.x = x[0]; B.z = x[2]; B.y = Math.max(0, x[1] - .12); } if (q.tag) q.tag.removeFromParent(); this.untag(q); ch.layer(0); if (ch.hand) ch.hand.visible = false; if (ch.hand2) ch.hand2.visible = false; ch.root.visible = true; (this.corpses ??= []).push({ ch, t: 1e9 }); if (B) B.ch = ch; this.ps.delete(q.id); },
+  extLie(q) { const ch = q.ch, x = ch.rag?.x, B = q.body; if (x && B) { B.x = x[0]; B.z = x[2]; B.y = x[1] - .12; } if (q.tag) q.tag.removeFromParent(); this.untag(q); ch.layer(0); if (ch.hand) ch.hand.visible = false; if (ch.hand2) ch.hand2.visible = false; ch.root.visible = true; (this.corpses ??= []).push({ ch, t: 1e9 }); if (B) B.ch = ch; this.ps.delete(q.id); },
+  // somebody who fell before you came
+  extWas(B) { const ch = B.ch = new Character(outfit(B.team, B.seed, false)); this.scene.add(ch.root); ch.root.position.set(B.x, B.y + .1, B.z); ch.root.rotation.y = B.seed; ch.update(.016, { alive: true, speed: 0 }); ch.die(this.world, { vx: 0, vz: 0, dx: Math.sin(B.seed), dz: Math.cos(B.seed), power: 1 }); (this.corpses ??= []).push({ ch, t: 1e9 }); },
   extThink(p, dt) { const W = this.world, B = this.bots, v = p.part; if (!v) return; if (p.reel > this.clock) return this.halt(p, dt); /* just got stabbed */ this.world = v; this.bots = this.x.boards.get(v); try { think(this, p, dt); } finally { this.x.boards.set(v, this.bots); this.bots = B; this.world = W; } },
+  // host
   extTick(dt) {
-    const p = this.locals[0]; this.extCrew(dt); if (this.over || !p) return; { const was = this.time; this.time = Math.max(0, was - dt); for (const [s, t] of [[300, '5 MINUTES LEFT'], [60, '1 MINUTE LEFT']]) if (was > s && this.time <= s) { this.hud.center(p.local, t, ''); play('rack', .6); } } if ((this.x.t -= dt) <= 0 && p.alive) { this.x.t = .3; this.extLoad(p); for (const b of this.x.bodies) if (b.ch) { const d = hyp(b.x - p.x, b.z - p.z); b.ch.root.visible = d < 60; if (d < 60) b.ch.lod(d); } } if (!p.alive && this.clock - (p.deadAt ?? this.clock) > 3.4) this.extEnd(p, 0, '', this.x.late); else if (this.time <= 0 && p.alive) { this.x.late = 1; p.safe = 0; this.damage(p, 9999, p, 'Too late'); }
+    this.extCrew(dt); const was = this.time; this.time = Math.max(0, was - dt); if ((this.x.bt = (this.x.bt || 0) - dt) <= 0) { this.x.bt = .4; const W = this.world, n = nightly(this.tod); for (const q of this.ps.values()) if (q.bot) q.tl = !!q.rec?.fl && (n > .55 || W.inside(q.x, q.y + 1.2, q.z) > .5); for (const B of this.x.bodies) if (B.by) { const p = this.ps.get(B.by); if (!p?.alive || hyp(p.x - B.x, p.z - B.z) > 4.5) { B.by = 0; this.extBy(B); } } }
+    if (this.time <= 0) for (const p of this.extUs()) { p.safe = 0; this.damage(p, 9999, p, 'Too late'); }
   },
-  extEnd(p, ok, name = '', late = 0) { if (this.over) return; const K = this.extPull(p); this.end({ ext: 1, ok, name, late, kills: p.kills, worth: ok ? I.worth(K) : 0, kit: ok ? I.copy(K) : null, hp: Math.max(1, Math.ceil(p.hp)), t: RAID - this.time }); },
+  extHour() { this.tod = ((this.cfg.tod ?? 13) + (RAID - this.time) / 3600 * SPEED) % 24; },
+  // everybody, every frame
+  extUpd(dt) {
+    const p = this.locals[0]; this.extHour(); if (!p || this.over) return; p.tl = p.alive && !p.slip && !p.loff && !!p.K?.h[p.slot]?.fl; const t = this.time, w = this.x.was ?? t; this.x.was = t; for (const [s, m] of [[300, '5 MINUTES LEFT'], [60, '1 MINUTE LEFT']]) if (w > s && t <= s) { this.hud.center(p.local, m, ''); play('rack', .6); }
+    if (!this.host && (this.x.kt > 0 && (this.x.kt -= dt) <= 0 || (this.x.kl = (this.x.kl || 0) + dt) > 4)) { this.x.kl = this.x.kt = 0; if (p.alive && p.first) this.net.send({ k: 'xk', i: p.id, K: this.extPull(p), v: p.wa !== this.x.wa ? 1 : 0 }); this.x.wa = p.wa; }
+    if ((this.x.t -= dt) <= 0 && p.alive) { this.x.t = .3; this.extLoad(p); for (const b of this.x.bodies) { const d = hyp(b.x - p.x, b.z - p.z); if (!b.ch && b.old && d < 45) this.extWas(b); if (b.ch) { b.ch.root.visible = d < 60; if (d < 60) b.ch.lod(d); } } } if (!p.alive && p.deadAt !== undefined && this.clock - p.deadAt > 3.4) this.extEnd(p, 0, '', t <= 1);
+  },
+  extEnd(p, ok, name = '', late = 0) { if (this.over) return; const K = this.extPull(p), r = { ext: 1, ok, name, late: late ? 1 : 0, sc: p.sc ? 1 : 0, bad: p.bad | 0, kills: p.kills, worth: ok ? I.worth(K) : 0, kit: ok ? I.copy(K) : null, hp: Math.max(1, Math.ceil(p.hp)), t: RAID - this.time }; if (!this.host && ok) this.net.send({ k: 'xe', i: p.id }); this.on({ t: 'end', r }); },
+  /* ---------- who shoots whom ---------- */
+  // a is the one who does it. Scavs leave each other alone, also the real ones, until one of those shoots at them. People who came in together from a private room are on one side
+  extFoe(a, b) { if (a === b) return false; if (a.bot && b.bot) return !!a.sc !== !!b.sc; if (a.bot) return !(a.sc && b.sc && !b.bad); return b.bot || !!this.cfg.pub; },
+  extHit(t, by) { if (by && !by.bot && by.sc && t.bot && t.sc && by !== t) { by.bad = (by.bad | 0) + (t.hp <= 0 ? 1 : 0) || 1; } },
+  // how far somebody can be made out: not far in the dark, unless they have a light on or shoot
+  extDim(q) { if (q.tl) return 75; const d = Math.max(nightly(this.tod) * .78, this.x.W.inside(q.x, q.y + 1.2, q.z) * .8); return q.last > this.clock - .6 ? 55 : 75 - 61 * d * (q.crouch || q.prone ? 1.06 : 1); },
+  /* ---------- online ---------- */
+  // a line takes no more than 16 kB at once, so what lies around comes in pieces after the first word
+  extHi(send) { const s = this.extSt(), n = 70; for (let i = 0; i < s.l.length; i += n) send({ k: 'ev', e: { t: 'xm', l: s.l.slice(i, i + n) } }); for (const b of s.b) send({ k: 'ev', e: { ...b, old: 1 } }); },
+  extSt() { return { o: this.x.out.map(c => [c.x, c.y, c.z, c.v.i]), l: [...this.props.values()].filter(o => o.it).map(o => [this.extRow(o), o.it]), b: this.x.bodies.map(this.extB), t: this.time }; },
+  extLoadSt(s) { this.time = s.t; for (const c of this.x.out) c.g.removeFromParent(); this.x.out = s.o.map(([x, y, z, i]) => this.extMark({ x, y, z, v: this.world.parts_.find(v => v.i === i) || this.world.parts_[0] })); for (const [r, it] of s.l) if (I.good(it)) this.extLay(r, it); for (const e of s.b) { this.extOn(e); this.x.bodies.at(-1).old = 1; } this.extHour(); },
+  // what the host says
+  extOn(e) {
+    if (e.t === 'xm') { if (Array.isArray(e.l)) for (const [r, it] of e.l) if (I.good(it)) this.extLay(r, it); } else if (e.t === 'xi') { if (I.good(e.it)) this.extLay(e.o, e.it); } else if (e.t === 'xo') this.props.delete(e.id); else if (e.t === 'xg') { const p = this.ps.get(e.i); if (p?.local >= 0 && p.alive) this.extGet(p, e.it); }
+    else if (e.t === 'xs') { const B = this.x.bodies.find(b => b.id === e.b), p = this.locals[0]; if (!B) return; B.by = e.i; if (p && e.i === p.id && p.alive) this.x.look = B; }
+    else if (e.t === 'xb') { let B = this.x.bodies.find(b => b.id === e.b); if (B && B.by === this.locals[0]?.id && e.by === B.by) return; /* it is open here, this side knows better */ if (!B) { B = { id: e.b, name: e.n, seed: e.s, team: e.tm, x: e.p[0], y: e.p[1], z: e.p[2], old: e.old }; this.x.bodies.push(B); const q = this.ps.get(e.b); if (q) { q.body = B; q.fallen = 1; } } B.L = e.L; B.by = e.by; const o = this.props.get(e.pr); B.prop = o || null; if (o) { o.body = B; if (e.L[e.g]) o.it = e.L[e.g]; } }
+    else return false; return true;
+  },
+  // what a guest says. p: theirs
+  extGuest(p, m) {
+    const it = I.good(m.it), B = this.x.bodies.find(b => b.id === m.b); switch (m.k) {
+      case 'xk': { const K = I.kit(m.K); p.K = K; p.am = {}; for (const h of K.h) if (h) p.am[h.g] = h.am | 0; if (!K.a) { p.wa = null; p.armor = p.stop = 0; } else { p.armor = m.v || !p.wa ? K.a.hp : Math.min(p.armor, K.a.hp); p.wa = K.a; p.stop = I.ARMOR[K.a.l - 1].stop; } break; }
+      case 'xd': if (it && Array.isArray(m.at) && m.at.every(Number.isFinite) && hyp(m.at[0] - p.x, m.at[2] - p.z) < 6) this.extDrop({ x: m.at[0], y: m.at[1], z: m.at[2] }, it, .3); break;
+      case 'xt': { const o = this.props.get(m.id | 0); if (o?.it && !o.body && p.alive && hyp(o.x - p.x, o.z - p.z) < 4) { this.extGone(o.id); this.extCast({ t: 'xg', i: p.id, it: o.it }); } break; }
+      case 'xs': if (B && !B.by && p.alive) { B.by = p.id; this.extBy(B); } break;
+      case 'xl': if (B && B.by === p.id && Array.isArray(m.L)) { B.L = m.L.slice(0, 60).map(a => { const g = I.good(a); if (g) { g.x = a.x | 0; g.y = a.y | 0; } return g; }).filter(Boolean); if (B.prop) { if (m.g) { this.extGone(B.prop.id); B.prop = null; } else { const g = B.L.find(q => q.k === 'gun' && q.g === B.prop.it.g); if (g) B.prop.it = g; } } if (m.d) B.by = 0; this.extCast(this.extB(B)); } break;
+      case 'xh': p.hp = Math.min(100, p.hp + I.HEALS); break; case 'xe': this.remove(p.id); this.sendRoster(); break; default: return false;
+    } return true;
+  },
+  // the host is gone and this side goes on: what lies there is known, who is asleep somewhere is not, so those come again
+  extCarry() { const p = this.locals[0]; return { ...this.extSt(), p: p?.alive ? { kit: I.copy(this.extPull(p)), hp: p.hp, sc: p.sc, back: [p.x, p.z] } : null, bots: [...this.ps.values()].filter(q => q.bot && q.alive).map(q => ({ x: q.x, z: q.z, sc: q.sc })) }; },
+  extResume(s) {
+    this.nid = Math.max(this.nid, ...s.l.map(q => q[0][0] - 1999), 1); this.extLoadSt(s); for (const b of this.x.bodies) b.by = 0; const L = this.world.parts_, old = RAID - this.time, any = n => [...L].sort(() => Math.random() - .5).slice(0, n); for (const [t, n, a, b] of WAVES) if (t > old) for (const v of any(n)) this.x.plan.push({ t, v, sc: 1, n: a + Math.floor(Math.random() * (b - a + 1)) }); for (const v of any(5)) this.x.plan.push({ t: 0, v, sc: 1, n: 2 }); for (const q of s.bots) this.x.plan.push({ t: 0, v: this.world.partAt(q.x, q.z), sc: q.sc ? 1 : 0, n: 1 });
+  },
   extMarks() { return []; }, // the ways out are only on the map in the bag
   // guests of a far away block do not have to be drawn
-  extFar(o) { const p = this.locals[0]; return !!p && hyp(o.x - p.x, o.z - p.z) > 48; },
+  extFar(o) { const p = this.locals[0]; return !!p && hyp(o.x - p.x, o.z - p.z) > (o.it.k === 'junk' ? phone ? 16 : 26 : 48); },
   extClose() { for (const c of this.x.out) c.g.removeFromParent(); },
 };

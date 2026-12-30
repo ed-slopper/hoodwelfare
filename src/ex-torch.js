@@ -1,0 +1,22 @@
+// Flashlights in Extraction. Yours is the light that also shines in zombies: it throws shadows. The two nearest other people with one on get a plain light each,
+// and everybody else's shows as a glare when it points your way.
+import * as THREE from 'three';
+import { phone } from './touch.js';
+import { torchMesh } from './ex-junk.js';
+import { gunMesh, GUNS } from './models.js';
+import { bit } from './kit.js';
+let GLARE; const glare = () => { if (GLARE) return GLARE; const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,250,235,1)'); r.addColorStop(.12, 'rgba(255,244,215,.75)'); r.addColorStop(.35, 'rgba(255,236,200,.16)'); r.addColorStop(1, 'rgba(255,236,200,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return GLARE = t; };
+// where it sits on a gun: beside the place of the laser
+const at = {}; const seat = g => at[g] ??= (() => { const q = gunMesh(g, 0, bit('laser')).getObjectByName('beam')?.position, p = q ? q.clone() : new THREE.Vector3(0, -.01, -.3); p.x += .024; p.z += .02; p.y += .004; return p; })();
+export function torchOn(v, p) { const h = p.K?.h[p.slot], has = !!h?.fl && !p.slip && v.gi === h.g; if (!has) { v.tm?.removeFromParent(); return; } const m = v.tm ??= torchMesh(true); if (m.parent !== v.gunG || v.tmg !== v.gi) { v.gunG.add(m); m.position.copy(seat(v.gi)); v.tmg = v.gi; m.traverse(o => o.layers.mask = v.gunG.children[0]?.children[0]?.layers.mask ?? 1); } m.lit(!p.loff); }
+export class Torches {
+  constructor(scene) { this.g = new THREE.Group(); scene.add(this.g); this.L = phone ? [] : [0, 1].map(() => { const l = new THREE.SpotLight(0xfff0d8, 0, 34, .42, .85, .8); this.g.add(l, l.target); return l; }); this.S = [...Array(6)].map(() => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glare(), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); s.visible = false; this.g.add(s); return s; }); this.g.visible = false; for (const l of this.L) l.visible = false; }
+  // before a raid the lights are switched into the shaders, after it out of them
+  use(on) { this.g.visible = on; for (const l of this.L) { l.visible = on; l.intensity = 0; } }
+  update(G, me, cam) {
+    const A = []; for (const p of G.ps.values()) if (p !== me && p.alive && p.tl) { const d = Math.hypot(p.x - cam.x, p.z - cam.z); if (d < 90) A.push([d, p]); } A.sort((a, b) => a[0] - b[0]);
+    this.L.forEach((l, i) => { const q = A[i]; if (!q || q[0] > 45) { l.intensity = 0; return; } const p = q[1], d = G.dir(p.yaw, p.pitch || 0), y = p.y + (p.crouch ? .95 : 1.34); l.position.set(p.x + d.x * .7, y, p.z + d.z * .7); l.target.position.set(p.x + d.x * 9, y + d.y * 9, p.z + d.z * 9); l.intensity = 22; });
+    this.S.forEach((s, i) => { const q = A[i]; if (!q) { s.visible = false; return; } const p = q[1], d = G.dir(p.yaw, p.pitch || 0), y = p.y + (p.crouch ? .95 : 1.34), x = p.x + d.x * .62, z = p.z + d.z * .62, vx = cam.x - x, vy = cam.y - y, vz = cam.z - z, r = Math.hypot(vx, vy, vz) || 1, f = Math.max(0, (vx * d.x + vy * d.y + vz * d.z) / r); s.visible = f > .05; s.position.set(x, y, z); s.scale.setScalar(.12 + f ** 6 * Math.min(2.6, .5 + r * .05)); s.material.opacity = .25 + .75 * f ** 3; });
+  }
+}
+void GUNS;
