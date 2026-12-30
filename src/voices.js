@@ -6,12 +6,12 @@ const CALL = new Set(['reload', 'out', 'there', 'upstairs', 'behind', 'two', 'on
 const WON = ['gothim', 'gothim', 'gothim', 'hedone', 'hedone', 'sitdown', 'sitdown', 'staydown', 'staydown', 'onedown', 'onedown', 'cousin', 'forty', 'pockets'];
 export const Voices = {
   // host: p says k, with this chance. Nobody talks non-stop and nobody repeats what was just said. to: the one player it is meant for
-  bark(p, k, chance = 1, to = 0) { const c = this.clock, S = this.vos ??= {}; if (this.dad || this.over || !this.host || c < (p.vot || 0) || c < (S.any || 0) || c < (S[k] || 0) || Math.random() > chance) return false; p.vot = c + rand(5, 9); S.any = c + .9; S[k] = c + 9; this.emit({ t: 'vo', i: p.id, k: TALK.indexOf(k), o: to }); return true; },
+  bark(p, k, chance = 1, to = 0) { const c = this.clock, S = this.vos ??= {}; if (this.dad || this.ext || this.over || !this.host || c < (p.vot || 0) || c < (S.any || 0) || c < (S[k] || 0) || Math.random() > chance) return false; p.vot = c + rand(5, 9); S.any = c + .9; S[k] = c + 9; this.emit({ t: 'vo', i: p.id, k: TALK.indexOf(k), o: to }); return true; },
   // everybody calls their shot. A player always does, bots now and then
-  kobe(p) { if (this.over || !this.host) return; if (p.bot) return void this.bark(p, 'kobe', .6); p.vot = this.clock + 3; this.emit({ t: 'vo', i: p.id, k: TALK.indexOf('kobe'), o: 0 }); },
+  kobe(p) { if (this.ext || this.over || !this.host) return; if (p.bot) return void this.bark(p, 'kobe', .6); p.vot = this.clock + 3; this.emit({ t: 'vo', i: p.id, k: TALK.indexOf('kobe'), o: 0 }); },
   // said no matter who spoke last
-  voice(p, k) { if (this.over || !this.host || !p.alive) return; p.vot = Math.max(p.vot || 0, this.clock + 3); this.emit({ t: 'vo', i: p.id, k: TALK.indexOf(k), o: 0 }); },
-  slapTalk(p) { if (this.dad || this.clock < (p.vsl || 0) || p.bot && Math.random() < .4) return true; p.vsl = this.clock + 1.6; p.vot = this.clock + 3; (this.voq ??= []).push([this.clock + .22, p, 'slap']); return true; },
+  voice(p, k) { if (this.ext || this.over || !this.host || !p.alive) return; p.vot = Math.max(p.vot || 0, this.clock + 3); this.emit({ t: 'vo', i: p.id, k: TALK.indexOf(k), o: 0 }); },
+  slapTalk(p) { if (this.dad || this.ext || this.clock < (p.vsl || 0) || p.bot && Math.random() < .4) return true; p.vsl = this.clock + 1.6; p.vot = this.clock + 3; (this.voq ??= []).push([this.clock + .22, p, 'slap']); return true; },
   voHurt(t, by, was) { if (was >= 50 && t.hp < 50) this.bark(t, pick(['hit', 'hit', 'hit', 'leg', 'leg']), .3); else if (t.hp < 30 && was >= 30 && by?.alive && by !== t && !this.ffa) this.bark(by, 'oneshot', .3); },
   voKill(t, by, head, streak) { if (by && by !== t && by.alive && !streak && Math.random() < .4) (this.voq ??= []).push([this.clock + rand(.35, .7), by, head && Math.random() < .6 ? 'dome' : pick(WON)]); this.bark(t, pick(['gotme', 'gotme', 'gotme', 'mama', 'newshoes']), .22); },
   // a bot has seen somebody new: what a player on its team should know

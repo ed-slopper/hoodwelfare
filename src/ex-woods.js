@@ -20,6 +20,8 @@ const paint = (x, z, h, ny) => { const n = noise(x / 5, z / 5) * .6 + noise(x / 
 // where nothing may grow
 const open = (x, z, m = 0) => track(x, z) < 3.2 + m || PADS.some(([a, b, r]) => Math.hypot(x - a, z - b) < r * .86 + m) || height(x, z) < WATER + .75;
 Object.assign(World.prototype, {
+  // what the forest floor is under your feet: leaves and grass, dirt on the tracks, nothing where somebody built something on it
+  softAt(x, y, z) { return this.id === 'ex' && x > X0 + 2 && x < X1 && z > Z0 && z < Z1 - 2 && Math.abs(y - height(x, z)) < .3 ? track(x, z) < 2.6 ? 'dirt' : 'grass' : ''; },
   xWoods(n) {
     const [a, b, c, d] = this.bounds, E = this.E, x0 = Math.max(X0, a), x1 = Math.min(X1, c), z0 = Math.max(Z0, b), z1 = Math.min(Z1, d); this.xLand(x0, z0, x1, z1, height, paint, 2); const land = [x0, z0, x1, z1]; this.xStreets(['dirt', '#8f8668'], [land]);
     const kept = [], ok = (x, z, r) => kept.every(q => (q[0] - x) ** 2 + (q[1] - z) ** 2 > r * r); for (let i = 0; i < n * (phone ? .55 : 1); i++) { const x = x0 + 2 + E() * (x1 - x0 - 4), z = z0 + 2 + E() * (z1 - z0 - 4), th = noise(x / 21 + 40, z / 21); if (E() > .25 + th * 1.1 || open(x, z) || !ok(x, z, 2.6 + (1 - th) * 2.6) || this.col.some(q => x > q.x0 - 1.2 && x < q.x1 + 1.2 && z > q.z0 - 1.2 && z < q.z1 + 1.2)) continue; kept.push([x, z]); this.xPine(x, z, 9 + E() * 8); }

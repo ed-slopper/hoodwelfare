@@ -52,7 +52,7 @@ function* survey(W) {
   for (let c = 0; c < N; c++) if (rug[c] > 0 && rug[c] >= top[0][c] && roof[c] > 0) lay[0][c] = 8; F.ok = true;
 }
 const cellOf = (F, x, z) => clamp(Math.floor((z - F.z0) * C), 0, F.h - 1) * F.w + clamp(Math.floor((x - F.x0) * C), 0, F.w - 1);
-export function floorAt(W, x, y, z) { const F = floors.get(W); if (!F?.ok) return 'asphalt'; const c = cellOf(F, x, z), k = F.lay[y < .5 ? 0 : y < 2.5 ? 1 : 2][c] || (y < .5 ? 2 : y < 2.5 ? F.lay[0][c] || 6 : 3); return FLOOR[k - 1]; }
+export function floorAt(W, x, y, z) { const F = floors.get(W); if (!F?.ok) return 'asphalt'; const c = cellOf(F, x, z), l = F.lay[y < .5 ? 0 : y < 2.5 ? 1 : 2][c], wild = !l && W.softAt?.(x, y, z), k = l || (y < .5 ? 2 : y < 2.5 ? F.lay[0][c] || 6 : 3); return wild || FLOOR[k - 1]; }
 export const roofed = (W, x, y, z) => { const F = floors.get(W); return !!F?.ok && F.roof[cellOf(F, x, z)] > y + .9; };
 
 /* ---------- one map's sound while it is played ---------- */

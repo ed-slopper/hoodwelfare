@@ -38,6 +38,13 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Thermal scope', 'People glow hot in a cold gray picture, also through smoke and in the dark. In multiplayer it is the last optic a gun opens. In Extraction it is rare, or The Bondsman sells it once you did his jobs.'],
+  ['Magazines in Extraction', 'A gun only has what is in its magazine, so carry spare ones. R puts in the fullest you have. Without a fuller one the magazine comes out and loose rounds go in one by one. Drag ammo onto a magazine to fill it.'],
+  ['Four sellers and their jobs', 'The shop has four people now, each with a few guns ready to go. Do their jobs and they sell you better things.'],
+  ['Guns and armor wear out', 'What you find has been used. A worn gun misfires or jams, press R to clear it. Repair things in your stash.'],
+  ['Backpacks', 'Three sizes, with their own space inside. Find them, take them off somebody or buy one.'],
+  ['The stash has a size', '180 squares, and twice that from level 30 or for $5,000,000. Nothing you already had is gone.'],
+  ['Quieter in Extraction', 'Nobody shouts about reloading any more, and grass sounds like grass.'],
   ['The flashlight is on G', 'In Extraction G turns the light on your gun on and off. T is only for the laser. When you run, the beam goes where you are running.'],
   ['Extraction: Online and Single Player', 'Single Player is only you and the bots, with a stash, money and a scav of its own. The Stash button puts the stash and the shop away together, and the picture turns to night when you pick the night raid.'],
   ['See who goes in', 'The first click on Go in shows you with what you packed, drag to turn around. Click again to start. The Scav run shows the scav and what they carry the same way.'],

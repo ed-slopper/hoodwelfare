@@ -64,6 +64,17 @@ const holo = (G, y, z) => {
   G.box(.026, .0085, .0016, 0, y + .0085, z + .0412, '#26292d', S.poly, 0, .0006); G.screw(y - .0008, z + .018, .0164, .0024, '#5b5f64', 'hex'); G.box(.009, .0008, .008, 0, y + .0141, z - .009, '#1d2a33', S.eye, 0, 0);
   return { eye: y + .0335, win: [.0422, .0385], wz: z - .029, tilt: -.05 };
 };
+/* thermal: a square housing with a screen at the back and a wide round lens in front, hollow. eye line: y + .0345 */
+const therm = (G, y, z) => {
+  const e = y + .0345; { const o = rr(.0535, .0475, .0055, e, new THREE.Shape()); o.holes.push(rr(.0425, .036, .0025, e, new THREE.Path())); G.pz(o, z - .036, z + .022, BODY, anod, .0014, 8); }
+  { const o = rr(.0505, .0445, .005, e, new THREE.Shape()); o.holes.push(rr(.0445, .038, .003, e, new THREE.Path())); G.pz(o, z + .0215, z + .034, '#101112', S.rubber, .0012, 8); }
+  { const o = rr(.05, .046, .006, e, new THREE.Shape()), h = new THREE.Path(); h.absarc(0, e, .0285, 0, Math.PI * 2); G.lathe([[z - .061, .0285], [z - .061, .0312], [z - .0598, .0318], [z - .0465, .0318], [z - .045, .0308], [z - .0355, .0298], [z - .0355, .0285]], 0, e, BODY, anod, 36); }
+  G.lathe([[z - .0605, .0283], [z - .0595, .029], [z - .0585, .0283]], 0, e, '#8a5a24', S.bright, 30);
+  for (let i = 0; i < 7; i++) G.box(.04, .0016, .0024, 0, e + .0243, z - .029 + i * .0062, MATT, anod, 0, .0005); for (const m of [-1, 1]) for (let i = 0; i < 4; i++) G.box(.0012, .024, .0026, m * .0271, e + .002, z - .03 + i * .0062, MATT, anod, 0, .0004);
+  for (const k of [0, 1, 2]) G.side(.0032, .0014, -.0274, e + .011 - k * .0095, z + .009, ['#b3261c', '#2c2f33', '#2c2f33'][k], S.rubber, 14); G.knob(.0268, e + .004, z + .008, .0072, .0062, 1); G.side(.0062, .005, .0285, e - .0125, z + .009, '#24272a', anod, 20);
+  G.ex([[z - .034, y + .0005], [z + .02, y + .0005], [z + .02, y + .0075], [z + .014, y + .0128], [z - .028, y + .0128], [z - .034, y + .0075]], .0255, BODY, anod, .0014); for (const m of [-1, 1]) G.box(.0036, .0085, .048, m * .0135, y + .0015, z - .007, OIL, S.steel, 0, .001); for (const k of [-.026, .01]) G.screw(y + .0015, z + k, .0156, .0026, '#5b5f64', 'hex');
+  return { eye: e, win: [.0425, .036], wz: z + .014, tilt: 0, heat: 1 };
+};
 /* short tube with a dot in it. eye line: y + .031 */
 const pipe = (G, y, z) => {
   const e = y + .031;
@@ -155,7 +166,7 @@ export const ringDot = () => { const a = new THREE.RingGeometry(.0027, .0031, 44
 export const arrow = () => { const s = new THREE.Shape([[0, 0], [.0021, -.0027], [.0014, -.0027], [0, -.001], [-.0014, -.0027], [-.0021, -.0027]].map(p => new THREE.Vector2(...p))), g = new THREE.ShapeGeometry(s), L = [g]; for (let i = 0; i < 3; i++) L.push(new THREE.PlaneGeometry(.0026 - i * .0006, .0002).translate(0, -.0045 - i * .0019, 0)); L.push(new THREE.PlaneGeometry(.00018, .0068).translate(0, -.0062, 0)); return mergeGeometries(L).scale(.7, .7, 1); };
 const memo = new Map(), once = (k, f) => { if (!memo.has(k)) memo.set(k, f()); return memo.get(k); };
 const make = (k, f) => once(k, () => { const G = new Part(), i = f(G), g = G.end(); return { g, i, m: gunMaterial(null, g.shade) }; });
-export const optic = (id, kind, y, z, small) => make(id + kind, G => { if (id === 'taco') arm(G, y, z); if (id === 'sweeper') { G.rail(z - .04, z + .04, y - .0055, OIL, .0205); } return (kind === 'scope' ? scope : kind === 'holo' ? holo : kind === 'tube' ? pipe : kind === 'acog' ? prism : kind === 'phone' ? H.phone : small ? mini : hood)(G, y, z); });
+export const optic = (id, kind, y, z, small) => make(id + kind, G => { if (id === 'taco') arm(G, y, z); if (id === 'sweeper') { G.rail(z - .04, z + .04, y - .0055, OIL, .0205); } return (kind === 'scope' ? scope : kind === 'holo' ? holo : kind === 'tube' ? pipe : kind === 'acog' ? prism : kind === 'thermal' ? therm : kind === 'phone' ? H.phone : small ? mini : hood)(G, y, z); });
 export const muzzle = (id, kind, y, z) => make(id + kind + z.toFixed(4), G => (kind === 'soda' ? H.soda : kind === 'pcomp' ? (G, y, z) => H.pcomp(G, y, z, H.filament(id)) : kind === 'can' ? can : kind === 'choke' ? choke : brake)(G, y, z));
 export const under = (id, kind, y, z, w) => make(id + kind + z.toFixed(4), G => (kind === 'shank' ? H.shank : kind === 'forty' ? H.forty : kind === 'pgrip' ? (...a) => H.pgrip(...a, H.filament(id)) : kind === 'grip' ? grip : kind === 'bipod' ? bipod : laser)(G, y, z, w));
 export const shells = (id, z, w) => make(id + 'shells', G => saddle(G, z, w)), longTube = (id, ...a) => make(id + 'tube' + a[1].toFixed(4), G => tubeExt(G, ...a));
