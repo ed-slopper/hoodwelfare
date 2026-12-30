@@ -38,6 +38,9 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Rounds end properly', 'The announcer tells you when your side won or lost a round in Search & Destroy, and the picture goes grey while everybody stands still.'],
+  ['Two lasers for two guns', 'Akimbo with the laser on: both guns have one now.'],
+  ['Double click in the bag', 'In Extraction, double click a bandage to use it and double click ammo to load it.'],
   ['Shotguns up close', 'Within about 6 meters one shot to the body is enough, with either shotgun. Further away it drops off as before.'],
   ['Killstreaks outlive you', 'Get killed while you fly the Trap Drone or work the gun of the Pig Copter and you stay in it until it is over. Then you respawn.'],
   ['Killcams show the shot', 'The shot that got you is no longer skipped, and your own laser is out of the picture.'],
