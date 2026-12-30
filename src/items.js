@@ -80,11 +80,15 @@ export const good = it => it && it.k === 'junk' ? JUNK[it.j] ? { k: 'junk', j: i
 export const none = () => ({ h: [null, null], a: null, i: [] });
 // what somebody else says they carry, checked
 export const kit = k => { const K = none(), g = (k && Array.isArray(k.h) ? k.h : []).map(good); K.h = [0, 1].map(i => g[i]?.k === 'gun' ? g[i] : null); const a = good(k?.a); K.a = a?.k === 'arm' ? a : null; for (const o of Array.isArray(k?.i) ? k.i.slice(0, 40) : []) { const q = good(o); if (q) stow(K.i, q); } return even(K); };
-export const going = { kit: null, hp: 100, sc: 0, back: null }; // how you go into the next raid
+export const going = { kit: null, hp: 100, sc: 0, back: null, box: 'ext', sd: undefined }; // how you go into the next raid
 const shelf = L => { const o = []; for (const a of (Array.isArray(L) ? L : []).slice(0, 600)) { const g = good(a); if (!g) continue; const [w, h] = size(g); if (Number.isInteger(a.x) && Number.isInteger(a.y) && clear(o, a.x, a.y, w, h, null, WIDE, DEEP)) { g.x = a.x; g.y = a.y; o.push(g); } else stow(o, g, WIDE, DEEP); } return o; };
-export function saved(p) {
-  const e = p.ext && typeof p.ext === 'object' ? p.ext : null, K = { h: [null, null], a: null, i: [] }, more = []; if (e) { const k = e.kit || {}; K.h = [0, 1].map(i => { const g = good(k.h?.[i]); return g?.k === 'gun' ? g : null; }); { const a = good(k.a); K.a = a?.k === 'arm' ? a : null; } for (const o of Array.isArray(k.i) ? k.i : []) { const g = good(o); if (!g) continue; const [w, h] = size(g); if (clear(K.i, o.x | 0, o.y | 0, w, h)) { g.x = o.x | 0; g.y = o.y | 0; K.i.push(g); } else if (!stow(K.i, g)) more.push(g); } }
-  return p.ext = { cash: Math.max(0, Math.min(9999999, Number.isFinite(e?.cash) ? Math.round(e.cash) : 300)), stash: (S => { for (const g of more) stow(S, g, WIDE, DEEP); return S; })(shelf(e?.stash)), kit: even(K), out: e?.out | 0, lost: e?.lost | 0, best: e?.best | 0, sct: Number.isFinite(e?.sct) ? Math.min(e.sct, Date.now() + 40 * 6e4) : 0, rep: Math.max(-5, Math.min(5, Number.isFinite(e?.rep) ? e.rep : 0)), hp: e?.hp > 0 ? Math.min(100, Math.ceil(e.hp)) : 100, runs: e?.runs | 0, tod: e?.tod ? 1 : 0, who: e?.who > 0 && e.who < 3 ? e.who | 0 : 0 };
+// a bag as it was saved: everything where it lay. What has no place in it any more goes to more
+function pack(k, more) { const K = none(); k = k || {}; K.h = [0, 1].map(i => { const g = good(k.h?.[i]); return g?.k === 'gun' ? g : null; }); { const a = good(k.a); K.a = a?.k === 'arm' ? a : null; } for (const o of Array.isArray(k.i) ? k.i : []) { const g = good(o); if (!g) continue; const [w, h] = size(g); if (clear(K.i, o.x | 0, o.y | 0, w, h)) { g.x = o.x | 0; g.y = o.y | 0; K.i.push(g); } else if (!stow(K.i, g)) more.push(g); } return K; }
+// at: 'ext' is what you have online, 'exs' what you have in single player
+export function saved(p, at = 'ext') {
+  const old = p.ext; if (old && typeof old === 'object' && old.who === 1) { old.who = 0; p.exs ??= JSON.parse(JSON.stringify(old)); } /* who always played alone finds their things in single player too */
+  const e = p[at] && typeof p[at] === 'object' ? p[at] : null, more = [], K = pack(e?.kit, more), haul = e?.haul ? pack(e.haul, more) : null, sv = e?.scav && Number.isFinite(e.scav.seed) ? { seed: e.scav.seed | 0, kit: pack(e.scav.kit, []) } : null;
+  return p[at] = { cash: Math.max(0, Math.min(9999999, Number.isFinite(e?.cash) ? Math.round(e.cash) : 300)), stash: (S => { for (const g of more) stow(S, g, WIDE, DEEP); return S; })(shelf(e?.stash)), kit: even(K), haul: haul && all(haul).length ? even(haul) : null, scav: sv?.kit.h[1] ? sv : null, out: e?.out | 0, lost: e?.lost | 0, best: e?.best | 0, sct: Number.isFinite(e?.sct) ? Math.min(e.sct, Date.now() + 40 * 6e4) : 0, rep: Math.max(-5, Math.min(5, Number.isFinite(e?.rep) ? e.rep : 0)), hp: e?.hp > 0 ? Math.min(100, Math.ceil(e.hp)) : 100, runs: e?.runs | 0, tod: e?.tod ? 1 : 0, who: e?.who === 2 ? 2 : 0 };
 }
 export const copy = K => JSON.parse(JSON.stringify(K));
 // the name somebody typed for this mode, cleaned up
@@ -99,5 +103,7 @@ export function scavKit() {
   const R = Math.random, one = L => L[R() * L.length | 0], K = none(), g = GI[one(['hipoint', 'hipoint', 'switchy', 'babyblue', 'twin', 'twin', 'tec9', 'mac10', 'deuce', 'sweeper', 'sks'])], h = dressUp({ k: 'gun', g, m: GUNS[g].mag, r: Math.min(GUNS[g].res, Math.round(GUNS[g].mag * (.5 + R()))) }, R() < .25 ? 1 : 0); if (R() < .45) h.fl = 1; K.h[1] = h; if (def(h).ak) h.l = GUNS[g].mag;
   if (R() < .3) K.a = vest(1, Math.ceil(ARMOR[0].hp * (.4 + R() * .6))); stow(K.i, { k: 'med' }); if (R() < .4) stow(K.i, { k: 'med' }); if (R() < .5) stow(K.i, { k: 'ammo', a: feeds(g) }); for (let n = R() * 3 | 0; n-- > 0;) stow(K.i, { k: 'junk', j: one(JUNK.map((q, i) => i).filter(i => JUNK[i].tier < 2 && JUNK[i].w * JUNK[i].h < 3)) }); return K;
 }
-// home from a scav run. r: how it ended. What does not fit anywhere cannot happen, the stash is deep
-export function scavHome(e, r) { if (r.bad) e.rep = Math.max(-5, e.rep - r.bad * .5); if (!r.ok) return; e.rep = Math.min(5, e.rep + (r.bad ? .1 : .5)); e.runs = (e.runs | 0) + 1; for (const it of all(r.kit)) { delete it.x; delete it.y; stow(e.stash, it, WIDE, DEEP); } }
+// home from a scav run. r: how it ended. What they carry waits in a pile of its own until somebody has picked what to keep
+export function scavHome(e, r) { if (r.bad) e.rep = Math.max(-5, e.rep - r.bad * .5); if (!r.ok) return; e.rep = Math.min(5, e.rep + (r.bad ? .1 : .5)); e.runs = (e.runs | 0) + 1; if (e.haul) for (const it of all(e.haul)) { delete it.x; delete it.y; stow(e.stash, it, WIDE, DEEP); } e.haul = all(r.kit).length ? even(r.kit) : null; }
+// the scav who is next: the same one until you have gone in as them
+export const nextScav = e => e.scav ??= { seed: 1 + Math.floor(Math.random() * 9998), kit: scavKit() };

@@ -42,7 +42,7 @@ function row(it, i, list) {
 }
 let side = () => { };
 function draw(move) {
-  const t = top(), s = def(); if (!s) return; const keep = t.f ?? 0, old = scr.firstChild, oldTop = old?.querySelector('.m-list')?.scrollTop; root.dataset.screen = t.id; root.dataset.bg = val(s.bg, t.arg) || (/^zm/.test(t.arg?.kind) ? 'zm' : ''); root.classList.toggle('over', M.over); root.dataset.back = t.id === 'title' || t.id === 'mp' || t.id === 'zm' || t.id === 'ext' ? 'clear' : 'soft'; moving();
+  const t = top(), s = def(); if (!s) return; const keep = t.f ?? 0, old = scr.firstChild, oldTop = old?.querySelector('.m-list')?.scrollTop; root.dataset.screen = t.id; root.dataset.bg = val(s.bg, t.arg) || (/^zm/.test(t.arg?.kind) ? 'zm' : ''); root.dataset.nt = s.night?.() ? 1 : ''; root.classList.toggle('over', M.over); root.dataset.back = t.id === 'title' || t.id === 'mp' || t.id === 'zm' || /^ext/.test(t.id) ? 'clear' : 'soft'; moving();
   const p = el('div', 'm-page' + (move ? ' in' : '') + (s.items ? ' list' : ' own') + (s.cls ? ' ' + s.cls : '')); side = () => { }; drawn = p; scr.replaceChildren(p);
   if (s.items) {
     const L = el('div', 'm-left', p); el('h2', 'm-h', L, val(s.title, t.arg)); const list = el('div', 'm-list', L), items = s.items(t.arg).filter(Boolean); items.forEach((it, i) => row(it, i, list)); const d = el('p', 'm-desc', L), st = el('p', 'm-say', L, M.note || ''); st.setAttribute('role', 'status'); if (s.card) card(el('div', 'm-card', L), s.card === true ? {} : val(s.card, t.arg)); if (s.foot !== null) foot(L, feet(s, t.arg)); const R = el('div', 'm-right', p); s.right?.(R, t.arg);

@@ -1,32 +1,57 @@
 // Extraction in the menu: go in, and the stash with its shop
 import { M } from './menu.js';
-import { MODES } from './game.js';
 import * as I from './items.js';
-import { bagView, face } from './bag.js';
+import { bagView, still, face } from './bag.js';
 import { phone } from './touch.js';
 import { RECIPES } from './ex-junk.js';
 import { times, clock } from './ex-sky.js';
 import { ATT } from './kit.js';
-const { el } = M, A = () => M.api, E = () => M.prof.ext && M.prof.ext.ok_ ? M.prof.ext : Object.defineProperty(I.saved(M.prof), 'ok_', { value: 1 }), $ = n => '$' + n.toLocaleString('en-US');
+const { el } = M, A = () => M.api, at = () => M.prof.xs ? 'exs' : 'ext', E = () => { const k = at(); return M.prof[k]?.ok_ ? M.prof[k] : Object.defineProperty(I.saved(M.prof, k), 'ok_', { value: 1 }); }, $ = n => '$' + n.toLocaleString('en-US');
 const left = e => Math.max(0, (e.sct || 0) - Date.now()), wait = e => { const s = Math.ceil(left(e) / 1000); return s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : 'Ready'; };
 // the raid you go into: at the hour you see in the menu, late as a scav
-function enter(sc, join) { const e = E(), o = { kit: sc ? I.scavKit() : I.copy(e.kit), hp: sc ? 100 : e.hp, sc, tod: times()[e.tod], nt: e.tod, late: sc ? 180 + Math.random() * 360 | 0 : 0, join, pub: !e.who }; if (e.who === 1 && !join) return A().start({ mode: 'ext', map: 'ex', bots: 0, diff: 1, n: 1, ...o }); return A().raid(o, M.say); }
+function enter(sc) { const e = E(), s = sc && I.nextScav(e), o = { kit: I.copy(sc ? s.kit : e.kit), hp: sc ? 100 : e.hp, sc, sd: sc ? s.seed : M.prof.face, box: at(), tod: times()[e.tod], nt: e.tod, late: sc ? 180 + Math.random() * 360 | 0 : 0, pub: !e.who }; view = 'stash'; if (M.prof.xs) return A().start({ mode: 'ext', map: 'ex', bots: 0, diff: 1, n: 1, ...o }); return A().raid(o, M.say); }
+// what stands next to the list: the stash, you or the scav ready to go, or nothing. A first click on a way in shows who goes, a second one goes
+let view = 'stash'; const night = () => !!E().tod;
+const go = sc => { const e = E(); if (sc && e.haul) { view = 'stash'; return M.go('exthaul'); } if (phone && M.cur.id !== 'extgo') return M.go('extgo', { sc }); if (view !== (sc ? 'scav' : 'go')) { view = sc ? 'scav' : 'go'; if (sc) { I.nextScav(e); M.save(); } if (!phone) return M.refresh(); } if (sc && left(e) > 0) return M.say(`The next scav run is ready in ${wait(e)}`); enter(sc); };
 // the clock of the next scav run goes on while you look at it
-setInterval(() => { const v = M.open && M.cur?.id === 'ext' && document.querySelector('.x-sc'); if (!v) return; const w = wait(E()), b = [...v.querySelectorAll('*')].find(n => !n.children.length && /(\d+:\d\d|Ready)$/.test(n.textContent)) || (/(\d+:\d\d|Ready)$/.test(v.textContent) && !v.children.length ? v : null), q = b && b.textContent.replace(/(\d+:\d\d|Ready)$/, w); if (b && b.textContent !== q) b.textContent = q; }, 500);
-// a long name gets smaller letters, so it stays in its column
-const fit = h => { h.style.fontSize = ''; const w = h.clientWidth - parseFloat(getComputedStyle(h).paddingRight) - 8, c = document.createRange(); c.selectNodeContents(h); const n = c.getBoundingClientRect().width; if (n > w) h.style.fontSize = parseFloat(getComputedStyle(h).fontSize) * w / n + 'px'; };
+let was = 0; setInterval(() => { if (!M.open || !/^extg/.test(M.cur?.id)) return; const n = left(E()); if (was && !n && view === 'scav') { was = 0; return M.refresh(); } was = n; const v = n && document.querySelector('.x-sc'); if (!v) return; const w = wait(E()), b = [...v.querySelectorAll('*'), v].find(n => !n.children.length && /\d+:\d\d$/.test(n.textContent)); if (b && !b.textContent.endsWith(w)) b.textContent = b.textContent.replace(/\d+:\d\d$/, w); }, 500);
+const ALWAYS = () => [{ t: 'Options', sep: true, desc: 'Name, aim, sound and graphics.', on: () => M.go('settings') }, { t: 'Controls', desc: 'What every button does.', on: () => M.go('controls') }, { t: 'Back', sep: true, desc: 'One screen back.', on: () => M.back() }];
+const into = xs => () => { M.prof.xs = xs; view = 'stash'; M.save(); M.go('extg'); };
 M.screens.ext = {
-  title: () => MODES.ext.name, bg: 'ext', cls: 'zmb', foot: null, items: () => { const e = E(), say = (t, val, only) => phone ? { t, val } : { t: only ? val() : `${t}: ${val()}` }; return [
-    { t: 'Go in', desc: 'One big map: the city, the woods behind it and the old plant. You go in with what you packed, and always a knife. The ways out are on the map in your bag: stay in one for 10 seconds and what you carry is yours. You have 20 minutes. Die or run out of time and it is gone. The first time takes a moment to load.', on: () => enter(0) },
-    { ...say('Scav run', () => wait(e)), cls: 'x-sc', desc: `You turn up late in a raid with things somebody else threw together. Your own stay at home. Get out and everything you carry goes to your stash. Scavs leave you alone as long as you leave them alone. Afterwards the next run takes a while: getting out makes that shorter, shooting scavs longer.`, on: () => { if (left(e) > 0) return M.say(`The next scav run is ready in ${wait(e)}`); enter(1); } },
-    { ...say('Time', () => { const T = times(); return clock(T[e.tod]) + (e.tod ? ' night' : ' day'); }), desc: 'The clock out there runs seven times as fast as yours. The two raids are always twelve hours apart. At night you see next to nothing without a flashlight, and with one everybody sees you.', on: () => { e.tod ^= 1; M.save(); M.refresh(); } },
-    { ...say('Others', () => ['Online', 'Alone', 'With friends'][e.who], 1), desc: 'Online: other real people can be in the same raid or come in later, and they are not your friends. People in a raid can see your IP address. Alone: only bots. Friends: a room of your own, press Esc in the raid for the invite link. There you are on one side.', on: () => { e.who = (e.who + 1) % 3; M.save(); M.refresh(); } },
-    phone && { t: 'Stash and shop', desc: 'Sell what you brought back, buy better guns and pick what to take with you.', val: () => $(e.cash), on: () => M.go('stash') },
-    phone && e.hp < 100 && { t: 'Health', desc: 'You come back the way you left. A bandage from your stash or your bag helps.', val: () => String(e.hp), on: () => M.go('stash') },
-    { t: 'Mode name', cls: 'x-nm', desc: 'Type any name for this mode. It changes everywhere on this device. Leave it empty to get Extraction back.', input: { get: () => MODES.ext.name, max: 28, set: v => { M.prof.xname = I.called(v); MODES.ext.name = M.prof.xname || 'Extraction'; M.save(); const h = document.querySelector('.m-h'); if (h) { h.textContent = MODES.ext.name; fit(h); } return MODES.ext.name; } } },
-    { t: 'Options', sep: true, desc: 'Name, aim, sound and graphics.', on: () => M.go('settings') }, { t: 'Controls', desc: 'What every button does.', on: () => M.go('controls') }, { t: 'Back', sep: true, desc: 'Back to the title screen.', on: () => M.back() }]; },
-  right(R) { A().ahead?.(); requestAnimationFrame(() => { const h = document.querySelector('.m-h'); if (h && !h.style.fontSize) fit(h); }); if (!phone) board(R); },
+  title: 'Extraction', bg: 'ext', night, cls: 'zmb', foot: null, items: () => [
+    { t: 'Online', desc: 'Other real people can be in the same raid or come in later, and they are not your friends. Or open a room of your own for you and your friends. People in a raid can see your IP address.', on: into(0) },
+    { t: 'Single player', desc: 'Only you and the bots. It has a stash, money and a scav of its own, nothing in here goes online.', on: into(1) }, ...ALWAYS()],
+  right() { A().ahead?.(); new Image().src = 'assets/menu-splash-extn.avif'; },
 };
+M.screens.extg = {
+  title: () => M.prof.xs ? 'Single player' : 'Online', bg: 'ext', night, cls: 'zmb', foot: null, items: () => { const e = E(), say = (t, val, only) => phone ? { t, val } : { t: only ? val() : `${t}: ${val()}` }, g = view === 'go' && !phone, s = view === 'scav' && !phone && !left(e); return [
+    { t: g ? 'Go in: click again' : 'Go in', cls: g ? 'x-arm' : '', desc: 'One big map: the city, the woods behind it and the old plant. You go in with what you packed, and always a knife. The ways out are on the map in your bag: stay in one for 10 seconds and what you carry is yours. You have 20 minutes. Die or run out of time and it is gone.', on: () => go(0) },
+    { ...(s ? { t: 'Scav run: click again' } : say('Scav run', () => wait(e))), cls: 'x-sc' + (s ? ' x-arm' : ''), desc: 'You turn up late in a raid as somebody else, with what they threw together. Your own things stay at home. Get out and you pick what goes to your stash. Scavs leave you alone as long as you leave them alone. Afterwards the next run takes a while: getting out makes that shorter, shooting scavs longer.', on: () => go(1) },
+    { t: phone ? 'Stash and shop' : 'Stash', cls: view === 'stash' && !phone ? 'x-sel' : '', desc: 'Sell what you brought back, buy better guns and pick what to take with you. Click it again to put it away.', val: phone ? () => $(e.cash) : null, on: () => { if (phone) return M.go('stash'); view = view === 'stash' ? '' : 'stash'; M.refresh(); } },
+    { ...say('Time', () => { const T = times(); return clock(T[e.tod]) + (e.tod ? ' night' : ' day'); }), desc: 'The clock out there runs seven times as fast as yours. The two raids are always twelve hours apart. At night you see next to nothing without a flashlight, and with one everybody sees you.', on: () => { e.tod ^= 1; M.save(); M.refresh(); } },
+    !M.prof.xs && { ...say('Room', () => e.who ? 'Friends only' : 'Open'), desc: 'Open: other real people can be in the same raid. Friends only: a room of your own, press Esc in the raid for the invite link. There you are on one side.', on: () => { e.who = e.who ? 0 : 2; M.save(); M.refresh(); } },
+    phone && e.hp < 100 && { t: 'Health', desc: 'You come back the way you left. A bandage from your stash or your bag helps.', val: () => String(e.hp), on: () => M.go('stash') },
+    ...ALWAYS()]; },
+  right(R) { A().ahead?.(); if (phone) return; if (view === 'stash') board(R); else if (view) stand(R, view === 'scav'); },
+};
+// who goes in, to turn around, and what they carry
+let turn = .5;
+function stand(p, sc) {
+  const e = E(), who = sc ? I.nextScav(e) : { seed: M.prof.face, kit: e.kit }, K = who.kit, gun = K.h[0] || K.h[1], B = el('div', 'x-b x-who', p), f = el('section', 'x-fig', B), cv = el('canvas', '', f), c = el('section', 'x-bag' + (sc ? ' x-gray' : ''), B); el('p', 'x-hint', f, phone ? 'Swipe to turn around' : 'Drag to turn around');
+  el('h3', '', c, sc ? 'Scav stash' : 'You take with you'); still(c, K, A().pic); const w = I.all(K).reduce((a, q) => a + I.sells(q), 0); el('p', 'x-f', c, sc ? 'This is what they threw together. You cannot change it. Get out alive and you choose what moves to your stash.' : `Health ${e.hp}. Worth ${$(w)}. ${gun ? '' : 'You have no gun, only your knife. '}Open the stash to change something.`);
+  let q = 0; const draw = () => { q = 0; if (cv.isConnected) try { A().figure(cv, { seed: who.seed, gun }, turn); } catch (x) { console.warn('no picture of the person', x); } }, ask = () => { q ||= requestAnimationFrame(draw); }; A().people().then(() => { ask(); setTimeout(ask, 400); });
+  let D = null; f.onpointerdown = v => { D = { x: v.clientX, t: turn }; f.setPointerCapture?.(v.pointerId); }; f.onpointermove = v => { if (D) { turn = D.t + (v.clientX - D.x) * .011; ask(); } }; f.onpointerup = f.onpointercancel = () => { D = null; }; return c;
+}
+// phones: a screen of its own with the button on it
+M.screens.extgo = { bg: 'ext', night, cls: 'stash', mount(p, { sc }) { const e = E(); view = sc ? 'scav' : 'go'; const c = stand(p, sc), b = el('button', 'x-goin' + (sc ? ' x-sc' : ''), c, sc ? left(e) ? `Ready in ${wait(e)}` : 'Scav run: go in' : 'Go in'); b.type = 'button'; b.dataset.nav = ''; b.onclick = () => { M.sfx('ok'); go(sc); }; el('p', 'm-say', c); }, close() { view = 'stash'; } };
+// home from a scav run: move over what you want, the rest is gone when you are done
+M.screens.exthaul = { bg: 'ext', night, cls: 'stash x-haul', foot: null, mount(p) {
+  const e = E(), K = e.haul ??= I.none(), B = el('div', 'x-b', p), c1 = el('section', 'x-bag', B), c2 = el('section', 'x-st', B), came = new Set(I.all(K)); el('h3', '', c1, 'Scav stash'); el('h3', '', c2, 'Your stash'); const box = el('div', 'x-l', c2); el('div', 'bg-g', box);
+  const off = it => { if (e.stash.includes(it)) e.stash = e.stash.filter(o => o !== it); else { I.take(K, it); I.even(K); } }, keep = it => { off(it); delete it.x; delete it.y; I.stow(e.stash, it, I.WIDE, I.DEEP); }, back = it => { const L = e.stash.filter(o => o !== it), x = it.x, y = it.y; if (it.k === 'gun' && !(K.h[0] && K.h[1])) K.h[K.h[1] ? 0 : 1] = it; else if (it.k === 'arm' && !K.a) K.a = it; else if (!I.stow(K.i, it)) { it.x = x; it.y = y; return; } e.stash = L; };
+  const row = el('div', 'x-done', c1), all = el('button', '', row, 'Take everything'), done = el('button', 'yes', row, 'Done'), put = () => { const n = I.all(K).length; all.disabled = !n; done.textContent = n ? phone ? `Done, delete ${n}` : `Done, delete the ${n > 1 ? n + ' things' : 'one thing'} left` : 'Done'; M.save(); }; for (const b of [all, done]) { b.type = 'button'; b.dataset.nav = ''; }
+  const V = bagView(c1, K, { mine: it => came.has(it), hint: 'Click something to move it to your stash, or drag it there. What you leave here is gone when you are done.', fit: () => 'Do that in your stash', load: () => 'Do that in your stash', group: L => { const S = L.filter(q => K.h.includes(q) || K.a === q || K.i.includes(q)); return [['To the stash', () => { for (const q of S) keep(q); put(); }, !S.length]]; }, pic: A().pic, changed: put, store: { el: box, list: () => e.stash, set: L => { e.stash = L; }, cols: I.WIDE, deep: I.DEEP }, quick: true, acts: (it, w) => w !== 's' ? [['To the stash', () => { keep(it); put(); }]] : came.has(it) ? [['Give it back', () => { back(it); put(); }]] : [] }); c1.append(row);
+  all.onclick = () => { M.sfx('ok'); for (const q of I.all(K)) keep(q); put(); V.draw(); }; done.onclick = () => { e.haul = null; M.save(); M.back(); }; put(); V.draw();
+} };
 // what you take with you, and next to it the stash (a grid too) or the shop
 let tab = 0;
 function board(p) {
@@ -56,4 +81,4 @@ function board(p) {
   put(); show();
 }
 // phones have no room for it next to the list
-M.screens.stash = { bg: 'ext', cls: 'stash', mount(p) { board(p); } };
+M.screens.stash = { bg: 'ext', night, cls: 'stash', mount(p) { board(p); } };
