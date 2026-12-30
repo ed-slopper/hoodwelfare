@@ -10,6 +10,7 @@ import { play } from './audio.js';
 import { phone } from './touch.js';
 import * as I from './items.js';
 import { get, grow } from './ex-skills.js';
+import { setDoor, swingAll, states, setAll, inWay } from './ex-doors.js';
 import { junkMesh, junkAt, torchMesh } from './ex-junk.js';
 import { SPEED, nightly } from './ex-sky.js';
 export const RAID = 20 * 60; const HEAL = 2.6, WAIT = 10, SPOT = 2.4, WAKE = 26, SLEEP = 48, FULL = phone ? 3 : 5, AWAKE = phone ? 7 : 15, hyp = Math.hypot;
@@ -68,7 +69,7 @@ export const backOn = (ch, p) => { const m = ch.pkM = packMesh(p); m.rotation.se
 export const Extract = {
   extInit() {
     const W = this.world, L = W.parts_, late = Math.max(0, Math.min(RAID - 300, this.cfg.late | 0)); this.time = RAID - late; this.cfg.diff = 1; /* one difficulty for everybody */ this.score = [0, 0];
-    this.x = { W, out: [], crew: L.map(v => ({ v, on: false, t: 0, R: [] })), bodies: [], plan: [], look: null, boards: new Map(), t: 0, kt: 0 }; this.extHour(); if (!this.host || this.cfg.moved) return; const old = past();
+    this.x = { W, out: [], crew: L.map(v => ({ v, on: false, t: 0, R: [] })), bodies: [], plan: [], look: null, boards: new Map(), t: 0, kt: 0 }; this.extHour(); setAll(W); if (!this.host || this.cfg.moved) return; for (const d of W.dr) if (Math.random() < .5) setDoor(W, d, 0, true); const old = past();
     // the ways out: other places than last time, as far from each other as it gets
     const mid = v => [(v.bounds[0] + v.bounds[2]) / 2, (v.bounds[1] + v.bounds[3]) / 2], apart = (a, b) => { const p = mid(a), q = mid(b); return hyp(p[0] - q[0], p[1] - q[1]); }, far = L.map(v => [Math.random() + (old.o.some(q => q[0] === v.i) ? 1 : 0), v]).sort((a, b) => a[0] - b[0]).map(q => q[1]), out = [];
     for (const d of [150, 110, 70, 0]) for (const v of far) if (out.length < (phone ? 3 : 5) && !out.includes(v) && out.every(q => apart(q, v) > d)) out.push(v);
@@ -181,13 +182,16 @@ export const Extract = {
     const at = this.x.out.find(c => c === p.spot); if (at) { p.opn = p.wt0; p.opT = WAIT; p.prompt = `Stay here: ${Math.max(1, Math.ceil(WAIT - p.wt0))}`; }
     // what is in front of your eyes counts more than what is closer to your feet
     const ex = p.x, ey = p.y + p.eye, ez = p.z, D = this.dir(p.yaw, p.pitch), C = [], see = (o, r, w = 0) => { const dx = o.x - ex, dy = o.y + .08 - ey, dz = o.z - ez, h = hyp(dx, dz); if (h > r || o.y - p.y > 2.3 || p.y - o.y > .7) return; const l = hyp(dx, dy, dz) || 1, c = (dx * D.x + dy * D.y + dz * D.z) / l; if (c < .2 && h > .8) return; C.push([h * .5 + (1 - c) * 3.4 + w, o]); }; for (const o of this.props.values()) if (o.it) see(o, 1.9); for (const o of this.x.bodies) see(o, 1.9, -.12);
-    C.sort((a, b) => a[0] - b[0]); const b = C.slice(0, 4).find(([, o]) => hyp(o.x - ex, o.z - ez) < .7 || this.world.clear(ex, ey, ez, o.x, o.y + .16, o.z, true))?.[1]; if (!b) return; const B = b.L ? b : b.body; if (B) { p.near = 1; const busy = B.by && B.by !== p.id; p.prompt = busy ? `Somebody is searching ${B.name}` : `USE: search ${B.name}${B.L.length ? '' : ', nothing left'}`; if (i.useHit && !busy) this.extOpen(p, B); return; }
+    for (const d of this.x.W.dr) if (Math.abs(d.mx - ex) < 2.6 && Math.abs(d.mz - ez) < 2.6) see({ x: d.o ? d.x : d.mx, y: d.y + 1.05, z: d.o ? d.z : d.mz, door: d }, 1.9, .3);
+    C.sort((a, b) => a[0] - b[0]); const free_ = o => { const c = o.door?.c, on = c?.on; if (c) c.on = false; const ok = this.world.clear(ex, ey, ez, o.x, o.y + .16, o.z, true); if (c) c.on = on; return ok; }, b = C.slice(0, 4).find(([, o]) => !o.door && hyp(o.x - ex, o.z - ez) < .7 || free_(o))?.[1]; if (!b) return; if (b.door) { const d = b.door; p.near = 1; p.prompt = `USE: ${d.o ? 'close' : 'open'} the door`; if (i.useHit) { if (this.host) { if (!this.extDoor(d, !d.o)) play('dry', .5); } else if (!(d.ask > this.clock)) { d.ask = this.clock + .3; this.net.send({ k: 'xq', i: p.id, d: d.i }); } } return; } const B = b.L ? b : b.body; if (B) { p.near = 1; const busy = B.by && B.by !== p.id; p.prompt = busy ? `Somebody is searching ${B.name}` : `USE: search ${B.name}${B.L.length ? '' : ', nothing left'}`; if (i.useHit && !busy) this.extOpen(p, B); return; }
     const it = b.it, don = it.k === 'arm' && !p.K.a, free = don || it.k === 'gun' && !(p.K.h[0] && p.K.h[1]), fits = free || I.roomIn(p.K, it); p.near = 1; p.prompt = fits ? `USE: take ${I.name(it)}  ${I.kg(it)} kg` : `No room for ${I.name(it)}`; if (!i.useHit) return; if (!fits) return play('dry', .7);
     if (this.host) { this.extGone(b.id); this.extGet(p, it); } else if (!(b.ask > this.clock)) { b.ask = this.clock + 1; this.net.send({ k: 'xt', i: p.id, id: b.id }); }
   },
   extGet(p, it) {
     const don = it.k === 'arm' && !p.K.a, free = don || it.k === 'gun' && !(p.K.h[0] && p.K.h[1]); this.extPull(p); if (don) p.K.a = it; else if (free) p.K.h[p.K.h[1] ? 0 : 1] = it; else if (!I.put(p.K, it)) return void this.extDrop(p, it, .3); this.extPush(p); play(it.k === 'gun' ? 'rack' : 'mag', .7); this.hud.center(p.local, '', don ? `${I.name(it)} on` : free ? I.name(it) : `${I.name(it)} in your bag`);
   },
+  // host: a door, unless somebody stands in it
+  extDoor(d, open) { if (!open && inWay(d, this.ps.values())) return false; setDoor(this.x.W, d, open, false, this.hear({ x: d.mx, z: d.mz })); this.extCast({ t: 'xq', d: d.i, o: d.o }); return true; },
   // one at a time goes through somebody's things
   extOpen(p, B) { if (this.host) { B.by = p.id; this.extBy(B); this.x.look = B; } else if (!(B.ask > this.clock)) { B.ask = this.clock + 1; this.net.send({ k: 'xs', i: p.id, b: B.id }); } },
   extBy(B) { this.extCast({ t: 'xs', b: B.id, i: B.by | 0 }); },
@@ -228,7 +232,7 @@ export const Extract = {
   extThink(p, dt) { const W = this.world, B = this.bots, v = p.part; if (!v) return; if (p.reel > this.clock) return this.halt(p, dt); /* just got stabbed */ this.world = v; this.bots = this.x.boards.get(v); try { think(this, p, dt); } finally { this.x.boards.set(v, this.bots); this.bots = B; this.world = W; } },
   // host
   extTick(dt) {
-    this.extCrew(dt); const was = this.time; this.time = Math.max(0, was - dt); if ((this.x.bt = (this.x.bt || 0) - dt) <= 0) { this.x.bt = .4; const W = this.world, n = nightly(this.tod); for (const q of this.ps.values()) if (q.bot) q.tl = !!q.rec?.fl && (n > .55 || W.inside(q.x, q.y + 1.2, q.z) > .5); for (const B of this.x.bodies) if (B.by) { const p = this.ps.get(B.by); if (!p?.alive || hyp(p.x - B.x, p.z - B.z) > 4.5) { B.by = 0; this.extBy(B); } } }
+    this.extCrew(dt); const was = this.time; this.time = Math.max(0, was - dt); if ((this.x.bt = (this.x.bt || 0) - dt) <= 0) { this.x.bt = .4; const W = this.world, n = nightly(this.tod); for (const q of this.ps.values()) if (q.bot && q.alive) for (const d of this.x.W.dr) if (!d.o && Math.abs(d.mx - q.x) < 1.15 && Math.abs(d.mz - q.z) < 1.15 && Math.abs(d.y - q.y) < 1) this.extDoor(d, 1); for (const q of this.ps.values()) if (q.bot) q.tl = !!q.rec?.fl && (n > .55 || W.inside(q.x, q.y + 1.2, q.z) > .5); for (const B of this.x.bodies) if (B.by) { const p = this.ps.get(B.by); if (!p?.alive || hyp(p.x - B.x, p.z - B.z) > 4.5) { B.by = 0; this.extBy(B); } } }
     for (const p of this.extUs()) if (p.bl && p.alive && !(p.safe > 0) && (p.hp -= dt * I.BLEED) <= 0) { p.hp = .01; p.armor = 0; this.damage(p, 9999, p, 'Bled out'); }
     if (this.time <= 0) for (const p of this.extUs()) { p.safe = 0; this.damage(p, 9999, p, 'Too late'); }
   },
@@ -239,7 +243,7 @@ export const Extract = {
   extHour() { this.tod = ((this.cfg.tod ?? 13) + (RAID - this.time) / 3600 * SPEED) % 24; },
   // everybody, every frame
   extUpd(dt) {
-    const p = this.locals[0]; this.extHour(); if (!p || this.over) return; p.tl = p.alive && !p.slip && !p.toff && !!p.K?.h[p.slot]?.fl; const t = this.time, w = this.x.was ?? t; this.x.was = t; for (const [s, m] of [[300, '5 MINUTES LEFT'], [60, '1 MINUTE LEFT']]) if (w > s && t <= s) { this.hud.center(p.local, m, ''); play('rack', .6); }
+    const p = this.locals[0]; this.extHour(); swingAll(this.x.W, dt); if (!p || this.over) return; p.tl = p.alive && !p.slip && !p.toff && !!p.K?.h[p.slot]?.fl; const t = this.time, w = this.x.was ?? t; this.x.was = t; for (const [s, m] of [[300, '5 MINUTES LEFT'], [60, '1 MINUTE LEFT']]) if (w > s && t <= s) { this.hud.center(p.local, m, ''); play('rack', .6); }
     if (!this.host && (this.x.kt > 0 && (this.x.kt -= dt) <= 0 || (this.x.kl = (this.x.kl || 0) + dt) > 4)) { this.x.kl = this.x.kt = 0; if (p.alive && p.first) this.net.send({ k: 'xk', i: p.id, K: this.extPull(p), v: p.wa !== this.x.wa ? 1 : 0 }); this.x.wa = p.wa; }
     if ((this.x.t -= dt) <= 0 && p.alive) { this.x.t = .3; this.extLoad(p); this.extSacks(); { const v = this.world.partAt(p.x, p.z), R = v?.R; if (R && p.x > R[0] && p.x < R[2] && p.z > R[1] && p.z < R[3]) (p.been ??= new Set()).add(v.id); } for (const b of this.x.bodies) { const d = hyp(b.x - p.x, b.z - p.z); if (!b.ch && b.old && d < 45) this.extWas(b); if (b.ch) { b.ch.root.visible = d < 60; if (d < 60) b.ch.lod(d); } } } if (!p.alive && p.deadAt !== undefined && this.clock - p.deadAt > 3.4) this.extEnd(p, 0, '', t <= 1);
   },
@@ -252,12 +256,12 @@ export const Extract = {
   extDim(q) { if (q.tl) return 75; const d = Math.max(nightly(this.tod) * .78, this.x.W.inside(q.x, q.y + 1.2, q.z) * .8); return q.last > this.clock - .6 ? 55 : 75 - 61 * d * (q.crouch || q.prone ? 1.06 : 1); },
   /* ---------- online ---------- */
   // a line takes no more than 16 kB at once, so what lies around comes in pieces after the first word
-  extHi(send) { const s = this.extSt(), n = 70; for (let i = 0; i < s.l.length; i += n) send({ k: 'ev', e: { t: 'xm', l: s.l.slice(i, i + n) } }); for (const b of s.b) send({ k: 'ev', e: { ...b, old: 1 } }); },
-  extSt() { return { o: this.x.out.map(c => [c.x, c.y, c.z, c.v.i]), l: [...this.props.values()].filter(o => o.it).map(o => [this.extRow(o), o.it]), b: this.x.bodies.map(this.extB), t: this.time }; },
-  extLoadSt(s) { this.time = s.t; for (const c of this.x.out) c.g.removeFromParent(); this.x.out = s.o.map(([x, y, z, i]) => this.extMark({ x, y, z, v: this.world.parts_.find(v => v.i === i) || this.world.parts_[0] })); for (const [r, it] of s.l) if (I.good(it)) this.extLay(r, it); for (const e of s.b) { this.extOn(e); this.x.bodies.at(-1).old = 1; } this.extHour(); },
+  extHi(send) { const s = this.extSt(), n = 70; send({ k: 'ev', e: { t: 'xq', a: s.d } }); for (let i = 0; i < s.l.length; i += n) send({ k: 'ev', e: { t: 'xm', l: s.l.slice(i, i + n) } }); for (const b of s.b) send({ k: 'ev', e: { ...b, old: 1 } }); },
+  extSt() { return { o: this.x.out.map(c => [c.x, c.y, c.z, c.v.i]), l: [...this.props.values()].filter(o => o.it).map(o => [this.extRow(o), o.it]), b: this.x.bodies.map(this.extB), d: states(this.x.W), t: this.time }; },
+  extLoadSt(s) { this.time = s.t; setAll(this.x.W, String(s.d || '')); for (const c of this.x.out) c.g.removeFromParent(); this.x.out = s.o.map(([x, y, z, i]) => this.extMark({ x, y, z, v: this.world.parts_.find(v => v.i === i) || this.world.parts_[0] })); for (const [r, it] of s.l) if (I.good(it)) this.extLay(r, it); for (const e of s.b) { this.extOn(e); this.x.bodies.at(-1).old = 1; } this.extHour(); },
   // what the host says
   extOn(e) {
-    if (e.t === 'xm') { if (Array.isArray(e.l)) for (const [r, it] of e.l) if (I.good(it)) this.extLay(r, it); } else if (e.t === 'xi') { if (I.good(e.it)) this.extLay(e.o, e.it); } else if (e.t === 'xo') this.props.delete(e.id); else if (e.t === 'xg') { const p = this.ps.get(e.i); if (p?.local >= 0 && p.alive) this.extGet(p, e.it); }
+    if (e.t === 'xq') { if (e.a !== undefined) return setAll(this.x.W, String(e.a)); const d = this.x.W.dr[e.d]; if (d && !this.host) setDoor(this.x.W, d, e.o, false, this.hear({ x: d.mx, z: d.mz })); return; } if (e.t === 'xm') { if (Array.isArray(e.l)) for (const [r, it] of e.l) if (I.good(it)) this.extLay(r, it); } else if (e.t === 'xi') { if (I.good(e.it)) this.extLay(e.o, e.it); } else if (e.t === 'xo') this.props.delete(e.id); else if (e.t === 'xg') { const p = this.ps.get(e.i); if (p?.local >= 0 && p.alive) this.extGet(p, e.it); }
     else if (e.t === 'xs') { const B = this.x.bodies.find(b => b.id === e.b), p = this.locals[0]; if (!B) return; B.by = e.i; if (p && e.i === p.id && p.alive) this.x.look = B; }
     else if (e.t === 'xb') { let B = this.x.bodies.find(b => b.id === e.b); if (B && B.by === this.locals[0]?.id && e.by === B.by) return; /* it is open here, this side knows better */ if (!B) { B = { id: e.b, name: e.n, seed: e.s, team: e.tm, x: e.p[0], y: e.p[1], z: e.p[2], old: e.old }; this.x.bodies.push(B); const q = this.ps.get(e.b); if (q) { q.body = B; q.fallen = 1; } } B.L = e.L; B.by = e.by; const o = this.props.get(e.pr); B.prop = o || null; if (o) { o.body = B; if (e.L[e.g]) o.it = e.L[e.g]; } }
     else return false; return true;
@@ -268,6 +272,7 @@ export const Extract = {
       case 'xk': { const K = I.kit(m.K); p.K = K; p.sack = (I.worn(K)?.p ?? -1) + 1; p.am = {}; for (const h of K.h) if (h) p.am[h.g] = h.am | 0; if (!K.a) { p.wa = null; p.armor = p.stop = 0; } else { p.armor = m.v || !p.wa ? K.a.hp : Math.min(p.armor, K.a.hp); p.wa = K.a; p.stop = I.ARMOR[K.a.l - 1].stop; } break; }
       case 'xd': if (it && Array.isArray(m.at) && m.at.every(Number.isFinite) && hyp(m.at[0] - p.x, m.at[2] - p.z) < 6) this.extDrop({ x: m.at[0], y: m.at[1], z: m.at[2] }, it, .3); break;
       case 'xt': { const o = this.props.get(m.id | 0); if (o?.it && !o.body && p.alive && hyp(o.x - p.x, o.z - p.z) < 4) { this.extGone(o.id); this.extCast({ t: 'xg', i: p.id, it: o.it }); } break; }
+      case 'xq': { const d = this.x.W.dr[m.d | 0]; if (d && p.alive && hyp(d.mx - p.x, d.mz - p.z) < 3.6) this.extDoor(d, !d.o); break; }
       case 'xs': if (B && !B.by && p.alive) { B.by = p.id; this.extBy(B); } break;
       case 'xl': if (B && B.by === p.id && Array.isArray(m.L)) { B.L = m.L.slice(0, 60).map(a => { const g = I.good(a); if (g) { g.x = a.x | 0; g.y = a.y | 0; } return g; }).filter(Boolean); if (B.prop) { if (m.g) { this.extGone(B.prop.id); B.prop = null; } else { const g = B.L.find(q => q.k === 'gun' && q.g === B.prop.it.g); if (g) B.prop.it = g; } } if (m.d) B.by = 0; this.extCast(this.extB(B)); } break;
       case 'xh': p.hp = Math.min(100, p.hp + Math.max(I.HEALS, Math.min(I.HEALS + 30, m.n | 0))); break; case 'xb': p.bl = m.on ? 1 : 0; break; case 'xe': this.remove(p.id); this.sendRoster(); break; default: return false;

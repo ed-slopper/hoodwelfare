@@ -6,6 +6,7 @@ import { liteMap } from './lite.js';
 import { phone } from './touch.js';
 import { findTrash } from './trash.js';
 import { herd } from './ex-herd.js';
+import { hang } from './ex-doors.js';
 import { darkMap } from './ex-sky.js';
 import { CITY } from './ex-city.js';
 import { WOODS } from './ex-woods.js';
@@ -58,7 +59,7 @@ export function join(W) {
   W.parts_ = list.map((r, i) => { const v = Object.create(W); Object.assign(v, { id: r.id, i, bounds: r.W.bounds, spawns: r.W.spawns, zones: r.W.zones, gates: [], drive: null, name: r.d.name, rich: r.d.rich, wild: !!r.d.wild, row: r.row, c: r.c, g: r.W.group, R: r.R, col: W.col.filter(c => c.x1 > r.W.bounds[0] && c.x0 < r.W.bounds[2] && c.z1 > r.W.bounds[1] && c.z0 < r.W.bounds[3]) }); v.buildNav(); for (let j = 0; j < v.nav.length; j++) if (v.nav[j]) { const [x, z] = v.pos(j); if (!W.nav[W.cell(x, z)]) v.nav[j] = 0; } return v; });
   W.LH = links.map(l => l.h); W.links = links.map(l => [l.A.id, l.B.id, l.h ? [(l.e0 + l.e1) / 2, l.t] : [l.t, (l.e0 + l.e1) / 2], Math.round(l.s1 - l.s0), l.tun]);
   const gap = (v, x, z) => Math.hypot(Math.max(v.R[0] - x, 0, x - v.R[2]), Math.max(v.R[1] - z, 0, z - v.R[3])); W.partAt = (x, z) => W.parts_.reduce((a, b) => gap(b, x, z) < gap(a, x, z) ? b : a); W.away = gap;
-  herd(W);
+  herd(W); hang(W, list.map(r => r.W.doorL));
   // only what is close is drawn, the haze hides the rest
   W.see = (x, z) => { const h = W.partAt(x, z); W.hit = h.g; for (const v of W.parts_) { const d = gap(v, x, z); v.g.visible = d < FAR; if (d < FAR) bits(v, d < NEAR, d < 12); } W.R9.see(x, z); }; W.seeAll = () => { for (const v of W.parts_) { v.g.visible = true; bits(v, true, true); } };
 }

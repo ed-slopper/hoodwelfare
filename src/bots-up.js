@@ -5,7 +5,7 @@ const S = .25, R = .35, D8 = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]
 export class Upper {
   constructor(W, N, H = 1.76) {
     this.W = W; this.N = N; this.H = H; this.ready = false; this.places = []; this.real = []; this.byId = new Map(); const [x0, z0] = W.bounds; this.x0 = x0; this.z0 = z0; this.w = W.nw / S; this.h = W.nh / S; this.X = []; this.Y = []; this.Z = []; this.I = []; this.J = []; this.gr = []; this.nb = []; this.at = new Map();
-    this.bw = W.nw + 2; const n = this.bw * (W.nh + 2); this.bin = new Array(n); this.low = new Uint8Array(n); for (const c of W.col) if (c.on) this.each(c, k => { (this.bin[k] ??= []).push(c); if (c.y1 > .2 && c.y1 <= .64) this.low[k] = 1; });
+    this.bw = W.nw + 2; const n = this.bw * (W.nh + 2); this.bin = new Array(n); this.low = new Uint8Array(n); for (const c of W.col) if (c.on && !c.door) this.each(c, k => { (this.bin[k] ??= []).push(c); if (c.y1 > .2 && c.y1 <= .64) this.low[k] = 1; });
     this.job = this.build(); this.ms = 0; this.worst = 0;
   }
   each(c, f) { const a = Math.max(0, Math.floor(c.x0 - R - this.x0) + 1), b = Math.min(this.bw - 1, Math.floor(c.x1 + R - this.x0) + 1), d = Math.max(0, Math.floor(c.z0 - R - this.z0) + 1), e = Math.min(this.W.nh + 1, Math.floor(c.z1 + R - this.z0) + 1); for (let j = d; j <= e; j++) for (let i = a; i <= b; i++) f(j * this.bw + i); }
