@@ -191,7 +191,7 @@ export const Extract = {
   extHour() { this.tod = ((this.cfg.tod ?? 13) + (RAID - this.time) / 3600 * SPEED) % 24; },
   // everybody, every frame
   extUpd(dt) {
-    const p = this.locals[0]; this.extHour(); if (!p || this.over) return; p.tl = p.alive && !p.slip && !p.loff && !!p.K?.h[p.slot]?.fl; const t = this.time, w = this.x.was ?? t; this.x.was = t; for (const [s, m] of [[300, '5 MINUTES LEFT'], [60, '1 MINUTE LEFT']]) if (w > s && t <= s) { this.hud.center(p.local, m, ''); play('rack', .6); }
+    const p = this.locals[0]; this.extHour(); if (!p || this.over) return; p.tl = p.alive && !p.slip && !p.toff && !!p.K?.h[p.slot]?.fl; const t = this.time, w = this.x.was ?? t; this.x.was = t; for (const [s, m] of [[300, '5 MINUTES LEFT'], [60, '1 MINUTE LEFT']]) if (w > s && t <= s) { this.hud.center(p.local, m, ''); play('rack', .6); }
     if (!this.host && (this.x.kt > 0 && (this.x.kt -= dt) <= 0 || (this.x.kl = (this.x.kl || 0) + dt) > 4)) { this.x.kl = this.x.kt = 0; if (p.alive && p.first) this.net.send({ k: 'xk', i: p.id, K: this.extPull(p), v: p.wa !== this.x.wa ? 1 : 0 }); this.x.wa = p.wa; }
     if ((this.x.t -= dt) <= 0 && p.alive) { this.x.t = .3; this.extLoad(p); for (const b of this.x.bodies) { const d = hyp(b.x - p.x, b.z - p.z); if (!b.ch && b.old && d < 45) this.extWas(b); if (b.ch) { b.ch.root.visible = d < 60; if (d < 60) b.ch.lod(d); } } } if (!p.alive && p.deadAt !== undefined && this.clock - p.deadAt > 3.4) this.extEnd(p, 0, '', t <= 1);
   },

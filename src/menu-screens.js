@@ -38,13 +38,14 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['The flashlight is on G', 'In Extraction G turns the light on your gun on and off. T is only for the laser. When you run, the beam goes where you are running.'],
   ['Extraction: Online and Single Player', 'Single Player is only you and the bots, with a stash, money and a scav of its own. The Stash button puts the stash and the shop away together, and the picture turns to night when you pick the night raid.'],
   ['See who goes in', 'The first click on Go in shows you with what you packed, drag to turn around. Click again to start. The Scav run shows the scav and what they carry the same way.'],
   ['Scav loot', 'Got out as a scav? Move what you want into your stash. What you leave is deleted when you press Done.'],
   ['Extraction runs faster', 'The city draws in about half the time, and it is put up while you pack in the menu, so a raid starts much sooner.'],
   ['A new map for Extraction', 'Welfare City: eleven city blocks, the woods behind them and the old plant, all in one piece. Buildings have floors, stairs and furniture, the woods have hills and a lake.'],
   ['Dark rooms, day and night', 'Inside it is dark. The clock out there runs seven times as fast as yours, and you pick the day or the night raid in the menu.'],
-  ['Flashlights', 'Find, buy or make one and put it under any gun. T turns it on and off. Everybody else sees it too. Bots see less in the dark, unless your light is on or you shoot.'],
+  ['Flashlights', 'Find, buy or make one and put it under any gun. G turns it on and off. Everybody else sees it too. Bots see less in the dark, unless your light is on or you shoot.'],
   ['Things to pick up', '42 kinds: spray paint, tools, batteries, gold chains, graphics cards. Sell them, or make ammo, armor, bandages and gun parts out of them at the new workbench.'],
   ['Scavs and scav runs', 'Scavs live all over the map. You can go in as one too, with borrowed things, late in a raid. What you carry out is yours, and then the next run takes about 25 minutes.'],
   ['Extraction online', 'Other real people can be in your raid. Everybody starts somewhere else, scavs come in later. Or play alone, or with friends on one side.'],
