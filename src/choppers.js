@@ -1,5 +1,6 @@
 // Two police helicopters. The Pig Patrol hunts on its own, in the Pig Copter you are the one at the gun.
 // These functions become part of Game. The host decides, everybody else draws.
+import { fill } from './keys.js';
 import * as THREE from 'three';
 import { rand, clamp } from './world.js';
 import { chopper } from './birds.js';
@@ -93,7 +94,7 @@ export function gunSight(v, p, G, dt) {
     if (v.gt0 === .12) v.ld = p.dv && G.fpvMark(o, p.dv); if (v.ld && p.dn > 0) { g.beginPath(); let n = 0; for (let i = 0; i <= 24; i++) { const a = i * .2618, q = at(v.ld[0] + Math.cos(a) * 2.4, v.ld[1] + .1, v.ld[2] + Math.sin(a) * 2.4); if (!q) { n = 0; continue; } n++ ? g.lineTo(...q) : g.moveTo(...q); } g.strokeStyle = '#ffcf4a'; g.lineWidth = Math.max(2, 3 * u); g.stroke(); const q = at(...v.ld); if (q) { g.fillStyle = '#ffcf4a'; g.beginPath(); g.arc(...q, 3 * u, 0, 7); g.fill(); } }
     g.strokeStyle = g.fillStyle = 'rgba(240,244,242,.92)'; g.lineWidth = Math.max(1.5, 2 * u); L(-9, 0, 9, 0, 0, -9, 0, 9); for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) L(sx * 250, sy * 160, sx * 215, sy * 160, sx * 250, sy * 160, sx * 250, sy * 125);
     const y = phone ? 100 * u : H * .74; for (let i = 0; i < LOAD; i++) { const x = X + (i - 1) * 30 * u; g.globalAlpha = i < p.dn ? 1 : .28; g.beginPath(); g.ellipse(x, y, 8 * u, 10 * u, 0, 0, 7); i < p.dn ? g.fill() : g.stroke(); g.fillRect(x - 3 * u, y - 15 * u, 6 * u, 5 * u); g.fillRect(x + 3 * u, y - 15 * u, 6 * u, 2 * u); } g.globalAlpha = 1;
-    F(17); g.fillText(`TRAP DRONE   ${Math.max(0, Math.ceil(o.t - FPV_OUT))}`, X, y + 32 * u); if (p.dt0 < 7) { F(16); g.fillStyle = '#ffcf4a'; g.fillText(['CLICK: drop a grenade     SPACE: up     CTRL: down', 'RT: drop a grenade     A: up     B: down', 'DROP lets a grenade go'][p.dby || 0], X, phone ? y + 54 * u : H * .74 - 30 * u); } g.shadowBlur = 0; return;
+    F(17); g.fillText(`TRAP DRONE   ${Math.max(0, Math.ceil(o.t - FPV_OUT))}`, X, y + 32 * u); if (p.dt0 < 7) { F(16); g.fillStyle = '#ffcf4a'; g.fillText([fill('{fire}: drop a grenade     {jump}: up     {hold}: down'), 'RT: drop a grenade     A: up     B: down', 'DROP lets a grenade go'][p.dby || 0], X, phone ? y + 54 * u : H * .74 - 30 * u); } g.shadowBlur = 0; return;
   }
   if (p.gheat > .02) { const w = 150 * u, h = Math.max(5, 7 * u), y = Y + B * u + 8 * u, on = !p.gl || performance.now() % 400 < 240; g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(X - w / 2 - 1, y - 1, w + 2, h + 2); g.fillStyle = p.gl || p.gheat > .8 ? '#ff4a3c' : p.gheat > .5 ? '#ff9a3c' : '#f0f4f2'; if (on) g.fillRect(X - w / 2, y, w * p.gheat, h); if (p.gl) { F(20); g.fillStyle = '#ff4a3c'; if (on) g.fillText('OVERHEATED', X, Y - 60 * u); } g.fillStyle = g.strokeStyle = 'rgba(240,244,242,.92)'; }
   L(-46, 0, -12, 0, 12, 0, 46, 0, 0, 12, 0, 46, 0, -46, 0, -12); for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) L(sx * A, sy * B, sx * (A - C), sy * B, sx * A, sy * B, sx * A, sy * (B - C)); g.fillRect(X - 1, Y - 1, 2, 2);

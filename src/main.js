@@ -48,7 +48,8 @@ import { nadeMesh, pinMesh } from './nades.js';
 import { cloud, smoked } from './tact.js';
 import { liteMap, cut as cutMap, eye, keepShadow } from './lite.js';
 import { smokeVol, SMOKE, SMOKED, DAZED } from './smoke.js';
-import { initInput, loose, endFrame, controllers, pads, settings, down, blank } from './input.js';
+import { initInput, loose, endFrame, controllers, pads, settings, blank } from './input.js';
+import { has, boundKeys } from './keys.js';
 import { phone, mountTouch, syncTouch } from './touch.js';
 import { mountLobby } from './menu-lobby.js';
 import { record, lookOf, LOOKS } from './menu-info.js';
@@ -407,9 +408,9 @@ const ranks = G => [...G.ps.values()].filter(p => p.rk).map(p => [p.id, p.rk, p.
 function lockPtr() { if (phone) { const land = () => screen.orientation?.lock?.('landscape').catch(() => { }); if (settings.full && !document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(land).catch(() => { }); return; } const plain = () => { try { canvas.requestPointerLock()?.catch?.(() => { }); } catch { } }; /* raw mouse where the browser has it, so the system's pointer acceleration stays out of your aim */ try { const p = canvas.requestPointerLock({ unadjustedMovement: true }); p?.catch?.(e => { if (e?.name === 'NotSupportedError') plain(); }); } catch { plain(); } wide(); }
 // Full screen. Where a page may keep the Escape key for itself (Chrome, Edge) it only works the game's menus there. Brave and Firefox end a page's full screen on every Escape and
 // offer no way round it, so there the next click in the game brings it back, and P opens and closes the menu without any of that
-let left = false; function wide() { if (phone || left || !settings.full || document.fullscreenElement || matchMedia('(display-mode: fullscreen)').matches || !navigator.userActivation?.isActive) return; document.documentElement.requestFullscreen?.().then(() => navigator.keyboard?.lock?.(['Escape', 'ControlLeft', 'KeyW', 'KeyN', 'KeyT', 'Tab'])).catch(() => { }); }
+let left = false; function wide() { if (phone || left || !settings.full || document.fullscreenElement || matchMedia('(display-mode: fullscreen)').matches || !navigator.userActivation?.isActive) return; document.documentElement.requestFullscreen?.().then(() => navigator.keyboard?.lock?.([...new Set(['Escape', 'ControlLeft', 'KeyW', 'KeyN', 'KeyT', 'Tab', ...boundKeys()])])).catch(() => { }); }
 addEventListener('pointerup', () => { if (S && !S.G.over) wide(); }, true); // also in the menus over a match
-addEventListener('keydown', e => { if (e.code === 'F11') left = !!document.fullscreenElement; /* they want out: stay out for this match */ if (e.code !== 'KeyP' && !(e.code === 'Escape' && document.fullscreenElement) || e.repeat || !document.pointerLockElement && !wants() || !S || S.G.over) return; e.preventDefault(); clearInterval(askT); loose(false); if (document.pointerLockElement) document.exitPointerLock(); $('pause').hidden = false; });
+addEventListener('keydown', e => { if (e.code === 'F11') left = !!document.fullscreenElement; /* they want out: stay out for this match */ if (!has('pause', e.code) && !(e.code === 'Escape' && document.fullscreenElement) || e.repeat || !document.pointerLockElement && !wants() || !S || S.G.over) return; e.preventDefault(); clearInterval(askT); loose(false); if (document.pointerLockElement) document.exitPointerLock(); $('pause').hidden = false; });
  addEventListener('beforeunload', e => { if (S && !S.G.over) e.preventDefault(); }); initInput(canvas, () => { clearInterval(askT); loose(false); if (S && !S.G.over && !S.bag?.on) $('pause').hidden = false; }); canvas.addEventListener('click', () => { if (S && !S.G.over) { $('pause').hidden = true; lockPtr(); } });
 // #pause is only a flag; the pause screen follows it
 new MutationObserver(() => { const on = !$('pause').hidden; if (on && S && !S.G.over && !M.open) M.show('pause', { over: true, base: resume }); else if (!on && M.over && !S?.G.over) M.hide(); if (!on && S?.G.rng) dressNow(); }).observe($('pause'), { attributes: true, attributeFilter: ['hidden'] });
@@ -420,7 +421,7 @@ function resume() { $('pause').hidden = true; relock(); }
 // so it is asked again a few times and at the first press. Until then the mouse already turns the view
 let askT = 0; const wants = () => !phone && S && !S.G.over && !S.bag?.on && $('pause').hidden && !M.open && !document.pointerLockElement;
 function relock() { lockPtr(); if (phone) return; clearInterval(askT); let n = 0; loose(true); askT = setInterval(() => { if (!wants() || ++n > 40) { clearInterval(askT); loose(false); return; } if (n < 7 || navigator.userActivation?.isActive) lockPtr(); }, 250); }
-for (const n of ['keydown', 'mousedown']) addEventListener(n, e => { if (e.code !== 'Escape' && e.code !== 'KeyP' && !e.repeat && wants()) lockPtr(); });
+for (const n of ['keydown', 'mousedown']) addEventListener(n, e => { if (e.code !== 'Escape' && !has('pause', e.code) && !e.repeat && wants()) lockPtr(); });
 async function invite(say) { const u = `${location.origin}${location.pathname}?join=${S.net.code}`; try { await navigator.clipboard.writeText(u); say('Copied'); } catch { say(u); } }
 
 /* ---------- menu ---------- */

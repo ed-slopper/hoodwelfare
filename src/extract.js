@@ -10,6 +10,7 @@ import { play } from './audio.js';
 import { phone } from './touch.js';
 import * as I from './items.js';
 import { get, grow } from './ex-skills.js';
+import { word } from './keys.js';
 import { setDoor, swingAll, states, setAll, inWay } from './ex-doors.js';
 import { junkMesh, junkAt, torchMesh } from './ex-junk.js';
 import { SPEED, nightly } from './ex-sky.js';
@@ -177,7 +178,7 @@ export const Extract = {
     const a = Math.floor(p.wt0); p.wt0 += dt; if (Math.floor(p.wt0) !== a) play('mag', .35); if (p.wt0 >= WAIT) this.extEnd(p, 1, c.name);
   },
   extUse(p, i, dt) {
-    this.extWait(p, dt); if (this.over) return; p.near = null; p.prompt = ''; p.opn = 0; { const h = !p.slip && p.K.h[p.slot]; if (p.fill) p.prompt = 'Loading round by round'; else if (h?.jam && !p.clr) p.prompt = `${h.jam === 2 ? 'Misfire' : 'Jammed'}: ${i.touch ? 'tap RELOAD' : i.pad ? 'press X' : 'press R'} to clear it`; } if (p.band > 0) { p.prompt = p.spot ? `Putting on a bandage. Out in ${Math.max(1, Math.ceil(WAIT - p.wt0))}` : 'Putting on a bandage'; p.opn = p.bandT - p.band; p.opT = p.bandT; return; }
+    this.extWait(p, dt); if (this.over) return; p.near = null; p.prompt = ''; p.opn = 0; { const h = !p.slip && p.K.h[p.slot]; if (p.fill) p.prompt = 'Loading round by round'; else if (h?.jam && !p.clr) p.prompt = `${h.jam === 2 ? 'Misfire' : 'Jammed'}: ${i.touch ? 'tap RELOAD' : i.pad ? 'press X' : `press ${word('reload')}`} to clear it`; } if (p.band > 0) { p.prompt = p.spot ? `Putting on a bandage. Out in ${Math.max(1, Math.ceil(WAIT - p.wt0))}` : 'Putting on a bandage'; p.opn = p.bandT - p.band; p.opT = p.bandT; return; }
     // the wait goes on by itself, also while you bandage or pick something up. One step outside and it starts over
     const at = this.x.out.find(c => c === p.spot); if (at) { p.opn = p.wt0; p.opT = WAIT; p.prompt = `Stay here: ${Math.max(1, Math.ceil(WAIT - p.wt0))}`; }
     // what is in front of your eyes counts more than what is closer to your feet

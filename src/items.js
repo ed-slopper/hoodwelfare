@@ -5,7 +5,7 @@ import { JUNK } from './ex-junk.js';
 import { get, clean } from './ex-skills.js';
 export { JUNK };
 export const TORCH = 32; // the place of the flashlight among the attachments: it is no part of a class, only of guns in Extraction (h.fl)
-const LIGHT_ = { id: 'torch', sl: 'Under', n: 'Flashlight', d: 'Goes under any gun next to what is already there. G turns it on and off. Others see it too' }, idAt = i => i === TORCH ? 'torch' : ATT[i].id;
+const LIGHT_ = { id: 'torch', sl: 'Under', n: 'Flashlight', d: 'Goes under any gun next to what is already there. The flashlight key turns it on and off. Others see it too' }, idAt = i => i === TORCH ? 'torch' : ATT[i].id;
 export const COLS = 6, ROWS = 5, WIDE = 9, DEEP = 400 /* as far down as a stash can ever reach */, SHELF = 20, SHELF2 = 40 /* rows in your stash, and in the bigger one */, BIGAT = 30, BIGFOR = 5e6, LIGHT = 6, HEAVY = 28;
 //            squares  kg  dollars  tier
 const T = { hipoint: [2, 1, .9, 150, 0], switchy: [2, 1, .9, 350, 0], babyblue: [2, 1, 1, 400, 0], twin: [3, 1, 2.8, 600, 0], tec9: [2, 1, 1.4, 500, 1], mac10: [2, 1, 2.8, 650, 1], deuce: [2, 1, 1.3, 700, 1], deagle: [2, 1, 2, 900, 1], sweeper: [4, 1, 3.6, 1100, 1], mp5: [3, 1, 3, 1400, 1], taco: [3, 1, 3.4, 1700, 2], sks: [4, 1, 4, 1900, 2], repo: [4, 1, 3.5, 2400, 2], m249: [5, 2, 10, 3800, 3], pastdue: [5, 1, 7, 4200, 3], rpg: [5, 1, 8, 5000, 3] };

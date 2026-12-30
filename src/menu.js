@@ -15,6 +15,7 @@
 //   begin(cfg, {net, wel, n, hi}): starts the match on an open net; a host passes hi = [[message, connection], ...] of everybody already waiting, a guest passes the 'wel' message
 // Sizes in css: calc(N * var(--u)), where --u is 1 px at 1280x720. Colours and fonts: the --m-* variables at the top of menu.css.
 import { pads } from './input.js';
+import { has } from './keys.js';
 export const el = (t, c, p, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined && x !== null) e.textContent = x; p?.append(e); return e; };
 const doc = document, body = () => doc.body, TXT = e => e?.tagName === 'INPUT' && e.type !== 'range';
 let root, scr, news, note, stack = [], drawn = null, actx, since = 0, quiet = false;
@@ -70,7 +71,7 @@ function press(k) {
 }
 const device = d => { if (root.dataset.in !== d) root.dataset.in = d; calm(d === 'touch'); }, calm = v => root.classList.toggle('calm', v); // calm: no black bar until somebody points at something
 addEventListener('keydown', e => {
-  if (!root || !M.open || e.ctrlKey || e.altKey || e.metaKey) return; const a = doc.activeElement; if (TXT(a) && root.contains(a)) return; const k = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd', Enter: 'a', NumpadEnter: 'a', Space: 'a', Escape: 'b', Backspace: 'b', KeyP: M.over && 'b', KeyX: 'x', KeyY: 'y', KeyQ: 'lb', KeyE: 'rb' }[e.code]; if (!k) return; e.preventDefault(); if (M.over) e.stopImmediatePropagation(); if (e.repeat && !'lrud'.includes(k) || M.over && performance.now() - since < 250) return; device('key'); press(k);
+  if (!root || !M.open || e.ctrlKey || e.altKey || e.metaKey) return; const a = doc.activeElement; if (TXT(a) && root.contains(a)) return; const k = M.over && has('pause', e.code) ? 'b' : { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd', Enter: 'a', NumpadEnter: 'a', Space: 'a', Escape: 'b', Backspace: 'b', KeyX: 'x', KeyY: 'y', KeyQ: 'lb', KeyE: 'rb' }[e.code]; if (!k) return; e.preventDefault(); if (M.over) e.stopImmediatePropagation(); if (e.repeat && !'lrud'.includes(k) || M.over && performance.now() - since < 250) return; device('key'); press(k);
 });
 let mx = -1, my = -1;
 function mouse() {
