@@ -1,7 +1,7 @@
 // Extraction: a city, a forest and a factory with things lying around, scavs and other crews, and a few spots where somebody picks you up.
 // Online the host runs the raid. Everybody else keeps their own bag and tells the host about it.
 import * as THREE from 'three';
-import { GUNS, GI, gunMesh } from './models.js';
+import { GUNS, GI, gunMesh, magless } from './models.js';
 import { rand, pick } from './world.js';
 import { Character, outfit } from './models.js';
 import { LETHAL, ATT, cleanLoad } from './kit.js';
@@ -9,6 +9,7 @@ import { think } from './bots.js';
 import { play } from './audio.js';
 import { phone } from './touch.js';
 import * as I from './items.js';
+import { get, grow } from './ex-skills.js';
 import { junkMesh, junkAt, torchMesh } from './ex-junk.js';
 import { SPEED, nightly } from './ex-sky.js';
 export const RAID = 20 * 60; const HEAL = 2.6, WAIT = 10, SPOT = 2.4, WAKE = 26, SLEEP = 48, FULL = phone ? 3 : 5, AWAKE = phone ? 7 : 15, hyp = Math.hypot;
@@ -59,6 +60,10 @@ let paint; function extSign() {
 }
 // where the last raid began and ended, so the next one is somewhere else
 const past = () => { try { const p = JSON.parse(localStorage.getItem('hw_exits')); if (Array.isArray(p?.o)) return p; } catch { } return { h: -1, o: [] }; };
+// the gun that is not in the hands: long ones slung across the back (over a backpack, if there is one), pistols at the right hip
+export const slingOn = (ch, g, mask = 0, pack = 0, out) => {
+  const m = ch.sgM = gunMesh(g, 0, mask).clone(), d = GUNS[g], pis = d.slot === 2 && !d.rocket, q = new THREE.Matrix4(), X = new THREE.Vector3(...(pis ? [1, 0, .08] : [0, 0, 1])).normalize(), Z = pis ? new THREE.Vector3(-.08, 1, 0) : new THREE.Vector3(.52, -.85, 0); Z.addScaledVector(X, -Z.dot(X)).normalize(); if (out) magless(m); const bx = new THREE.Box3().setFromObject(m), c = bx.getCenter(new THREE.Vector3()); q.makeBasis(X, new THREE.Vector3().crossVectors(Z, X), Z); m.quaternion.setFromRotationMatrix(q); c.applyQuaternion(m.quaternion);
+  if (pis) m.position.set(.185, -.06, .02).sub(c); else m.position.set(0, .02, pack ? [.27, .33, .37][pack - 1] : .15).sub(c); m.traverse(o => { o.layers.mask = ch.root.layers.mask; }); ch.b[pis ? 0 : I.BACK].add(m); return m; };
 export const backOn = (ch, p) => { const m = ch.pkM = packMesh(p); m.rotation.set(Math.PI / 2, 0, 0); m.position.set(0, -.02, .125); m.traverse(o => { o.layers.mask = ch.root.layers.mask; }); ch.b[I.BACK].add(m); return m; };
 export const Extract = {
   extInit() {
@@ -120,7 +125,7 @@ export const Extract = {
   extPull(p) { p.K.h.forEach((it, s) => { if (it) { it.m = p.ammo[s][0]; it.r = 0; if (it.l !== undefined) it.l = p.ammo[s][2] | 0; } }); if (p.wa) p.wa.hp = p.armor; if (p.K.a && p.K.a.hp <= 0) p.K.a = null; return p.K; },
   extPush(p, now) { p.clr = null; const K = I.even(p.K), was = p.slip ? -2 : p.guns?.[p.slot]; if (p.wa) p.wa.hp = p.armor; if (K.a && K.a.hp <= 0) K.a = null; p.wa = K.a || null; p.armor = K.a ? K.a.hp : 0; p.stop = K.a ? I.ARMOR[K.a.l - 1].stop : 0; p.slip = !K.h[1]; p.guns = K.h.map(it => it ? it.g : -1); if (p.slip) p.guns[1] = GI.hipoint; /* never seen, the knife is out */ p.ammo = K.h.map(it => { if (!it) return [0, 0]; const n = I.stock(it, I.loose(K)); return it.l !== undefined ? [it.m, n, it.l] : [it.m, n]; }); if (now !== undefined && K.h[now]) p.slot = now; if (p.guns[p.slot] < 0) p.slot = p.guns[0] < 0 ? 1 : 0; p.shown = -1; for (const s of [p.slot ^ 1, p.slot]) if (K.h[s]) p.am[K.h[s].g] = K.h[s].am | 0; if ((p.slip ? -2 : p.guns[p.slot]) !== was) { p.rl = 0; p.cool = p.cooL = .35; p.adsF = 0; p.bloom = 0; p.gr = null; } this.extLoad(p); if (!this.host && p.local >= 0) this.extSync(p); },
   extSync(p) { this.x.kt = Math.max(this.x.kt, .12); p.arT = this.clock + .8; }, // a guest: the host hears about it in a moment
-  extLoad(p) { p.kg = I.weight(p.K); p.pv = I.pace(p.kg); p.hv = p.pv * I.limp(p.hp); p.norun = p.kg > I.HEAVY; p.meds = I.loose(p.K).filter(o => o.k === 'med').length; },
+  extLoad(p) { p.kg = I.weight(p.K); p.pv = I.pace(p.kg, p.sk); p.hv = p.pv * I.limp(p.hp, p.sk); p.norun = p.kg > I.heavy(p.sk); p.meds = I.loose(p.K).filter(o => o.k === 'med').length; },
   // what a reload would do now: 1 the gun, 2 the one in the left hand, 4 nothing fuller there but loose rounds: they go in one by one. 0 when there is nothing
   extCan(p) { const h = p.K.h[p.slot], a = p.ammo[p.slot]; if (!h) return 0; const L = I.loose(p.K), c = I.capOf(h), ak = I.def(h).ak; if (!I.clips(h.g)) return a[0] < c && I.stock(h, L) > 0 ? c > 2 ? 4 : 1 : 0; const [x, y] = I.spare(h, L), box = a[0] < I.most(h) && I.boxes(h, L).length ? 4 : 0; if (!x) return box; const one = h.no || x.n > a[0] - I.up(h, a[0]) ? 1 : 0, q = one ? y : x; return one | (ak && q && (h.no || q.n > (a[2] | 0) - I.up(h, a[2])) ? 2 : 0) || box; },
   // the new magazine is in: the fullest one, and the old one goes where that was
@@ -135,47 +140,53 @@ export const Extract = {
     const f = p.fill; if (!f) return; const K = p.K, stop = () => { p.fill = null; if (!this.host) this.extSync(p); }, g = this.def(p, p.guns[p.slot]);
     if (f.gun) { if (!(p.rl > 0) || K.h[p.slot] !== f.t) return stop(); if (i.fire || i.tap || i.melee || i.reload && f.age > .3) return stop(); /* what is in it goes back into the gun */ if (1 - p.rl / g.rl < .4) return; p.rl = g.rl * .6 + dt; }
     else if (i.fire || i.tap || i.melee || i.swap || i.reload || i.sprint && (i.mx || i.mz) || p.band > 0) return stop();
-    f.age = (f.age || 0) + dt; if ((f.c = (f.c ?? I.BEAT) - dt) > 0) return; this.extPull(p); const L = f.B ? [...I.loose(K), ...f.B.L] : I.loose(K), own = f.gun || I.all(K).includes(f.t) || f.B?.L.includes(f.t); if (own && f.more && (!f.it || !L.includes(f.it))) f.it = I.boxes(f.t, L)[0]; if (!own || !f.it || !L.includes(f.it) || !I.wants(f.t)) return stop();
-    I.load(f.it, f.t, 1); if (f.it.n === 0) { I.take(K, f.it); if (f.B) f.B.L = f.B.L.filter(q => q !== f.it); } this.extTally(p); f.c += I.BEAT; play('shell', .38); if (!I.wants(f.t) || f.top && I.inside(f.t) >= f.top) stop();
+    f.age = (f.age || 0) + dt; if ((f.c = (f.c ?? I.BEAT) - dt) > 0) return; this.extPull(p); const L = f.B ? [...I.loose(K), ...I.flat(f.B.L)] : I.loose(K), own = f.gun || I.all(K).includes(f.t) || f.B && I.flat(f.B.L).includes(f.t); if (own && f.more && (!f.it || !L.includes(f.it))) f.it = I.boxes(f.t, L)[0]; if (!own || !f.it || !L.includes(f.it) || !I.wants(f.t)) return stop();
+    I.load(f.it, f.t, 1); if (f.it.n === 0) { I.take(K, f.it); if (f.B && !I.unpack(f.B.L, f.it)) f.B.L = f.B.L.filter(q => q !== f.it); } this.extTally(p); f.c += I.BEAT * (1 - get(p.sk, 'mag')); grow(p.sk, 'mag', .15); play('shell', .38); if (!I.wants(f.t) || f.top && I.inside(f.t) >= f.top) stop();
   },
-  extClip(p, h, it, left) { const K = p.K, x = it.x, y = it.y, deep = !!K.b?.i.includes(it), lay = K.i.includes(it) || deep; I.take(K, it); const old = I.clip(h, it, left); if (!old) return; const [L, C, R] = deep ? I.inner(K.b) : [K.i, I.COLS, I.ROWS], [w, t] = I.size(old); if (lay && I.clear(L, x, y, w, t, null, C, R)) { old.x = x; old.y = y; L.push(old); } else if (!I.put(K, old)) this.extDrop({ x: p.x, y: p.y, z: p.z }, old, .3); },
+  extClip(p, h, it, left) { const K = p.K, x = it.x, y = it.y, pk = I.packs(K.i).find(b => b.i.includes(it)), lay = pk || K.i.includes(it); I.take(K, it); const old = I.clip(h, it, left); if (!old) return; const [L, C, R] = pk ? I.inner(pk) : [K.i, I.COLS, I.ROWS], [w, t] = I.size(old); if (lay && I.clear(L, x, y, w, t, null, C, R)) { old.x = x; old.y = y; L.push(old); } else if (!I.put(K, old)) this.extDrop({ x: p.x, y: p.y, z: p.z }, old, .3); },
   // a magazine dragged onto a gun. B: the body it lies on
-  extMag(p, it, h, B) { if (!I.fitsMag(h, it)) { play('dry', .6); return `That does not fit the ${GUNS[h.g].name}`; } this.extPull(p); if (B?.L.includes(it)) { B.L = B.L.filter(q => q !== it); const old = I.clip(h, it); if (old && !I.stow(B.L, old, I.COLS, 14)) this.extKeep(p, [old]); } else this.extClip(p, h, it); this.extPush(p); play('magin', .9); return `${it.n} rounds in the ${GUNS[h.g].name}`; },
+  extMag(p, it, h, B) { if (!I.fitsMag(h, it)) { play('dry', .6); return `That does not fit the ${GUNS[h.g].name}`; } this.extPull(p); if (B && I.home(B.L, it)) { if (!I.unpack(B.L, it)) B.L = B.L.filter(q => q !== it); const old = I.clip(h, it); if (old && !I.stow(B.L, old, I.COLS, 14)) this.extKeep(p, [old]); } else this.extClip(p, h, it); this.extPush(p); play('magin', .9); return `${it.n} rounds in the ${GUNS[h.g].name}`; },
   // a box of ammo into a magazine, or into what is in the gun. B: the body it lies on
   extFill(p, it, h, B, more) { if (!I.suits(h, it)) { play('dry', .6); return `${I.name(it)} does not go in there`; } this.extPull(p); if (!I.wants(h)) { play('dry', .6); return `The ${I.name(h)} is full`; } p.fill = { t: h, it, B, more }; play('mag', .6); return I.chamber(h) ? 'One in the chamber' : `Loading the ${I.name(h)}, round by round`; },
   // an attachment onto a gun, or off it. What has no room in the bag falls on the ground
   extKeep(p, L) { for (const it of L) if (!I.put(p.K, it)) this.extDrop({ x: p.x, y: p.y, z: p.z }, it, .3); },
-  extGrid(p, h, but) { const G = p.K.i.includes(h) ? [p.K.i] : p.K.b?.i.includes(h) ? I.inner(p.K.b) : [this.x.bodies.find(b => b.L.includes(h))?.L]; if (but) G[0] = G[0]?.filter(q => q !== but); return G; },
+  extGrid(p, h, but) { const G = I.home(p.K.i, h) || this.x.bodies.map(b => I.home(b.L, h, I.COLS, 14)).find(Boolean) || []; if (but) G[0] = G[0]?.filter(q => q !== but); return G; },
   extFit(p, it, h) { const L = I.refit(h, () => I.fitOn(h, it), ...this.extGrid(p, h, it)); if (typeof L === 'string') { play('dry', .6); return L; } I.take(p.K, it); this.extKeep(p, L); play('rack', .7); return `${I.name(it)} on the ${GUNS[h.g].name}`; },
   extOff(p, h, J) { let n = 0; for (const j of J) { const L = I.refit(h, () => I.takeOff(h, j), ...this.extGrid(p, h)); if (typeof L === 'string') { play('dry', .6); return L; } n = I.nameOn(h, j); this.extKeep(p, L); } play('magout', .7); return J.length > 1 ? 'Everything taken off' : `${n} taken off`; },
-  bandage(p) { if (p.band > 0 || !p.alive) return false; if (!p.meds) { this.hud.center(p.local, '', 'No bandages left'); play('dry', .7); return false; } if (p.hp > 99) { this.hud.center(p.local, '', 'You are not hurt'); return false; } p.band = HEAL; p.rl = 0; play('mag', .5); return true; },
+  bandage(p) { if (p.band > 0 || !p.alive) return false; if (!p.meds) { this.hud.center(p.local, '', 'No bandages left'); play('dry', .7); return false; } if (p.hp > 99 && !I.going.bl) { this.hud.center(p.local, '', 'You are not hurt'); return false; } p.band = p.bandT = HEAL * (1 - get(p.sk, 'aid')); p.rl = 0; play('mag', .5); return true; },
   // the gun does not go off, or a round sticks: nothing happens until it is cleared with a reload. true: no shot now
   extStuck(p) { const h = p.K?.h[p.slot]; if (!h || p.local < 0) return false; if (!h.jam && Math.random() < I.fails(I.state(h)) * .5) { h.jam = 2; this.hud.center(p.local, '', 'Misfire'); } if (!h.jam) return false; play('dry', .9); return true; },
-  extWear(p) { const h = p.K?.h[p.slot]; if (!h || p.local < 0) return; const g = GUNS[h.g]; h.du = Math.max(0, I.state(h) - (g.pellets || g.scope || g.rocket ? .4 : g.rpm > 500 ? .075 : .16)); if (Math.random() < I.fails(h.du) * .5) { h.jam = 1; this.hud.center(p.local, '', 'Jammed'); } },
+  extWear(p) { const h = p.K?.h[p.slot]; if (!h || p.local < 0) return; const g = GUNS[h.g]; grow(p.sk, 'fix', g.rpm > 500 ? .05 : .12); h.du = Math.max(0, I.state(h) - (1 - get(p.sk, 'fix')) * (g.pellets || g.scope || g.rocket ? .4 : g.rpm > 500 ? .075 : .16)); if (Math.random() < I.fails(h.du) * .5) { h.jam = 1; this.hud.center(p.local, '', 'Jammed'); } },
   // hand on the slide: quicker than a new magazine. Swapping guns or a stab in between and it is still stuck
   extClear(p) { const g = this.def(p, p.guns[p.slot]); if (p.rl > 0) return; p.rs = 1; p.rl = g.rl * .42; p.rdone = true; p.rq = .55; p.clr = { s: p.slot, t: this.clock + p.rl * .85 }; },
   extThrow(p, it) { const K = this.extPull(p); I.take(K, it); delete it.x; delete it.y; this.extPush(p); const d = this.dir(p.yaw, 0); this.extDrop({ x: p.x + d.x * .5, y: p.y, z: p.z + d.z * .5 }, it, .2); play('land', .4); return true; },
+  // what you do is what you get better at. A step too long to be one, like a lift or a new place, does not count
+  extGrow(p) {
+    const k = p.sk, d = p.gx === undefined ? 0 : hyp(p.x - p.gx, p.z - p.gz), h = (p.gh0 ?? p.hp) - p.hp; p.gx = p.x; p.gz = p.z; p.gh0 = p.hp; if (h > 0) grow(k, 'tgh', h / 9);
+    if (d < 1 && p.ground) { if (p.kg > I.LIGHT) grow(k, 'str', d / 35 * Math.min(1.6, .25 + (p.kg - I.LIGHT) / 14)); if (p.prone || p.crouch) { if (!(p.slide > 0)) grow(k, 'snk', d / 9); } else if (p.sprint) grow(k, 'end', d / 40); }
+    if (p.rl > 0 && !p.clr) p.gr0 = p.rdone; else if (p.gr0 !== undefined) { if (p.gr0) grow(k, 'rel', 1.2); p.gr0 = undefined; }
+  },
   extIn(p, i, dt) {
-    if (!p.alive) return i; this.extRound(p, i, dt); { const h = p.K.h[p.slot]; if (h && !p.slip && (p.am[h.g] | 0) !== (h.am | 0)) { p.am[h.g] = h.am | 0; p.shown = -1; } } /* two of the same gun may have other things on them */ p.hv = (p.pv ?? 1) * I.limp(p.hp); if (i.heal || i.pad && i.streak === 3) this.bandage(p); if (p.clr && !(p.rl > 0)) { const c = p.clr, h = p.K.h[c.s]; p.clr = null; if (h?.jam && c.s === p.slot && this.clock >= c.t) { if (h.jam === 2 && p.ammo[c.s][0] > 0) p.ammo[c.s][0]--; /* the dud falls out */ delete h.jam; } } i = { ...i, nade: false, tact: false, cook: false, tcook: false, streak: -1, sprint: i.sprint && !p.norun && !(p.band > 0) };
+    { const k = p.local === 0 && I.going.sk || null; if (p.sk !== k) { p.sk = k; this.extLoad(p); } } if (p.local === 0 && (p.bl | 0) !== (I.going.bl | 0)) { p.bl = I.going.bl | 0; if (!this.host) this.net.send({ k: 'xb', i: p.id, on: p.bl }); } if (!p.alive) return i; if (p.sk) this.extGrow(p); this.extRound(p, i, dt); { const h = p.K.h[p.slot]; if (h && !p.slip && (p.am[h.g] | 0) !== (h.am | 0)) { p.am[h.g] = h.am | 0; p.shown = -1; } } /* two of the same gun may have other things on them */ p.hv = (p.pv ?? 1) * I.limp(p.hp, p.sk) * (1 + (p.prone || p.crouch ? p.slide > 0 ? 0 : get(p.sk, 'snk') : p.sprint ? get(p.sk, 'end') : 0)); if (i.heal || i.pad && i.streak === 3) this.bandage(p); if (p.clr && !(p.rl > 0)) { const c = p.clr, h = p.K.h[c.s]; p.clr = null; if (h?.jam && c.s === p.slot && this.clock >= c.t) { if (h.jam === 2 && p.ammo[c.s][0] > 0) p.ammo[c.s][0]--; /* the dud falls out */ delete h.jam; grow(p.sk, 'fix', 3); } } i = { ...i, nade: false, tact: false, cook: false, tcook: false, streak: -1, sprint: i.sprint && !p.norun && !(p.band > 0) };
     if (i.reload && !p.slip && !(p.rl > 0) && !p.K.h[p.slot]?.jam && !(p.near && i.useHit) && !p.fill && !this.extCan(p)) { const h = p.K.h[p.slot]; this.hud.center(p.local, '', h && I.inside(h) < I.capOf(h) || h?.no ? I.clips(h.g) ? I.spare(h, I.loose(p.K)).length ? 'No fuller magazine' : 'No spare magazine' : `No ${I.AMMO[I.feeds(h.g)].name.toLowerCase()} left` : 'It is full'); play('dry', .5); }
-    if (p.band > 0) { if (i.fire || i.tap || i.melee || i.swap) { p.band = 0; this.hud.center(p.local, '', 'Bandage put away'); return i; } i.ads = i.reload = false; if ((p.band -= dt) <= 0) { const it = I.loose(p.K).find(o => o.k === 'med'); p.band = 0; if (it) { this.extPull(p); I.take(p.K, it); this.extPush(p); p.hp = Math.min(100, p.hp + I.HEALS); if (!this.host) this.net.send({ k: 'xh', i: p.id }); play('mag', .7); } } } return i;
+    if (p.band > 0) { if (i.fire || i.tap || i.melee || i.swap) { p.band = 0; this.hud.center(p.local, '', 'Bandage put away'); return i; } i.ads = i.reload = false; if ((p.band -= dt) <= 0) { const it = I.loose(p.K).find(o => o.k === 'med'); p.band = 0; if (it) { this.extPull(p); I.take(p.K, it); this.extPush(p); const n = I.HEALS + Math.round(get(p.sk, 'aid') * 60); p.hp = Math.min(100, p.hp + n); grow(p.sk, 'aid', 5); I.going.bl = 0; if (!this.host) this.net.send({ k: 'xh', i: p.id, n }); play('mag', .7); } } } return i;
   },
   extWait(p, dt) {
     const W = this.world, c = this.x.out.find(c => Math.abs(p.y - c.y) < 1.4 && hyp(c.x - p.x, c.z - p.z) < SPOT && W.clear(p.x, p.y + 1.2, p.z, c.x, c.y + 1.2, c.z)) || null; if (c !== p.spot) { if (c) play('rack', .5); p.spot = c; p.wt0 = 0; } if (!c) return;
     const a = Math.floor(p.wt0); p.wt0 += dt; if (Math.floor(p.wt0) !== a) play('mag', .35); if (p.wt0 >= WAIT) this.extEnd(p, 1, c.name);
   },
   extUse(p, i, dt) {
-    this.extWait(p, dt); if (this.over) return; p.near = null; p.prompt = ''; p.opn = 0; { const h = !p.slip && p.K.h[p.slot]; if (p.fill) p.prompt = `Loading ${I.inside(p.fill.t)}/${I.capOf(p.fill.t) * I.twice(p.fill.t)}`; else if (h?.jam && !p.clr) p.prompt = `${h.jam === 2 ? 'Misfire' : 'Jammed'}: ${i.touch ? 'tap RELOAD' : i.pad ? 'press X' : 'press R'} to clear it`; } if (p.band > 0) { p.prompt = p.spot ? `Putting on a bandage. Out in ${Math.max(1, Math.ceil(WAIT - p.wt0))}` : 'Putting on a bandage'; p.opn = HEAL - p.band; p.opT = HEAL; return; }
+    this.extWait(p, dt); if (this.over) return; p.near = null; p.prompt = ''; p.opn = 0; { const h = !p.slip && p.K.h[p.slot]; if (p.fill) p.prompt = 'Loading round by round'; else if (h?.jam && !p.clr) p.prompt = `${h.jam === 2 ? 'Misfire' : 'Jammed'}: ${i.touch ? 'tap RELOAD' : i.pad ? 'press X' : 'press R'} to clear it`; } if (p.band > 0) { p.prompt = p.spot ? `Putting on a bandage. Out in ${Math.max(1, Math.ceil(WAIT - p.wt0))}` : 'Putting on a bandage'; p.opn = p.bandT - p.band; p.opT = p.bandT; return; }
     // the wait goes on by itself, also while you bandage or pick something up. One step outside and it starts over
     const at = this.x.out.find(c => c === p.spot); if (at) { p.opn = p.wt0; p.opT = WAIT; p.prompt = `Stay here: ${Math.max(1, Math.ceil(WAIT - p.wt0))}`; }
     // what is in front of your eyes counts more than what is closer to your feet
     const ex = p.x, ey = p.y + p.eye, ez = p.z, D = this.dir(p.yaw, p.pitch), C = [], see = (o, r, w = 0) => { const dx = o.x - ex, dy = o.y + .08 - ey, dz = o.z - ez, h = hyp(dx, dz); if (h > r || o.y - p.y > 2.3 || p.y - o.y > .7) return; const l = hyp(dx, dy, dz) || 1, c = (dx * D.x + dy * D.y + dz * D.z) / l; if (c < .2 && h > .8) return; C.push([h * .5 + (1 - c) * 3.4 + w, o]); }; for (const o of this.props.values()) if (o.it) see(o, 1.9); for (const o of this.x.bodies) see(o, 1.9, -.12);
     C.sort((a, b) => a[0] - b[0]); const b = C.slice(0, 4).find(([, o]) => hyp(o.x - ex, o.z - ez) < .7 || this.world.clear(ex, ey, ez, o.x, o.y + .16, o.z, true))?.[1]; if (!b) return; const B = b.L ? b : b.body; if (B) { p.near = 1; const busy = B.by && B.by !== p.id; p.prompt = busy ? `Somebody is searching ${B.name}` : `USE: search ${B.name}${B.L.length ? '' : ', nothing left'}`; if (i.useHit && !busy) this.extOpen(p, B); return; }
-    const it = b.it, don = it.k === 'arm' && !p.K.a || it.k === 'pack' && !p.K.b, free = don || it.k === 'gun' && !(p.K.h[0] && p.K.h[1]), fits = free || I.roomIn(p.K, it); p.near = 1; p.prompt = fits ? `USE: take ${I.name(it)}  ${I.kg(it)} kg` : `No room for ${I.name(it)}`; if (!i.useHit) return; if (!fits) return play('dry', .7);
+    const it = b.it, don = it.k === 'arm' && !p.K.a, free = don || it.k === 'gun' && !(p.K.h[0] && p.K.h[1]), fits = free || I.roomIn(p.K, it); p.near = 1; p.prompt = fits ? `USE: take ${I.name(it)}  ${I.kg(it)} kg` : `No room for ${I.name(it)}`; if (!i.useHit) return; if (!fits) return play('dry', .7);
     if (this.host) { this.extGone(b.id); this.extGet(p, it); } else if (!(b.ask > this.clock)) { b.ask = this.clock + 1; this.net.send({ k: 'xt', i: p.id, id: b.id }); }
   },
   extGet(p, it) {
-    const don = it.k === 'arm' && !p.K.a || it.k === 'pack' && !p.K.b, free = don || it.k === 'gun' && !(p.K.h[0] && p.K.h[1]); this.extPull(p); if (don) p.K[it.k === 'pack' ? 'b' : 'a'] = it; else if (free) p.K.h[p.K.h[1] ? 0 : 1] = it; else if (!I.put(p.K, it)) return void this.extDrop(p, it, .3); this.extPush(p); play(it.k === 'gun' ? 'rack' : 'mag', .7); this.hud.center(p.local, '', don ? `${I.name(it)} on` : free ? I.name(it) : `${I.name(it)} in your bag`);
+    const don = it.k === 'arm' && !p.K.a, free = don || it.k === 'gun' && !(p.K.h[0] && p.K.h[1]); this.extPull(p); if (don) p.K.a = it; else if (free) p.K.h[p.K.h[1] ? 0 : 1] = it; else if (!I.put(p.K, it)) return void this.extDrop(p, it, .3); this.extPush(p); play(it.k === 'gun' ? 'rack' : 'mag', .7); this.hud.center(p.local, '', don ? `${I.name(it)} on` : free ? I.name(it) : `${I.name(it)} in your bag`);
   },
   // one at a time goes through somebody's things
   extOpen(p, B) { if (this.host) { B.by = p.id; this.extBy(B); this.x.look = B; } else if (!(B.ask > this.clock)) { B.ask = this.clock + 1; this.net.send({ k: 'xs', i: p.id, b: B.id }); } },
@@ -206,7 +217,7 @@ export const Extract = {
   // somebody dies: the gun lies next to them, and it is among the things you find when you search them
   extFell(at, g) {
     if (at.fallen) return; at.fallen = 1; const L = [], am = at.am?.[g] | 0; let gun = null; if (at.bot) { gun = { k: 'gun', g, du: rand(30, 88), ...(am ? { am } : {}), ...(at.rec?.fl ? { fl: 1 } : {}), m: Math.max(0, at.ammo[at.slot][0]), r: 0 }; I.stow(L, gun); { const d = I.def(gun); if (I.clips(g)) for (let n = Math.random() * 2.6 | 0; n-- > 0;) I.stow(L, I.mag(g, d.mag * rand(.2, 1), d.mag)); else if (Math.random() < .6) I.stow(L, { k: 'ammo', a: I.feeds(g), n: Math.ceil(I.AMMO[I.feeds(g)].n * rand(.2, .9)) }); } if (at.wa && at.armor >= 1) { at.wa.hp = at.armor; I.stow(L, at.wa); } for (const it of at.rec?.L || []) I.stow(L, it); }
-    else { if (at.local >= 0) this.extPull(at); const K = I.copy(at.K || I.none()); gun = K.h[at.slot] || K.h[1]; if (K.a) K.a.hp = Math.max(1, Math.round(at.armor)); for (const it of [...K.h, K.a, K.b, ...K.i]) if (it && !(it.k === 'arm' && at.armor < 1)) I.stow(L, it, I.COLS, 12); }
+    else { if (at.local >= 0) this.extPull(at); const K = I.copy(at.K || I.none()); gun = K.h[at.slot] || K.h[1]; if (K.a) K.a.hp = Math.max(1, Math.round(at.armor)); for (const it of [...K.h, K.a, ...K.i]) if (it && !(it.k === 'arm' && at.armor < 1)) I.stow(L, it, I.COLS, 12); }
     const B = at.body = { id: at.id, name: at.name, x: at.x, y: at.y, z: at.z, L, seed: at.seed, team: at.team }; if (gun) { B.prop = this.extDrop(at, gun, .45); B.prop.body = B; } this.x.bodies.push(B); this.extCast(this.extB(B));
   },
   extTook(B, it) { if (B.prop?.it === it) { this.host ? this.extGone(B.prop.id) : this.props.delete(B.prop.id); B.prop = null; } },
@@ -218,10 +229,11 @@ export const Extract = {
   // host
   extTick(dt) {
     this.extCrew(dt); const was = this.time; this.time = Math.max(0, was - dt); if ((this.x.bt = (this.x.bt || 0) - dt) <= 0) { this.x.bt = .4; const W = this.world, n = nightly(this.tod); for (const q of this.ps.values()) if (q.bot) q.tl = !!q.rec?.fl && (n > .55 || W.inside(q.x, q.y + 1.2, q.z) > .5); for (const B of this.x.bodies) if (B.by) { const p = this.ps.get(B.by); if (!p?.alive || hyp(p.x - B.x, p.z - B.z) > 4.5) { B.by = 0; this.extBy(B); } } }
+    for (const p of this.extUs()) if (p.bl && p.alive && !(p.safe > 0) && (p.hp -= dt * I.BLEED) <= 0) { p.hp = .01; p.armor = 0; this.damage(p, 9999, p, 'Bled out'); }
     if (this.time <= 0) for (const p of this.extUs()) { p.safe = 0; this.damage(p, 9999, p, 'Too late'); }
   },
   extSacks() {
-    for (const q of this.ps.values()) { if (q.local >= 0) q.sack = q.K?.b ? q.K.b.p + 1 : 0; const ch = q.ch, n = q.sack | 0; if (!ch?.b || (ch.pk | 0) === n && ch.pkB === ch.b[I.BACK]) continue; ch.pkM?.removeFromParent(); ch.pk = n; ch.pkB = ch.b[I.BACK]; ch.pkM = null; if (n) backOn(ch, n - 1); }
+    for (const q of this.ps.values()) { if (q.local >= 0) q.sack = q.K ? (I.worn(q.K)?.p ?? -1) + 1 : 0; const o = q.local >= 0 && q.K?.h[q.slot ^ 1]; if (q.local >= 0) q.sg2 = o ? o.g + 1 : 0; const ch = q.ch, n = q.sack | 0; if (!ch?.b) continue; { const k = `${q.sg2 | 0}.${o ? o.am | 0 : 0}.${o ? o.no | 0 : 0}.${n}`; if (ch.sgK !== k || ch.sgB !== ch.b[0]) { ch.sgM?.removeFromParent(); ch.sgM = null; ch.sgK = k; ch.sgB = ch.b[0]; if (q.sg2) slingOn(ch, Math.min(GUNS.length - 1, q.sg2 - 1), o ? o.am | 0 : 0, n, o && o.no); } } if ((ch.pk | 0) === n && ch.pkB === ch.b[I.BACK]) continue; ch.pkM?.removeFromParent(); ch.pk = n; ch.pkB = ch.b[I.BACK]; ch.pkM = null; if (n) backOn(ch, n - 1); }
     for (const b of this.x.bodies) if (b.ch?.pkM) b.ch.pkM.visible = b.L.some(o => o.k === 'pack');
   },
   extHour() { this.tod = ((this.cfg.tod ?? 13) + (RAID - this.time) / 3600 * SPEED) % 24; },
@@ -231,7 +243,7 @@ export const Extract = {
     if (!this.host && (this.x.kt > 0 && (this.x.kt -= dt) <= 0 || (this.x.kl = (this.x.kl || 0) + dt) > 4)) { this.x.kl = this.x.kt = 0; if (p.alive && p.first) this.net.send({ k: 'xk', i: p.id, K: this.extPull(p), v: p.wa !== this.x.wa ? 1 : 0 }); this.x.wa = p.wa; }
     if ((this.x.t -= dt) <= 0 && p.alive) { this.x.t = .3; this.extLoad(p); this.extSacks(); { const v = this.world.partAt(p.x, p.z), R = v?.R; if (R && p.x > R[0] && p.x < R[2] && p.z > R[1] && p.z < R[3]) (p.been ??= new Set()).add(v.id); } for (const b of this.x.bodies) { const d = hyp(b.x - p.x, b.z - p.z); if (!b.ch && b.old && d < 45) this.extWas(b); if (b.ch) { b.ch.root.visible = d < 60; if (d < 60) b.ch.lod(d); } } } if (!p.alive && p.deadAt !== undefined && this.clock - p.deadAt > 3.4) this.extEnd(p, 0, '', t <= 1);
   },
-  extEnd(p, ok, name = '', late = 0) { if (this.over) return; const K = this.extPull(p), r = { ext: 1, ok, name, late: late ? 1 : 0, sc: p.sc ? 1 : 0, bad: p.bad | 0, kills: p.kills, been: [...p.been || []], nt: nightly(this.tod) > .5 ? 1 : 0, worth: ok ? I.worth(K) : 0, kit: ok ? I.copy(K) : null, hp: Math.max(1, Math.ceil(p.hp)), t: RAID - this.time }; if (!this.host && ok) this.net.send({ k: 'xe', i: p.id }); this.on({ t: 'end', r }); },
+  extEnd(p, ok, name = '', late = 0) { if (this.over) return; const K = this.extPull(p), r = { ext: 1, ok, name, late: late ? 1 : 0, sc: p.sc ? 1 : 0, bad: p.bad | 0, kills: p.kills, been: [...p.been || []], nt: nightly(this.tod) > .5 ? 1 : 0, worth: ok ? I.worth(K) : 0, kit: ok ? I.copy(K) : null, bl: I.going.bl | 0, hp: Math.max(1, Math.ceil(p.hp)), t: RAID - this.time }; if (!this.host && ok) this.net.send({ k: 'xe', i: p.id }); this.on({ t: 'end', r }); },
   /* ---------- who shoots whom ---------- */
   // a is the one who does it. Scavs leave each other alone, also the real ones, until one of those shoots at them. People who came in together from a private room are on one side
   extFoe(a, b) { if (a === b) return false; if (a.bot && b.bot) return !!a.sc !== !!b.sc; if (a.bot) return !(a.sc && b.sc && !b.bad); return b.bot || !!this.cfg.pub; },
@@ -253,12 +265,12 @@ export const Extract = {
   // what a guest says. p: theirs
   extGuest(p, m) {
     const it = I.good(m.it), B = this.x.bodies.find(b => b.id === m.b); switch (m.k) {
-      case 'xk': { const K = I.kit(m.K); p.K = K; p.sack = K.b ? K.b.p + 1 : 0; p.am = {}; for (const h of K.h) if (h) p.am[h.g] = h.am | 0; if (!K.a) { p.wa = null; p.armor = p.stop = 0; } else { p.armor = m.v || !p.wa ? K.a.hp : Math.min(p.armor, K.a.hp); p.wa = K.a; p.stop = I.ARMOR[K.a.l - 1].stop; } break; }
+      case 'xk': { const K = I.kit(m.K); p.K = K; p.sack = (I.worn(K)?.p ?? -1) + 1; p.am = {}; for (const h of K.h) if (h) p.am[h.g] = h.am | 0; if (!K.a) { p.wa = null; p.armor = p.stop = 0; } else { p.armor = m.v || !p.wa ? K.a.hp : Math.min(p.armor, K.a.hp); p.wa = K.a; p.stop = I.ARMOR[K.a.l - 1].stop; } break; }
       case 'xd': if (it && Array.isArray(m.at) && m.at.every(Number.isFinite) && hyp(m.at[0] - p.x, m.at[2] - p.z) < 6) this.extDrop({ x: m.at[0], y: m.at[1], z: m.at[2] }, it, .3); break;
       case 'xt': { const o = this.props.get(m.id | 0); if (o?.it && !o.body && p.alive && hyp(o.x - p.x, o.z - p.z) < 4) { this.extGone(o.id); this.extCast({ t: 'xg', i: p.id, it: o.it }); } break; }
       case 'xs': if (B && !B.by && p.alive) { B.by = p.id; this.extBy(B); } break;
       case 'xl': if (B && B.by === p.id && Array.isArray(m.L)) { B.L = m.L.slice(0, 60).map(a => { const g = I.good(a); if (g) { g.x = a.x | 0; g.y = a.y | 0; } return g; }).filter(Boolean); if (B.prop) { if (m.g) { this.extGone(B.prop.id); B.prop = null; } else { const g = B.L.find(q => q.k === 'gun' && q.g === B.prop.it.g); if (g) B.prop.it = g; } } if (m.d) B.by = 0; this.extCast(this.extB(B)); } break;
-      case 'xh': p.hp = Math.min(100, p.hp + I.HEALS); break; case 'xe': this.remove(p.id); this.sendRoster(); break; default: return false;
+      case 'xh': p.hp = Math.min(100, p.hp + Math.max(I.HEALS, Math.min(I.HEALS + 30, m.n | 0))); break; case 'xb': p.bl = m.on ? 1 : 0; break; case 'xe': this.remove(p.id); this.sendRoster(); break; default: return false;
     } return true;
   },
   // the host is gone and this side goes on: what lies there is known, who is asleep somewhere is not, so those come again
