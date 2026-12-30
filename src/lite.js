@@ -22,15 +22,17 @@ export function slim(P, ix, eps) {
 }
 const same = m => { m.updateMatrix(); const e = m.matrix.elements; return e[0] === 1 && e[5] === 1 && e[10] === 1 && !e[12] && !e[13] && !e[14]; };
 // a fresh map, before anything has looked up where its triangles are
-export function liteMap(g, M, loose = []) {
+// the same without pulling anything together: only sorted into squares, so the picture stays exactly as it is. For the big map on a computer
+function squares(P, c = 13) { const n = P.length / 9, by = new Map(), long = []; for (let t = 0; t < n; t++) { const i = t * 9, x0 = P[i], x1 = P[i + 3], x2 = P[i + 6], z0 = P[i + 2], z1 = P[i + 5], z2 = P[i + 8]; if (Math.max(x0, x1, x2) - Math.min(x0, x1, x2) > BIG || Math.max(z0, z1, z2) - Math.min(z0, z1, z2) > BIG) { long.push(t * 3); continue; } const k = Math.floor((x0 + x1 + x2) / 3 / c) * 4096 + Math.floor((z0 + z1 + z2) / 3 / c), L = by.get(k); L ? L.push(t * 3) : by.set(k, [t * 3]); } return [long, ...by.values()]; }
+export function liteMap(g, M, loose = [], whole = false) {
   for (const o of g.children) {
     const m = o.material, G = o.geometry, p = G?.attributes.position; if (!o.isMesh || o.isInstancedMesh || G.index || !p || !(p.array instanceof Float32Array) || p.isInterleavedBufferAttribute || p.count < 600 || Array.isArray(m) || !m.isMeshStandardMaterial || m.transparent || m === M.pane || m === M.glass || G.groups.length || !same(o)) continue;
-    const [Q, keep] = slim(p.array, null, .042), order = [], parts = [], mx = t => (Q[t * 3] + Q[t * 3 + 3] + Q[t * 3 + 6]) / 3, mz = t => (Q[t * 3 + 2] + Q[t * 3 + 5] + Q[t * 3 + 8]) / 3, most = Math.min(MOST, Math.max(60, keep.length / 12)), long = t => { for (const a of [0, 2]) { const x = Q[t * 3 + a], y = Q[t * 3 + 3 + a], z = Q[t * 3 + 6 + a]; if (Math.max(x, y, z) - Math.min(x, y, z) > BIG) return true; } return false; };
+    const [Q, keep] = whole ? [p.array, null] : slim(p.array, null, .042), order = [], parts = [], mx = t => (Q[t * 3] + Q[t * 3 + 3] + Q[t * 3 + 6]) / 3, mz = t => (Q[t * 3 + 2] + Q[t * 3 + 5] + Q[t * 3 + 8]) / 3, most = whole ? 0 : Math.min(MOST, Math.max(60, keep.length / 12)), long = t => { for (const a of [0, 2]) { const x = Q[t * 3 + a], y = Q[t * 3 + 3 + a], z = Q[t * 3 + 6 + a]; if (Math.max(x, y, z) - Math.min(x, y, z) > BIG) return true; } return false; };
     const done = L => { if (!L.length) return; parts.push([order.length * 3, L.length * 3]); for (const t of L) order.push(t); };
     // halved at the middle, the longer way first, until a piece is worth a draw of its own. Triangles stay in order: of two in the same place the later one is seen
     const halve = L => { if (L.length < most) return done(L); let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const t of L) { const x = mx(t), z = mz(t); a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, z); d = Math.max(d, z); } if (Math.max(b - a, d - c) < 14) return done(L); const f = b - a > d - c ? mx : mz, V = Float32Array.from(L, f).sort(), v = V[V.length >> 1], A = L.filter(t => f(t) < v), B = L.filter(t => !(f(t) < v)); if (!A.length || !B.length) return done(L); halve(A); halve(B); };
-    { const w = keep.filter(long); done(w); halve(w.length ? keep.filter(t => !long(t)) : keep); }
-    for (const [k, a] of Object.entries(G.attributes)) { const s = a.itemSize, from = k === 'position' ? Q : a.array, to = new a.array.constructor(order.length * 3 * s); order.forEach((t, i) => { for (let j = 0; j < 3 * s; j++) to[i * 3 * s + j] = from[t * s + j]; }); G.setAttribute(k, new THREE.BufferAttribute(to, s, a.normalized)); }
+    if (whole) squares(Q).forEach(done); else { const w = keep.filter(long); done(w); halve(w.length ? keep.filter(t => !long(t)) : keep); }
+    for (const [k, a] of Object.entries(G.attributes)) { const s = a.itemSize, from = k === 'position' ? Q : a.array, to = new a.array.constructor(order.length * 3 * s); for (let i = 0; i < order.length;) { let e = i + 1; while (e < order.length && order[e] === order[e - 1] + 3) e++; if (e - i > 8) to.set(from.subarray(order[i] * s, (order[e - 1] + 3) * s), i * 3 * s); else for (let q = i; q < e; q++) for (let j = 0; j < 3 * s; j++) to[q * 3 * s + j] = from[order[q] * s + j]; i = e; } G.setAttribute(k, new THREE.BufferAttribute(to, s, a.normalized)); }
     { /* carts, chairs and grills are cut out of the map when somebody runs into them: tell them where their triangles went */ let at = null; for (const it of loose) { if (!it.part.some(q => q[0] === o)) continue; if (!at) { at = new Int32Array(p.count / 3).fill(-1); order.forEach((t, i) => { at[t / 3] = i; }); } it.part = it.part.flatMap(q => { if (q[0] !== o) return [q]; const T = []; for (let t = q[1]; t < q[1] + q[2]; t++) if (at[t] >= 0) T.push(at[t]); T.sort((a, b) => a - b); const R = []; for (const t of T) { const e = R.at(-1); if (e && e[1] + e[2] === t) e[2]++; else R.push([o, t, 1]); } return R; }); } }
     G.boundingSphere = G.boundingBox = null; if (parts.length > 1) o.userData.parts = parts;
   }
@@ -48,15 +50,15 @@ function spread(o) {
 }
 export function cut(g) {
   for (const o of g.children) {
-    if (o.isInstancedMesh && o.frustumCulled && !o.intersectsFrustum.own) spread(o); const P = o.userData.parts; if (!P) continue; delete o.userData.parts; const a = o.geometry.attributes.position.array, v = new THREE.Vector3(), L = P.map(([s, n]) => { const b = new THREE.Box3(); for (let i = s; i < s + n; i++) b.expandByPoint(v.fromArray(a, i * 3)); return { s, n, b }; });
+    if (o.isInstancedMesh && o.frustumCulled && o.layers.mask === 1 && !o.intersectsFrustum.own) spread(o); const P = o.userData.parts; if (!P) continue; delete o.userData.parts; const a = o.geometry.attributes.position.array, v = new THREE.Vector3(), L = P.map(([s, n]) => { const b = new THREE.Box3(); for (let i = s; i < s + n; i++) b.expandByPoint(v.fromArray(a, i * 3)); return { s, n, b }; });
     o.frustumCulled = true; o.intersectsFrustum = f => { for (const p of L) if (f.intersectsBox(p.b)) return true; return false; }; // none of it in sight: not even set up
     o.onBeforeRender = (r, sc, cam) => { gap = seen(L, cam); }; o.onBeforeShadow = (r, ob, cam, sun) => { gap = seen(L, sun); }; o.onAfterRender = o.onAfterShadow = () => { gap = null; };
   }
 }
 // a scanned thing: its corners are whole numbers, and shared
-export function liteProp(g) {
+export function liteProp(g, fine = .042) {
   const p = g.attributes.position, n = p.count; if (g.index.count < 1800) return g; const P = new Float32Array(n * 3); for (let i = 0; i < n; i++) { P[i * 3] = p.getX(i); P[i * 3 + 1] = p.getY(i); P[i * 3 + 2] = p.getZ(i); }
-  let lo = [9, 9, 9], hi = [-9, -9, -9]; for (let i = 0; i < P.length; i++) { lo[i % 3] = Math.min(lo[i % 3], P[i]); hi[i % 3] = Math.max(hi[i % 3], P[i]); } const S = Math.hypot(...hi.map((v, i) => v - lo[i])), [Q, keep] = slim(P, g.index.array, S * .042), I = []; for (const t of keep) I.push(g.index.array[t], g.index.array[t + 1], g.index.array[t + 2]);
+  let lo = [9, 9, 9], hi = [-9, -9, -9]; for (let i = 0; i < P.length; i++) { lo[i % 3] = Math.min(lo[i % 3], P[i]); hi[i % 3] = Math.max(hi[i % 3], P[i]); } const S = Math.hypot(...hi.map((v, i) => v - lo[i])), [Q, keep] = slim(P, g.index.array, S * fine), I = []; for (const t of keep) I.push(g.index.array[t], g.index.array[t + 1], g.index.array[t + 2]);
   g.setAttribute('position', new THREE.BufferAttribute(Q, 3)); g.setIndex(I); return g;
 }
 /* ---- the kept shadow ---- */
@@ -65,7 +67,9 @@ export function keepShadow(R, scene, moon, world, mark) {
   const fb = t => R.properties.get(t).__webglFramebuffer, copy = (a, b) => { R.state.bindFramebuffer(gl.READ_FRAMEBUFFER, fb(a)); R.state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fb(b)); gl.disable(gl.SCISSOR_TEST); gl.blitFramebuffer(0, 0, a.width, a.height, 0, 0, b.width, b.height, gl.DEPTH_BUFFER_BIT, gl.NEAREST); };
   const clear = R.clear; R.clear = function (...a) { if (!on) return clear.apply(this, a); on = false; R.state.setScissorTest(false); copy(kept, moon.shadow.map); R.state.bindFramebuffer(gl.FRAMEBUFFER, fb(moon.shadow.map)); };
   const own = function (lights, sc, cam) {
-    const W = world(); if (sc !== scene || !W?.visible || lights.length !== 1 || lights[0] !== moon || !S.needsUpdate || !moon.shadow.autoUpdate) return draw.call(this, lights, sc, cam);
+    if (sc === scene && lights.length > 1 && S.needsUpdate) lights = lights.filter(l => l === moon || l.intensity > 0 || !l.shadow.map); // a torch that is off throws none
+    const W = world(); if (sc !== scene || !W?.visible || !lights.includes(moon) || !S.needsUpdate || !moon.shadow.autoUpdate) return draw.call(this, lights, sc, cam);
+    if (lights.length > 1) { const more = lights.filter(l => l !== moon); if (more.length) { draw.call(this, more, sc, cam); S.needsUpdate = true; } lights = [moon]; }
     const m = moon.shadow, now = performance.now(), k = [W.id, m.mapSize.x, moon.position.x, moon.position.z, mark()].join();
     if (k !== key || now - at > 5000 || !m.map || !kept || kept.of !== m.map) {
       const L = scene.children.filter(o => o !== W && o.visible); for (const o of L) o.visible = false; try { draw.call(this, lights, sc, cam); } finally { for (const o of L) o.visible = true; }

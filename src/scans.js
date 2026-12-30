@@ -27,7 +27,7 @@ export async function dress(group, list) {
   for (const k in by) for (const { g, m, e } of K[k]?.parts || []) {
     const im = new THREE.InstancedMesh(g, m, by[k].length), D = new THREE.Object3D(); D.rotation.order = 'YXZ';
     by[k].forEach((o, i) => { D.position.set(o.x, o.y, o.z); D.rotation.set(o.rx, o.ry, 0); D.scale.set(o.s[0] * e, o.s[1] * e, o.s[2] * e); D.updateMatrix(); im.setMatrixAt(i, D.matrix); (o.im ??= []).push([im, i, D.matrix.clone()]); if (o.gone) im.setMatrixAt(i, D.matrix.makeScale(0, 0, 0)); });
-    im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); group.add(im);
+    im.userData.prop = true; im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); group.add(im);
   }
 }
 // swap drawn textures for scans, keeping each material's average colour so every map keeps its palette

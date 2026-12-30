@@ -32,7 +32,7 @@ export function occluders(w) {
   D.clear(); pairs = []; if (!w) return; w.updateMatrixWorld(true); w.traverse(o => { const m = o.material, n = o.geometry && (o.geometry.index || o.geometry.attributes.position)?.count; if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(m) || !m?.isMeshStandardMaterial || m.transparent || m.alphaTest > 0 || m.alphaMap || !(n > 3000) || o.name) return; const q = new THREE.Mesh(o.geometry, DF[m.side]); q.matrixAutoUpdate = q.matrixWorldAutoUpdate = false; q.matrixWorld = o.matrixWorld; D.add(q); pairs.push([q, o]); });
 }
 export function depthFirst(R, cam) {
-  if (!pairs.length) return; for (const [q, o] of pairs) { let on = o.visible; for (let p = o.parent; on && p; p = p.parent) on = p.visible; q.visible = on; q.geometry = o.geometry; } const s = R.shadowMap.needsUpdate; R.shadowMap.needsUpdate = false; R.render(D, cam); R.shadowMap.needsUpdate = s;
+  if (!pairs.length) return; for (const [q, o] of pairs) { let on = o.visible; for (let p = o.parent; on && p; p = p.parent) on = p.visible; q.visible = on; q.geometry = o.geometry; if (Object.hasOwn(o, 'intersectsFrustum')) { q.intersectsFrustum = o.intersectsFrustum; q.onBeforeRender = o.onBeforeRender; q.onAfterRender = o.onAfterRender; } } const s = R.shadowMap.needsUpdate; R.shadowMap.needsUpdate = false; R.render(D, cam); R.shadowMap.needsUpdate = s;
 }
 // how sharp pictures stay on ground seen at a low angle: 8 looks up to eight times as many spots as 1
 let most = 8; const own = new WeakMap(), KEYS = ['map', 'normalMap', 'roughnessMap', 'emissiveMap'];

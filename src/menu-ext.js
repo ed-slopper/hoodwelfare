@@ -25,7 +25,7 @@ M.screens.ext = {
     phone && e.hp < 100 && { t: 'Health', desc: 'You come back the way you left. A bandage from your stash or your bag helps.', val: () => String(e.hp), on: () => M.go('stash') },
     { t: 'Mode name', cls: 'x-nm', desc: 'Type any name for this mode. It changes everywhere on this device. Leave it empty to get Extraction back.', input: { get: () => MODES.ext.name, max: 28, set: v => { M.prof.xname = I.called(v); MODES.ext.name = M.prof.xname || 'Extraction'; M.save(); const h = document.querySelector('.m-h'); if (h) { h.textContent = MODES.ext.name; fit(h); } return MODES.ext.name; } } },
     { t: 'Options', sep: true, desc: 'Name, aim, sound and graphics.', on: () => M.go('settings') }, { t: 'Controls', desc: 'What every button does.', on: () => M.go('controls') }, { t: 'Back', sep: true, desc: 'Back to the title screen.', on: () => M.back() }]; },
-  right(R) { requestAnimationFrame(() => { const h = document.querySelector('.m-h'); if (h && !h.style.fontSize) fit(h); }); if (!phone) board(R); },
+  right(R) { A().ahead?.(); requestAnimationFrame(() => { const h = document.querySelector('.m-h'); if (h && !h.style.fontSize) fit(h); }); if (!phone) board(R); },
 };
 // what you take with you, and next to it the stash (a grid too) or the shop
 let tab = 0;

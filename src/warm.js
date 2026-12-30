@@ -15,7 +15,7 @@ const texOf = (m, T) => { const add = t => { if (t?.isTexture && !t.isRenderTarg
 export function ask(R, scene, target, cam, passes, more) {
   const old = R.getRenderTarget(), L = [], casts = [], T = new Set(); scene.updateMatrixWorld();
   // everything, also what is hidden for now (flashes, a second gun), but not the maps that rest
-  for (const c of scene.children) if (c.visible || !c.userData.world) c.traverse(o => { if (!o.isMesh && !o.isPoints && !o.isLine && !o.isSprite) return; L.push(o); for (const m of [o.material].flat()) if (m) texOf(m, T); });
+  for (const c of scene.children) if (c.visible || !c.userData.world) c.traverse(o => { if (!o.isMesh && !o.isPoints && !o.isLine && !o.isSprite || o.layers.mask === 512) return; L.push(o); for (const m of [o.material].flat()) if (m) texOf(m, T); });
   for (const o of [...more, ...first]) { L.push(o); for (const m of [o.material].flat()) if (m) texOf(m, T); }
   // stand-ins that are the same object with another material
   for (const o of L) if (o.castShadow && o.isMesh) for (const m of [o.material].flat()) if (m?.visible) casts.push(Object.create(o, { material: { value: o.customDepthMaterial || shade(m) } }));

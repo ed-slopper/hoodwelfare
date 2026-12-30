@@ -22,7 +22,7 @@ export function looseParts(me, list) { if (me.geometry.index) return; let o = 0;
 
 export class Loose {
   constructor(sm) {
-    this.sm = sm; this.G = sm.G; const W = this.W = sm.W; this.L = []; this.at = new Map(); const near = this.near = (b, r = .3) => W.col.filter(c => c.on && !c.see && Math.abs((c.x0 + c.x1) / 2 - b.p.x) < r && Math.abs((c.z0 + c.z1) / 2 - b.p.z) < r && c.x1 - c.x0 < 1.3 && c.z1 - c.z0 < 1.3 && c.y0 < b.p.y && c.y1 > b.p.y - b.h.y + .1 && c.y1 < b.p.y + b.h.y + .5);
+    this.sm = sm; this.G = sm.G; const W = this.W = sm.W; this.L = []; this.at = new Map(); const near = this.near = (b, r = .3) => (W.near8 ? W.near8(b.p.x, b.p.z, r + 1) : W.col).filter(c => c.on && !c.see && Math.abs((c.x0 + c.x1) / 2 - b.p.x) < r && Math.abs((c.z0 + c.z1) / 2 - b.p.z) < r && c.x1 - c.x0 < 1.3 && c.z1 - c.z0 < 1.3 && c.y0 < b.p.y && c.y1 > b.p.y - b.h.y + .1 && c.y1 < b.p.y + b.h.y + .5);
     for (const it of W.loose || []) {
       if (!it.part.length) continue; const lo = V(1e9, 1e9, 1e9), hi = V(-1e9, -1e9, -1e9), q0 = new THREE.Quaternion().setFromAxisAngle(UP, it.ry), qi = q0.clone().invert(); for (const [me, t, n] of it.part) { const a = me.geometry.attributes.position.array; for (let i = t * 9; i < (t + n) * 9; i += 3) { A.set(a[i], a[i + 1], a[i + 2]).applyQuaternion(qi); lo.min(A); hi.max(A); } }
       const b = this.body(it.k, lo.clone().add(hi).multiplyScalar(.5).applyQuaternion(q0), q0, hi.sub(lo).multiplyScalar(.5)); b.it = it; b.C = it.C.length ? it.C : near(b); this.L.push(b);
@@ -31,7 +31,7 @@ export class Loose {
   }
   puts() {
     const W = this.W, near = this.near, n = this.L.length, J = new Map((W.junkL || []).map(j => [j.o, j])); W.group.traverse(g => { for (const o of g.userData.put || []) { if (!KIND[o.k] || o.gone || !o.im) continue; const im = o.im[0][0], M = o.im[0][2]; if (!im.geometry.boundingBox) im.geometry.computeBoundingBox(); const bb = im.geometry.boundingBox, s = V(), p = V(), q = new THREE.Quaternion(); M.decompose(p, q, s); const mid = bb.getCenter(V()).multiply(s), h = bb.getSize(V()).multiply(s).multiplyScalar(.5), b = this.body(o.k, p.add(mid.clone().applyQuaternion(q)), q, h); b.o = o; b.mid = mid; b.sc = s; b.j = J.get(o); b.C = near(b, .16);
-      /* part of a stack inside something solid: stays */ if (!b.C.length && W.col.some(c => c.on && !c.fly && !c.see && b.p.x > c.x0 && b.p.x < c.x1 && b.p.z > c.z0 && b.p.z < c.z1 && b.p.y > c.y0 && b.p.y < c.y1)) continue; if (b.j) b.j.at0 = [b.j.x, b.j.y, b.j.z]; this.L.push(b); } });
+      /* part of a stack inside something solid: stays */ if (!b.C.length && (W.near8 ? W.near8(b.p.x, b.p.z, 1) : W.col).some(c => c.on && !c.fly && !c.see && b.p.x > c.x0 && b.p.x < c.x1 && b.p.z > c.z0 && b.p.z < c.z1 && b.p.y > c.y0 && b.p.y < c.y1)) continue; if (b.j) b.j.at0 = [b.j.x, b.j.y, b.j.z]; this.L.push(b); } });
     for (const b of this.L.slice(n)) for (const c of b.C) c.fly = true;
   }
   body(k, p, q, h) { const l = h.length(); return { k, K: KIND[k], p, q: q.clone(), h, v: V(), w: V(), p0: p.clone(), q0: q.clone(), I: Math.max(.02, l * l * .42), r: Math.max(h.x, h.z), C: [], up: false, z: 0, f: 0, ft: 0, cd: 0, sd: 0 }; }

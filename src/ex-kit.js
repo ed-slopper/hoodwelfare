@@ -7,6 +7,8 @@ import './plaza-kit.js';
 import { K } from './kave-dress.js';
 import { greens } from './burbs-tree.js';
 import { phone } from './touch.js';
+import { carParts } from './cars.js';
+const CARS = new Map();
 export const PI = Math.PI, FH = 3.42, V = (x, y, z) => new THREE.Vector3(x, y, z), pk = (R, a) => a[Math.floor(R() * a.length)];
 export const seed = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const T = .3, STAIR = 6.5, RUN = .28, dark = (c, k) => new THREE.Color(c).multiplyScalar(k).getStyle();
@@ -215,6 +217,7 @@ export const FILL = {
 };
 Object.assign(World.prototype, {
   // call first in every district. n: number of its own, for its own dice
+  xCar(color, old, kind, seed) { const s = seed % 5 ? seed % 2 + 1 : 5, k = [color, !!old, kind, s].join(); let L = CARS.get(k); if (!L) CARS.set(k, L = carParts(color, old, kind, s)); return L.map(([g, m, c]) => [g.clone(), m, c]); },
   xStart(n) { this.E = seed(n * 7919 + 13); this.D = seed(n * 104729 + 5); this.R = seed(n * 1299709 + 7); this.finds = []; this.darks = []; this.dtS = []; this.dtT = []; this.dtB = []; this.houses = []; this.pines = []; this.rocks = []; this.hwStart(); },
   xBuild(o) { const h = new House(this, o); h.build(); this.houses.push(h); this.darks.push([o.x0, o.z0, o.x1, o.z1, h.H + .05 + (this.upBy || 0), o.dark ?? (o.frame ? .62 : 1)]); return h; },
   // hills: f(x, z) gives the height. The corners of the drawn ground are the ones people walk on

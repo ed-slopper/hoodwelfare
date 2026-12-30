@@ -38,6 +38,7 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Extraction runs faster', 'The city draws in about half the time, and it is put up while you pack in the menu, so a raid starts much sooner.'],
   ['A new map for Extraction', 'Welfare City: eleven city blocks, the woods behind them and the old plant, all in one piece. Buildings have floors, stairs and furniture, the woods have hills and a lake.'],
   ['Dark rooms, day and night', 'Inside it is dark. The clock out there runs seven times as fast as yours, and you pick the day or the night raid in the menu.'],
   ['Flashlights', 'Find, buy or make one and put it under any gun. T turns it on and off. Everybody else sees it too. Bots see less in the dark, unless your light is on or you shoot.'],
