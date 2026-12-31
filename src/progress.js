@@ -17,12 +17,13 @@ export class Progress {
   tick(dt) {
     const G = this.G; let s = 0; for (const p of G.locals) if (p) { s += p.score || 0; if (p === G.locals[0]) for (const g of p.guns || []) if (g >= 0 && GUNS[g].slot) this.gun(g); }
     if (!G.over && s > this.sum) { const d = (s - this.sum) * this.k + this.rest, n = Math.floor(d); this.rest = d - n; this.gain(n, !G.dad && s - this.sum >= 40 ? '' : null); } if (s !== this.sum) this.sum = s;
+    if (G.ext) { this.q.length = 0; /* nothing pops up in a raid, it only counts */ if (this.dirty > 0 && (this.dirty -= dt) <= 0) this.save(); return; }
     if (this.pt > 0 && (this.pt -= dt) <= 0) { this.pop.classList.remove('on'); this.pv = 0; } if (this.dirty > 0 && (this.dirty -= dt) <= 0) this.save();
     if (this.st > 0) { if ((this.st -= dt) <= 0) this.spl.classList.remove('on'); } else if (this.q.length && (this.gap = (this.gap ?? .3) - dt) <= 0) { const [img, a, b] = this.q.shift(); this.gap = .3; this.si.style.display = img ? '' : 'none'; if (img) this.si.src = img; this.s1.textContent = a; this.s2.textContent = b; this.spl.classList.add('on'); this.st = this.q.length > 2 ? 1.7 : 2.8; this.play('buy', .7); }
   }
   // word: null adds quietly
   gain(n, word = null) {
-    if (!(n > 0) || this.off) return; const P = this.prof, a = levelAt(P.xp); P.xp = Math.min(total(TOP), P.xp + n); this.earned += n; this.dirty ||= 8; if (word !== null) { this.pv = (this.pt > 0 ? this.pv || 0 : 0) + n; this.pt = 1.3; this.pn.textContent = '+' + this.pv; this.pl.textContent = word; this.pop.classList.remove('on'); void this.pop.offsetWidth; this.pop.classList.add('on'); }
+    if (!(n > 0) || this.off) return; const P = this.prof, a = levelAt(P.xp); P.xp = Math.min(total(TOP), P.xp + n); this.earned += n; this.dirty ||= 8; if (word !== null && !this.G.ext) { this.pv = (this.pt > 0 ? this.pv || 0 : 0) + n; this.pt = 1.3; this.pn.textContent = '+' + this.pv; this.pl.textContent = word; this.pop.classList.remove('on'); void this.pop.offsetWidth; this.pop.classList.add('on'); }
     for (let l = a + 1; l <= levelAt(P.xp); l++) { const g = gifts(l, looksAt()); this.news.push(...g); this.q.push([rankMark((P.pr | 0) * 100 + l), l >= TOP ? 'TOP RANK' : 'RANK UP', `${rankName(l)}, level ${l}` + (g.length ? `. New: ${g.slice(0, 2).map(q => q[1]).join(', ')}${g.length > 2 ? ` and ${g.length - 2} more` : ''}` : '')]); this.dirty = .01; }
   }
   // called for every kill of this player, after the numbers were written down

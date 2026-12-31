@@ -13,6 +13,7 @@ Object.assign(World.prototype, {
   *xStreets(base = ['conc', '#a89e8c'], holes = []) {
     const b = this.bounds, E = this.E, done = [...holes]; const lay = (r, m, c, k) => { for (const q of cutter(r, done)) this.xSquare(q, m, c, k); done.push(r); };
     for (const r of ROADS) { const q = clip(r, b); if (q) lay(q, 'asphalt', '#cfccc6'); } for (const [x0, z0, x1, z1, w] of ROADS) { const q = clip([x0 - (x1 - x0 < z1 - z0 ? w : 0), z0 - (x1 - x0 < z1 - z0 ? 0 : w), x1 + (x1 - x0 < z1 - z0 ? w : 0), z1 + (x1 - x0 < z1 - z0 ? 0 : w)], b); if (q) lay(q, 'walk', '#fff'); } lay([...b], base[0], base[1], base[2]);
+    /* the ground goes on past the edge of the map, up to the houses there and under them */ { const [w, n, e, s] = b, W0 = w <= -240, N0 = n <= -165, E0 = e >= 240, S0 = s >= 165, o = 24, p = (...r) => this.xSquare(r, 'walk', '#aaa59b', .2, -.05); if (W0) p(w - o, n - (N0 ? o : 0), w, s + (S0 ? o : 0)); if (E0) p(e, n - (N0 ? o : 0), e + o, s + (S0 ? o : 0)); if (N0) p(w, n - o, e, n); if (S0) p(w, s, e, s + o); }
     // kerbs, lanes, lamps, cars, bins along every piece of road
     for (const [n, [x0, z0, x1, z1]] of ROADS.entries()) { yield;
       const q = clip([x0, z0, x1, z1], b); if (!q) continue; const al = x1 - x0 > z1 - z0, a = al ? x0 : z0, c0 = al ? z0 : x0, c1 = al ? z1 : x1, mid = (c0 + c1) / 2, lo = al ? q[0] : q[1], hi = al ? q[2] : q[3], P = (u, v) => al ? [u, v] : [v, u], own = v => v >= (al ? b[1] : b[0]) && v < (al ? b[3] : b[2]);

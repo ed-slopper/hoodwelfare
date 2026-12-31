@@ -7,7 +7,7 @@ export const PULL = .46, LET = .12, UP = .56, STAY = .45, AWAY = .32; // seconds
 export const Nades = {
   prime(p, i, dt) {
     const q = p.gr; if (!q) { const T = i.tact && p.tac && p.tacs > 0; if ((T || i.nade && p.nades > 0) && (p.nt || 0) < this.clock && !(p.call > 0) && !p.slip && p.melee <= 0) { const L = T ? p.tac : p.lethal; p.gr = { s: 0, t: 0, h: 0, fu: L.fu, L, o: T ? 1 : 0 }; p.rl = 0; p.ins = null; p.toss = .5; play('mag', .35); } return; }
-    const t0 = q.t; q.t += q.L.kn && !q.s ? dt * 1.7 : dt; const at = s => q.t >= s && t0 < s, go = () => { q.o ? p.tacs-- : p.nades--; this.host ? this.toss(p, p.yaw, p.pitch, q.fu, q.o) : this.net.send({ k: 'g', i: p.id, y: p.yaw, p: p.pitch, f: +q.fu.toFixed(2), s: q.o }); };
+    const t0 = q.t; q.t += q.L.kn && !q.s ? dt * 1.7 : dt; const at = s => q.t >= s && t0 < s, go = () => { q.o ? p.tacs-- : p.nades--; this.host ? this.toss(p, p.yaw, p.pitch, q.fu, q.o) : this.net.send({ k: 'g', i: p.id, y: p.yaw, p: p.pitch, f: +q.fu.toFixed(2), s: q.o, ...(this.ext ? { l: q.L.id } : {}) }); if (this.ext) this.extSpent(p, q.L.id); };
     const kn = q.L.kn, away = () => { q.tc = q.s ? 9 : q.t; q.s = 3; q.t = 0; p.ck = 0; p.toss = .1; play('swish', .3); }; q.hd = (q.hd || 0) + (i.cook && !q.up ? dt : 0); if (!i.cook) q.up = 1; if (!i.gf) q.cl = 1; /* a trigger that was already down does not count */
     if (kn && q.s < 2 && i.nade && q.up) return away(); if (q.s === 3) { if (q.t >= AWAY) { p.gr = null; p.nt = this.clock + .1; } return; }
     if (q.s === 0) { p.toss = Math.max(p.toss, .36); if (at(PULL - .16) && !q.L.kn) play('pin', .8); if (q.t >= PULL) { q.s = 1; q.t = 0; } }
@@ -15,7 +15,7 @@ export const Nades = {
     else { if (at(LET)) { q.gone = 1; go(); } if (q.t >= UP) { p.gr = null; p.nt = this.clock + .1; } }
   },
   // whoever dies with the pin out drops it
-  letGo(p) { if (!p.ck || !(p.nades > 0) || p.gr?.o || p.lethal.kn) return void (p.ck = 0); p.ck = 0; p.nades--; const L = p.lethal, id = 2000 + this.nid++; this.props.set(id, { id, kind: 'nade', x: p.x, y: p.y + .9, z: p.z, vx: p.vx * .4, vy: .6, vz: p.vz * .4, yaw: 0, hp: 0, team: p.team, by: p.id, t: 60, fu: Math.min(L.fu, 1.4), L, cool: 0 }); },
+  letGo(p) { if (!p.ck || !(p.nades > 0) || p.gr?.o || p.lethal.kn) return void (p.ck = 0); p.ck = 0; p.nades--; const L = p.lethal; if (this.ext) this.extSpent(p, L.id); const id = 2000 + this.nid++; this.props.set(id, { id, kind: 'nade', x: p.x, y: p.y + .9, z: p.z, vx: p.vx * .4, vy: .6, vz: p.vz * .4, yaw: 0, hp: 0, team: p.team, by: p.id, t: 60, fu: Math.min(L.fu, 1.4), L, cool: 0 }); },
 };
 const M = {}, mat = (k, o) => M[k] ??= new THREE.MeshStandardMaterial(o), G = {}, geo = (k, f) => G[k] ??= f();
 // frag: a cast body with a fuse head, the lever down its side and the ring. gum: a chewed wad with tape and a cap. m80: a red paper tube with a green fuse
