@@ -198,4 +198,5 @@ export function scavKit() {
 // home from a scav run. r: how it ended. What they carry waits in a pile of its own until somebody has picked what to keep
 export function scavHome(e, r) { if (r.bad) e.rep = Math.max(-5, e.rep - r.bad * .5); if (!r.ok) return; e.rep = Math.min(5, e.rep + (r.bad ? .1 : .5)); e.runs = (e.runs | 0) + 1; if (e.haul) for (const it of tops(e.haul)) { delete it.x; delete it.y; stow(e.stash, it, WIDE, DEEP); } e.haul = tops(r.kit).length ? even(r.kit) : null; }
 // the scav who is next: the same one until you have gone in as them
-export const nextScav = e => e.scav ??= { seed: 1 + Math.floor(Math.random() * 9998), kit: scavKit() };
+export const anyone = () => 1e4 + Math.floor(Math.random() * 1e4); // one of the ten people in models.js
+export const nextScav = e => e.scav ??= { seed: anyone(), kit: scavKit() };
