@@ -4,13 +4,15 @@ import * as THREE from 'three';
 import { phone } from './touch.js';
 import { torchMesh } from './ex-junk.js';
 import { gunMesh, GUNS } from './models.js';
-import { bit } from './kit.js';
+import { bit, railOn } from './kit.js';
+import { rails } from './items.js';
 let GLARE; const glare = () => { if (GLARE) return GLARE; const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,250,235,1)'); r.addColorStop(.12, 'rgba(255,244,215,.75)'); r.addColorStop(.35, 'rgba(255,236,200,.16)'); r.addColorStop(1, 'rgba(255,236,200,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return GLARE = t; };
 // where it sits on a gun: next to the place of the laser
-const at = {}; const seat = g => at[g] ??= (() => { const q = gunMesh(g, 0, bit('laser')).getObjectByName('beam')?.position, p = q ? q.clone() : new THREE.Vector3(0, -.01, -.3); if (GUNS[g].slot === 2) { p.x += .024; p.z += .02; p.y += .004; } else { /* on the side you see, in front of the hand */ p.x -= .031; p.z -= .075; p.y += .026; } return p; })();
-export function torchOn(v, p) { const h = p.K?.h[p.slot], has = !!h?.fl && !p.slip && v.gi === h.g; if (!has) { v.tm?.removeFromParent(); return; } const m = v.tm ??= torchMesh(true); if (m.parent !== v.gunG || v.tmg !== v.gi) { v.gunG.add(m); m.position.copy(seat(v.gi)); v.tmg = v.gi; m.traverse(o => o.layers.mask = v.gunG.children[0]?.children[0]?.layers.mask ?? 1); } m.lit(!p.toff); }
+// side: 0 left, 1 right, 2 under
+const at = {}, seat = (g, side) => { const p = seat0(g); if (!side || GUNS[g].slot === 2) return p; const q = p.clone(); if (side === 1) q.x = -p.x; else { q.x = 0; q.y -= .0385; q.z += .06; } return q; }, seat0 = g => at[g] ??= (() => { const q = gunMesh(g, 0, bit('laser')).getObjectByName('beam')?.position, p = q ? q.clone() : new THREE.Vector3(0, -.01, -.3); if (GUNS[g].slot === 2) { p.x += .024; p.z += .02; p.y += .004; } else { /* on the side you see, in front of the hand */ p.x -= .031; p.z -= .075; p.y += .026; } return p; })();
+export function torchOn(v, p) { const h = p.K?.h[p.slot], R = h && v.gi === h.g ? rails(h) : null; if (R && GUNS[h.g].slot !== 2) { const q = v.gunG.children[0]; if (q?.userData.rail && q.userData.ls !== R.l) railOn(q, R.l); } const has = !!h?.fl && !p.slip && v.gi === h.g; if (!has) { v.tm?.removeFromParent(); return; } const m = v.tm ??= torchMesh(true); if (m.parent !== v.gunG || v.tmg !== v.gi * 4 + R.t) { v.gunG.add(m); m.position.copy(seat(v.gi, R.t)); v.tmg = v.gi * 4 + R.t; m.traverse(o => o.layers.mask = v.gunG.children[0]?.children[0]?.layers.mask ?? 1); } m.lit(!p.toff); }
 // a gun that is drawn somewhere, with the light on it
-export const withTorch = (m, g, pic) => { const t = torchMesh(pic, pic); t.position.copy(seat(g)); if (pic) { /* small pictures: bigger, bright and in front of everything */ t.scale.setScalar(GUNS[g].slot === 2 ? 1.1 : 1.45); t.position.x = -.2; if (GUNS[g].slot !== 2) t.position.y -= .022; } m.add(t); return m; };
+export const withTorch = (m, g, pic, side) => { const t = torchMesh(pic, pic); t.position.copy(seat(g, side)); if (pic) { /* small pictures: bigger, bright and in front of everything */ t.scale.setScalar(GUNS[g].slot === 2 ? 1.1 : 1.45); t.position.x = -.2; if (GUNS[g].slot !== 2) t.position.y -= .022; } m.add(t); return m; };
 // where somebody's beam goes: where they look, and when they run where they are running to, a little down
 export function beamOf(G, p) {
   const d = G.dir(p.yaw, p.pitch || 0), s = Math.hypot(p.vx || 0, p.vz || 0), on = p.alive && s > 2 && (p.sprint || !p.ads && s > 4.2), b = p.bm_ ??= { k: 0, x: d.x, z: d.z, t: G.clock }, q = 1 - Math.exp(-Math.max(0, Math.min(.1, G.clock - b.t)) * 9); b.t = G.clock; b.k += ((on ? 1 : 0) - b.k) * q;
