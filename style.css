@@ -226,3 +226,5 @@ html:not(.phone) body .x-haul .x-b{--u:min(100vw / 1280,100vh / 720);--q:calc(50
 .bld{display:none;position:absolute;left:26px;bottom:24px;width:30px;height:40px;animation:bld 1.5s ease-in-out infinite}.bld svg{width:100%;height:100%;display:block}@keyframes bld{50%{opacity:.45}}.phone .bld{left:calc(16px + var(--sl));top:calc(14px + var(--st));bottom:auto;width:22px;height:30px}
 .bg-bl{display:flex;align-items:center;gap:8px;margin:0 0 calc(7*var(--u,1px))!important;color:#ff8d84;font-size:calc(13*var(--u,1px))}.bg-bl[hidden]{display:none!important}.bg-bl svg{width:12px;height:16px;flex:none}
 @media(prefers-reduced-motion:reduce){.bld{animation:none}}
+/* details in the menu stash: small buttons, so all of them fit */
+#menu .x-b .bg-i .bg-a{gap:calc(4*var(--u));margin-top:calc(5*var(--u))}html:not(.phone) #menu .x-b .bg-i .bg-a button{font-size:calc(12*var(--u));padding:calc(4*var(--u)) calc(7*var(--u))}html:not(.phone) .x-b .bg-i .bg-s{min-height:calc(14*var(--u));margin:0}

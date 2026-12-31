@@ -10,7 +10,7 @@ let GLARE; const glare = () => { if (GLARE) return GLARE; const c = document.cre
 const at = {}; const seat = g => at[g] ??= (() => { const q = gunMesh(g, 0, bit('laser')).getObjectByName('beam')?.position, p = q ? q.clone() : new THREE.Vector3(0, -.01, -.3); if (GUNS[g].slot === 2) { p.x += .024; p.z += .02; p.y += .004; } else { /* on the side you see, in front of the hand */ p.x -= .031; p.z -= .075; p.y += .026; } return p; })();
 export function torchOn(v, p) { const h = p.K?.h[p.slot], has = !!h?.fl && !p.slip && v.gi === h.g; if (!has) { v.tm?.removeFromParent(); return; } const m = v.tm ??= torchMesh(true); if (m.parent !== v.gunG || v.tmg !== v.gi) { v.gunG.add(m); m.position.copy(seat(v.gi)); v.tmg = v.gi; m.traverse(o => o.layers.mask = v.gunG.children[0]?.children[0]?.layers.mask ?? 1); } m.lit(!p.toff); }
 // a gun that is drawn somewhere, with the light on it
-export const withTorch = (m, g) => { const t = torchMesh(); t.position.copy(seat(g)); m.add(t); return m; };
+export const withTorch = (m, g, pic) => { const t = torchMesh(pic, pic); t.position.copy(seat(g)); if (pic) { /* small pictures: bigger, bright and in front of everything */ t.scale.setScalar(GUNS[g].slot === 2 ? 1.1 : 1.45); t.position.x = -.2; if (GUNS[g].slot !== 2) t.position.y -= .022; } m.add(t); return m; };
 // where somebody's beam goes: where they look, and when they run where they are running to, a little down
 export function beamOf(G, p) {
   const d = G.dir(p.yaw, p.pitch || 0), s = Math.hypot(p.vx || 0, p.vz || 0), on = p.alive && s > 2 && (p.sprint || !p.ads && s > 4.2), b = p.bm_ ??= { k: 0, x: d.x, z: d.z, t: G.clock }, q = 1 - Math.exp(-Math.max(0, Math.min(.1, G.clock - b.t)) * 9); b.t = G.clock; b.k += ((on ? 1 : 0) - b.k) * q;

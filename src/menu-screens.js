@@ -40,6 +40,7 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Clicks in the stash', 'A click on something in your stash or on you only opens its details now. Ctrl and click sends it over to the other side. Shift and click picks several. The flashlight is easy to see on the pictures of guns.'],
   ['Magazines', 'Drums, tall mags, banana and bakelite ones in Extraction are real magazines now: they hold rounds, you fill them with ammo, and the gun looks like what is in it. A drum stays a drum when you take it out or reload.'], ['Falls and broken bones', 'Coming down from too high hurts in Extraction and can break a leg, and so can a shot. With a broken leg you cannot run or jump, with a broken arm you aim and reload badly. A bandage fixes both. Strong bones is a new skill for it.'], ['Rare finds', 'Seven things in Extraction are worth ten times a good find or more. Most raids have one or two of them somewhere.'],
   ['Moving things', 'Pick several things in your stash and drag one of them: the rest come along. Armor lasts more than twice as long, and a flashlight shows on the gun it is on.'],
   ['Your own keys', 'Options has a Keys page now: put everything you can do, in every mode, on any key, mouse button or turn of the wheel. Up to four keys for one thing. Every hint on the screen shows your keys.'],
