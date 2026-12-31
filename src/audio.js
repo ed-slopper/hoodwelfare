@@ -27,7 +27,8 @@ export function initAudio() {
     vox = ctx.createGain(); vox.connect(l); mouth = ctx.createGain(); mouth.connect(l); } setVol(); fill();
   noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 }
-export function setVol() { if (!ctx) return; top.gain.value = vol.all; sfx.gain.value = vol.sfx; hits.gain.value = vol.hits; steps.gain.value = vol.steps; stepTap.gain.value = vol.steps / .8; amb.gain.value = vol.amb; guns.gain.value = vol.guns * 1.25; gunTap.gain.value = vol.guns / .8; vox.gain.value = vol.call * 1.15; mouth.gain.value = vol.voices; mus.gain.value = vol.music * .6; if (tune) tune.v.gain.value = vol.music * 1.1; }
+let mum = false; export const hush = on => { mum = !!on; setVol(); }; // nothing at all is heard
+export function setVol() { if (!ctx) return; top.gain.value = mum ? 0 : vol.all; sfx.gain.value = vol.sfx; hits.gain.value = vol.hits; steps.gain.value = vol.steps; stepTap.gain.value = vol.steps / .8; amb.gain.value = vol.amb; guns.gain.value = vol.guns * 1.25; gunTap.gain.value = vol.guns / .8; vox.gain.value = vol.call * 1.15; mouth.gain.value = vol.voices; mus.gain.value = vol.music * .6; if (tune) tune.v.gain.value = vol.music * 1.1; }
 // what the sound of a place hangs on: steps and ambience with their own volume, shots and steps to echo, and where the echo goes. Null until sound may start
 export const kit = () => ctx ? { ctx, top, steps, amb, room, shots: gunTap, stepTap } : null;
 const ok = () => ctx && ctx.state === 'running';

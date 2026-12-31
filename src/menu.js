@@ -77,7 +77,7 @@ let mx = -1, my = -1;
 function mouse() {
   root.addEventListener('pointermove', e => { if (e.pointerType === 'touch' || e.clientX === mx && e.clientY === my) return; mx = e.clientX; my = e.clientY; if (root.dataset.in !== 'key') root.dataset.in = 'key'; if (TXT(doc.activeElement) && root.contains(doc.activeElement)) return; const n = e.target.closest?.('[data-nav]'); if (n && drawn?.contains(n) && !n.disabled) { calm(false); const p = n.scrollIntoView; n.scrollIntoView = () => { }; hold(n, true); n.scrollIntoView = p; } });
   root.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') device('touch'); const n = e.target.closest?.('[data-nav]'); if (n && drawn?.contains(n)) hold(n); });
-  root.addEventListener('contextmenu', e => { if (!TXT(e.target)) { e.preventDefault(); if (root.dataset.in !== 'touch') press('b'); } });
+  root.addEventListener('contextmenu', e => { if (!TXT(e.target)) { e.preventDefault(); } });
 }
 // controllers: read only while one is plugged in
 let polling = false; const held = {}, rep = {};

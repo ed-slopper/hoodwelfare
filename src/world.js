@@ -1,4 +1,5 @@
 // Maps, materials, collision and bot navigation. Everything is generated in code.
+import { atOnce } from './idle.js';
 import { loadGaps, fit, through } from './gaps.js';
 import { heads } from './heads.js';
 import { vanSignMat } from './vans.js';
@@ -149,8 +150,10 @@ export class World {
   constructor(id) {
     this.id = id; this.time = World.sky || MAPS[id]?.time || 'day'; /* day, dusk or night */ this.day = this.time === 'day'; this.group = new THREE.Group(); this.col = []; this.lamps = []; this.batches = {}; this.R = seeded(id.length * 77 + 5); this.D = seeded(id.length * 31 + 9); this.E = seeded(id.length * 53 + 3); /* E: looks only, so R and D stay in step with the collision */ this.putList = []; this.wins = []; this.stains = []; this.kerbs = []; this.spots = []; this.terr = []; /* hills and hollows: patches of ground that are not at 0 */
     this.spawns = [[], []]; this.zones = []; this.gates = []; this.shops = []; this.drive = null; this.anim = [];
-    this[id](); this.tagAll(); this.finish(); loadGaps(this);
+    if (!World.later) atOnce(this.steps());
   }
+  // everything there is to build. With World.later set the caller walks through it in slices
+  *steps() { const it = this[this.id](); if (it?.next) yield* it; yield; yield* this.tagAll(); yield; yield* this.finish(); yield; loadGaps(this); }
   add(g, mat, color = '#fff', solid = false, scale = .25) {
     g = prep(g, mat === 'brick' ? lift.set(color).lerp(WH, .12) : color); const p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv;
     for (let i = 0; i < p.count; i++) {
@@ -183,9 +186,9 @@ export class World {
   }
   // graffiti: kept back until every wall stands, see tagAll. The wall decides the ink
   tag(t, x, y, z, w, ry) { (this.tagL ??= []).push([t, x, y, z, w, ry]); }
-  tagAll() {
+  *tagAll() {
     const B = []; for (const [m, L] of Object.entries(this.batches)) for (const g of L) { g.computeBoundingBox(); const b = g.boundingBox; if (b.max.y - b.min.y > .5) B.push([b, m, g]); } let n = 0; this.tags = [];
-    for (let [t, x, y, z, w, ry] of this.tagL || []) {
+    for (let [t, x, y, z, w, ry] of this.tagL || []) { yield;
       const nx = Math.round(Math.sin(ry)), nz = Math.round(Math.cos(ry)), wall = (u, v) => { const X = x + (nz ? u : 0), Z = z + (nx ? u : 0), Y = y + v; let r = null, f = -9; for (const q of B) { const b = q[0]; if (Y < b.min.y || Y > b.max.y || (nx ? Z < b.min.z || Z > b.max.z : X < b.min.x || X > b.max.x)) continue; const e = nx ? nx > 0 ? b.max.x - x : x - b.min.x : nz > 0 ? b.max.z - z : z - b.min.z; if (e > .012 && e < .7) return null; /* a pillar or a frame sticks out in front */ if (e <= .012 && e > -.5 && e > f) { f = e; r = q; } } return r; };
       const glass = (u, k) => this.wins.some(q => (nx ? q.nx === nx && Math.abs(q.x - x) < .5 && Math.abs(q.z - z - u) < q.w / 2 + k * .4 : q.nz === nz && Math.abs(q.z - z) < .5 && Math.abs(q.x - x - u) < q.w / 2 + k * .4) && Math.abs(q.y + q.h / 2 - y) < q.h / 2 + k * .1) || this.putList.some(q => /^shutter|^door/.test(q.k) && Math.abs(q.y + 1 - y) < 1.5 && ((nx ? q.x - x : q.z - z) * (nx || nz)) > -.05 && Math.abs((nx ? q.x - x : q.z - z)) < 1 && Math.abs((nx ? q.z - z : q.x - x) - u) < q.s[0] * .56 + k * .53);
       /* a corner, a doorway or a window under it: a bit to the side, then smaller */ let ok = null; for (const k of [w, w * .82, w * .66]) { for (const d of [0, .15, -.15, .3, -.3, .5, -.5, .75, -.75, 1, -1, 1.3, -1.3, 1.7, -1.7]) { const u = d * w; if (!glass(u, k) && [...Array(29).keys()].map(i => i * .034 - .476).every(e => wall(u + e * k, 0) && wall(u + e * k, k * .12))) { ok = [u, k]; break; } } if (ok) break; }
@@ -371,9 +374,9 @@ export class World {
     const tr = new THREE.Group(), tp = []; for (let c = 0; c < 4; c++) { const g = new THREE.BoxGeometry(16, 3, 2.8); g.translate(c * 16.6, 10, 0); tp.push([g, 'metal', '#c4ccd4']); for (let w = 0; w < 7; w++) { const h = new THREE.BoxGeometry(1.4, .9, 2.86); h.translate(c * 16.6 - 6.2 + w * 2.05, 10.4, 0); tp.push([h, 'glow', '#fff0c8']); } } tr.add(meshFromParts(tp)); this.train = tr; tr.position.x = -400; this.group.add(tr);
   }
 
-  finish() {
+  *finish() {
     const m = materials(), mapRough = { paint: 1 };
-    for (const k in this.batches) { const list = this.batches[k].map(g => { for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(a)) g.deleteAttribute(a); return g; }); const me = new THREE.Mesh(mergeGeometries(list), m[k]); if (this.loose) this.tellLoose(me, list); me.castShadow = k !== 'glow' && k !== 'flame' && k !== 'panel' && k !== 'asphalt' && k !== 'dirt' && k !== 'leaf'; me.receiveShadow = k !== 'glow'; this.group.add(me); }
+    for (const k in this.batches) { yield; const list = this.batches[k].map(g => { for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(a)) g.deleteAttribute(a); return g; }); const me = new THREE.Mesh(mergeGeometries(list), m[k]); if (this.loose) this.tellLoose(me, list); me.castShadow = k !== 'glow' && k !== 'flame' && k !== 'panel' && k !== 'asphalt' && k !== 'dirt' && k !== 'leaf'; me.receiveShadow = k !== 'glow'; this.group.add(me); }
     if (this.wins.length) this.group.add(windowMesh(this.wins, m.win)); if (this.stains.length) this.group.add(windowMesh(this.stains.map(o => ({ ...o, x: o.x + o.nx * .006, z: o.z + o.nz * .006, k: 0, s: 0 })), m.stain)); litterMeshes(this.spots, this.E, this.group);
     this.batches = {}; if (this.drive) for (let q = this.drive.x0 + 6; q < this.drive.x1; q += 17) this.put('manhole', q, this.drive.z + 1.1, { y: -.045, loose: true });
     /* nothing lies half in a kerb: it is moved to the side it is mostly on */ for (const o of this.putList) if (o.loose && !(o.y > .3) && ['tyre', 'tray', 'carton', 'bag'].includes(o.k)) for (const [kx, kz0, L, al] of this.kerbs) { const kz = kz0 + (this.kerbBend?.(o.x, kz0) || 0), d = al ? o.z - kz : o.x - kx, t = al ? o.x - kx : o.z - kz, r = o.k === 'tyre' ? .52 : .36; if (Math.abs(t) < L / 2 + r && Math.abs(d) < r) { const m = Math.sign(d || 1) * r; if (al) o.z = kz + m; else o.x = kx + m; } }
@@ -382,7 +385,7 @@ export class World {
     // light cones
     const cg = new THREE.ConeGeometry(2.7, 5.8, 24, 1, true), cm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: 2, uniforms: {}, vertexShader: 'attribute vec3 tint;varying float h;varying vec3 t;varying vec3 n;varying vec3 v;void main(){h=uv.y;t=tint;vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-p.xyz);gl_Position=projectionMatrix*p;}', fragmentShader: 'varying float h;varying vec3 t;varying vec3 n;varying vec3 v;void main(){float e=pow(abs(dot(n,v)),1.6);gl_FragColor=vec4(t*e*h*h*' + (this.time==='dusk'?'.09':'.2')+ ',1.);}' });
     const L = this.day ? [] : this.lamps.filter(l => l.cone); if (L.length) { const im = new THREE.InstancedMesh(cg, cm, L.length), t = new Float32Array(L.length * 3), M = new THREE.Matrix4(); L.forEach((l, i) => { im.setMatrixAt(i, M.makeTranslation(l.x, l.y - 2.45, l.z)); new THREE.Color(l.color).toArray(t, i * 3); }); cg.setAttribute('tint', new THREE.InstancedBufferAttribute(t, 3)); im.frustumCulled = false; this.group.add(im); }
-    heads(this, this.id); this.buildNav();
+    yield; heads(this, this.id); yield; this.buildNav();
   }
 
   /* ---------- collision ---------- */

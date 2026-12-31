@@ -47,6 +47,8 @@ export class Net {
     });
   }
   // Serverless quick play: into a match that is already running, else the fullest room that waits, else open one.
+  // is there a raid somebody could go into right now? Only looks, does not go in
+  async peek(ext, status) { await this.open(); const R = await this.look('EXT', status), L = R.filter(q => q.s === 'is' && !q.m.full && !q.m.zm && q.m.ext && q.m.nt === ext.nt && q.m.tl > ext.tl && (q.m.n | 0) < 8).map(q => q.m); for (const q of R) q.c?.close(); return L.sort((a, b) => b.n - a.n)[0] || null; }
   async quick(hello, status, zm = false, ext = null) { status('Looking for open rooms...'); // zombies have their own slots; rooms of older versions can be the wrong kind in either
     const PRE = ext ? 'EXT' : zm ? 'ZOM' : PUB, kind = m => ext ? m.cfg?.mode === 'ext' : (m.cfg?.mode === 'dad') === zm && m.cfg?.mode !== 'ext', /* a raid: only the same time of day, and not too late for how you go in */ raid = m => ext ? !!m.ext && m.nt === ext.nt && m.tl > ext.tl : !m.ext, stop = () => { if (this.dead) throw new Error('Cancelled.'); }; await this.open(); const R = await this.look(PRE, status); stop();
     const good = R.filter(q => q.s === 'is' && !q.m.full && !!q.m.zm === zm && raid(q.m) && (q.m.n | 0) + (hello.n || 1) <= 8).sort((a, b) => (b.m.g ? 1 : 0) - (a.m.g ? 1 : 0) || b.m.n - a.m.n); let wel = null;

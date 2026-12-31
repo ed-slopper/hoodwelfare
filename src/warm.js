@@ -1,6 +1,7 @@
 // Gets the graphics card ready before the first frame. All shaders are handed over at once, so the driver builds them side by side while we wait
 // without blocking the page (drawn cold, every one of them is waited for in turn). Then the pictures go up in small portions.
 import * as THREE from 'three';
+import { atOnce } from './idle.js';
 const SIDE = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide }, nap = ms => new Promise(r => setTimeout(r, ms)), depth = new Map();
 // the material the shadow pass would use for this one (kept, so its shader stays)
 const shade = m => {
@@ -12,19 +13,19 @@ const first = [new THREE.Mesh(new THREE.RingGeometry(.3, .325, 40), new THREE.Me
 const flat = new THREE.OrthographicCamera(), bare = new THREE.Scene(); // for the picture effects after the scene
 const texOf = (m, T) => { const add = t => { if (t?.isTexture && !t.isRenderTargetTexture && !t.isDepthTexture) T.add(t); }; for (const k in m) add(m[k]); if (m.uniforms) for (const k in m.uniforms) add(m.uniforms[k]?.value); if (m.userData?.tex) m.userData.tex.forEach(add); };
 // hands all shaders over to the driver, which builds them on its own while the page goes on
-export function ask(R, scene, target, cam, passes, more) {
-  const old = R.getRenderTarget(), L = [], casts = [], T = new Set(); scene.updateMatrixWorld();
+export const ask = (...a) => atOnce(asking(...a));
+// the same in slices. on(f): what has to be switched just for the moment f runs, ms: how long a slice may take
+export function* asking(R, scene, target, cam, passes, more, on = f => f(), ms = Infinity) {
+  const L = [], casts = [], T = new Set(); scene.updateMatrixWorld();
   // everything, also what is hidden for now (flashes, a second gun), but not the maps that rest
   for (const c of scene.children) if (c.visible || !c.userData.world) c.traverse(o => { if (!o.isMesh && !o.isPoints && !o.isLine && !o.isSprite || o.layers.mask === 512) return; L.push(o); for (const m of [o.material].flat()) if (m) texOf(m, T); });
   for (const o of [...more, ...first]) { L.push(o); for (const m of [o.material].flat()) if (m) texOf(m, T); }
   // stand-ins that are the same object with another material
   for (const o of L) if (o.castShadow && o.isMesh) for (const m of [o.material].flat()) if (m?.visible) casts.push(Object.create(o, { material: { value: o.customDepthMaterial || shade(m) } }));
-  const list = A => ({ traverse: f => A.forEach(f), traverseVisible() { } });
-  const fog = scene.fog, ends = passes.filter(p => p.enabled).at(-1), quad = passes.flatMap(p => Object.values(p)).find(v => v?._mesh)?._mesh.geometry;
-  try {
-    R.setRenderTarget(target); R.compile(list(L), cam, scene); scene.fog = null; /* shadows are drawn without */ R.compile(list(casts), cam, scene);
-    if (quad) for (const p of passes) { R.setRenderTarget(p === ends ? null : target); R.compile(list(Object.values(p).flat().filter(m => m?.isMaterial).map(m => new THREE.Mesh(quad, m))), flat, bare); }
-  } finally { scene.fog = fog; R.setRenderTarget(old); }
+  const ends = passes.filter(p => p.enabled).at(-1), quad = passes.flatMap(p => Object.values(p)).find(v => v?._mesh)?._mesh.geometry;
+  const some = function* (A, to, c, s, fog) { for (let i = 0; i < A.length;) { yield; const k = i; on(() => { const old = R.getRenderTarget(), f0 = s.fog; try { R.setRenderTarget(to); if (!fog) s.fog = null; R.compile({ traverse: f => { const t = performance.now(); while (i < A.length) { f(A[i++]); if (performance.now() - t > ms) break; } }, traverseVisible() { } }, c, s); } finally { s.fog = f0; R.setRenderTarget(old); } }); if (i === k) return; /* nothing was taken: never go round in circles */ } };
+  yield* some(L, target, cam, scene, true); /* shadows are drawn without fog */ yield* some(casts, target, cam, scene, false);
+  if (quad) for (const p of passes) yield* some(Object.values(p).flat().filter(m => m?.isMaterial).map(m => new THREE.Mesh(quad, m)), p === ends ? null : target, flat, bare, true);
   return [L, T];
 }
 // step(k): how much is done, 0..1

@@ -2,6 +2,7 @@
 // so that only what is near has to be drawn. What stands in them is in ex-city.js, ex-woods.js and ex-plant.js.
 import { World, MAPS, materials } from './world.js';
 import { readyMap } from './smash.js';
+import { slowly, atOnce } from './idle.js';
 import { liteMap } from './lite.js';
 import { phone } from './touch.js';
 import { findTrash } from './trash.js';
@@ -20,19 +21,16 @@ function bits(v, on, sh) {
   const k = (on ? 1 : 0) | (sh ? 2 : 0); if (v.bk === k) return; v.bk = k; v.bits ??= (() => { const L = []; v.g.traverse(m => { if (!m.isInstancedMesh) return; const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere.radius < 1.1 && m.layers.mask === 1) L.push([m, m.castShadow, m.visible]); }); return L; })(); for (const [m, s, was] of v.bits) { m.visible = was && on; m.castShadow = s && sh; }
 }
 let ready = null, now = null; // what prepare() made, for the next new World('ex'). now: the district being built
-World.prototype.exd = function () { const d = now.d; this.xStart(now.n + 1); this.bounds = [...d.b]; this.spawns = [[d.start || [(d.b[0] + d.b[2]) / 2, (d.b[1] + d.b[3]) / 2]], []]; this.spawns[1] = this.spawns[0]; d.f(this); this.xEnd(); };
+World.prototype.exd = function* () { const d = now.d; this.xStart(now.n + 1); this.bounds = [...d.b]; this.spawns = [[d.start || [(d.b[0] + d.b[2]) / 2, (d.b[1] + d.b[3]) / 2]], []]; this.spawns[1] = this.spawns[0]; yield* d.f(this); yield; this.xEnd(); };
 let half = []; // the districts that stand already
-function one() { const n = half.length, d = AREAS[n]; now = { d, n }; World.sky = MAPS.ex.time; let W; try { W = new World('exd'); } finally { World.sky = null; } half.push({ id: d.id, W, row: 0, c: n, R: d.b, d }); }
+let cur = null; // the one being built, with what is left to do
+function* one() { while (cur || half.length < AREAS.length) { if (!cur) { const n = half.length, d = AREAS[n]; now = { d, n }; World.sky = MAPS.ex.time; World.later = true; try { const W = new World('exd'); cur = { n, d, W, it: W.steps() }; } finally { World.sky = null; World.later = false; } } const c = cur; now = c; if (c.it.next().done) { half.push({ id: c.d.id, W: c.W, row: 0, c: c.n, R: c.d.b, d: c.d }); cur = null; } yield; } }
 // while somebody packs their bag in the menu the city is put up already, one district whenever the mouse rests. ok(): still in the menu
-let seen = 0, busy = false; if (!phone) for (const k of ['pointermove', 'pointerdown', 'keydown', 'wheel']) addEventListener(k, () => { seen = performance.now(); }, { passive: true, capture: true });
-export const rested = () => document.hidden || performance.now() - seen > 400;
-export async function ahead(ok) {
-  if (busy || phone) return false; if (ready) return true; busy = true; try { await materials().ready; while (half.length < AREAS.length) { await new Promise(r => setTimeout(r, 160)); if (!ok()) return false; if (rested()) one(); } return true; } catch (e) { console.warn('building ahead stopped', e); } finally { busy = false; }
-}
-let doing = null; export const prepare = say => ready ? Promise.resolve() : doing ??= make(say).finally(() => { doing = null; }); // the menu and a raid can ask for it at the same time
-async function make(say) {
-  await materials().ready; const late = performance.now(); while (half.length < AREAS.length) { const n = half.length; await say(n / AREAS.length * .95, `Building ${AREAS[n].name}, ${n + 1} of ${AREAS.length}...`); if (half.length === n) one(); }
-  const list = half; half = []; await say(.96, 'Hiding things...'); await Promise.all(list.map(r => r.W.dressed)); for (const r of list) { liteMap(r.W.group, materials(), r.W.loose, !phone); r.W.tanks = []; readyMap(r.W); } ready = { list, links: [], ms: performance.now() - late };
+let busy = false; export async function ahead(ok) { if (busy || phone) return false; if (ready || J) return true; busy = true; try { await materials().ready; return !!await slowly(one(), ok); } catch (e) { console.warn('building ahead stopped', e); } finally { busy = false; } }
+let doing = null, loud = null; export const prepare = say => { if (say) loud = say; return ready || J ? Promise.resolve() : doing ??= make().finally(() => { doing = loud = null; }); }; // the menu and a raid can ask for it at the same time
+async function make() {
+  /* loud: the loading screen is up, so in longer slices. It can come up while the menu is still at it */ const ms = () => loud ? 45 : 0, say = (k, t) => loud?.(k, t); await materials().ready; const late = performance.now(), it = one(); for (let n = -1; cur || half.length < AREAS.length;) { if (n !== half.length) { n = half.length; await say(n / AREAS.length * .95, `Building ${AREAS[n].name}, ${n + 1} of ${AREAS.length}...`); } await slowly(it, () => half.length === n, ms); }
+  const list = half; await say(.96, 'Hiding things...'); await Promise.all(list.map(r => r.W.dressed)); await slowly((function* () { for (const r of list) { liteMap(r.W.group, materials(), r.W.loose, !phone); yield; r.W.tanks = []; readyMap(r.W); yield; } })(), undefined, ms); half = []; ready = { list, links: [], ms: performance.now() - late };
 }
 World.prototype.ex = function () { this.bounds = [...BOUNDS]; this.spawns = [ready.list[0].W.spawns[0], ready.list[0].W.spawns[0]]; const [a, b, c, d] = BOUNDS; for (const q of [[a - 1, b - 1, a, d + 1], [c, b - 1, c + 1, d + 1], [a, b - 1, c, b], [a, d, c, d + 1]]) this.solid(q[0], -9, q[1], q[2], 60, q[3]).see = true; };
 
@@ -43,10 +41,13 @@ class Squares {
   add(c) { for (let i = Math.floor((c.x0 - .5) / CELL); i <= Math.floor((c.x1 + .5) / CELL); i++) for (let j = Math.floor((c.z0 - .5) / CELL); j <= Math.floor((c.z1 + .5) / CELL); j++) { const k = i * 4096 + j, q = this.m.get(k); q ? q.push(c) : this.m.set(k, [c]); } }
   get(x0, z0, x1, z1, o = []) { const s = ++this.s; for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++) for (let j = Math.floor(z0 / CELL); j <= Math.floor(z1 / CELL); j++) { const q = this.m.get(i * 4096 + j); if (q) for (const c of q) if (c.sq !== s) { c.sq = s; o.push(c); } } return o; }
 }
-export function join(W) {
+// J: the city being put together. In the menu that goes in slices, a raid finishes what is left
+let J = null; export const joined = () => { J ??= (() => { const W = new World('ex'); return { W, it: join(W) }; })(); return J.it; };
+export const whole = () => { atOnce(joined()); const W = J.W; J = null; return W; };
+function* join(W) {
   findTrash(W); /* what lies in the tunnels and streets between the blocks */ const { list, links } = ready, P = World.prototype, own = [...W.col], cat = k => list.flatMap(r => r.W[k] || []); ready = null; for (const c of own) c.late = true; for (const r of list) { r.W.group.name = 'part'; W.group.add(r.W.group); }
   W.col = [...own, ...cat('col')]; W.terr = cat('terr'); W.finds = cat('finds'); W.darks = cat('darks'); darkMap(W); for (const k of ['lamps', 'wins', 'loose', 'bins', 'junkL', 'litL']) W[k] = [...W[k] || [], ...cat(k)]; W.tanks = []; W.breaks = { meshes: list.flatMap(r => r.W.breaks.meshes), names: new Map(list.flatMap(r => [...r.W.breaks.names])), panes: list.flatMap(r => r.W.breaks.panes), rides: list.flatMap(r => r.W.breaks.rides) };
-  const S = new Squares(W.col), as = (w, L, f) => { const c = w.col; w.col = L; try { return f(); } finally { w.col = c; } };
+  yield; const S = new Squares(W.col), as = (w, L, f) => { const c = w.col; w.col = L; try { return f(); } finally { w.col = c; } };
   W.solid = function (...a) { const c = P.solid.apply(this, a); S.add(c); return c; };
   W.ray = function (ox, oy, oz, dx, dy, dz, max = 200, see = false, whole = false, shot = false) {
     const h = Math.hypot(dx, dz), step = h > 1e-4 ? 20 / h : max; for (let t = 0; t < max; t += step) { const e = Math.min(max, t + step), a = ox + dx * t, b = ox + dx * e, c = oz + dz * t, d = oz + dz * e, L = S.get(Math.min(a, b), Math.min(c, d), Math.max(a, b), Math.max(c, d)), r = as(this, L, () => P.ray.call(this, ox, oy, oz, dx, dy, dz, e, see, whole, shot)); if (r && r.t < e) return r; } return see ? { t: max, n: null } : null;
@@ -54,9 +55,9 @@ export function join(W) {
   W.move = function (p, dx, dy, dz, ...a) { return as(this, S.get(p.x - 1 - Math.abs(dx), p.z - 1 - Math.abs(dz), p.x + 1 + Math.abs(dx), p.z + 1 + Math.abs(dz)), () => P.move.call(this, p, dx, dy, dz, ...a)); };
   W.low = function (p, r) { return as(this, S.get(p.x - 1, p.z - 1, p.x + 1, p.z + 1), () => P.low.call(this, p, r)); };
   W.along = (ox, oz, dx, dz, far) => { const o = new Set(), n = Math.ceil(far / 20); for (let i = 0; i < n; i++) { const a = far * i / n, b = far * (i + 1) / n; for (const c of S.get(Math.min(ox + dx * a, ox + dx * b), Math.min(oz + dz * a, oz + dz * b), Math.max(ox + dx * a, ox + dx * b), Math.max(oz + dz * a, oz + dz * b))) o.add(c); } return o; };
-  W.near8 = (x, z, r) => S.get(x - r, z - r, x + r, z + r); W.buildNav();
+  W.near8 = (x, z, r) => S.get(x - r, z - r, x + r, z + r); yield; W.buildNav(); yield;
   // each part as a small world of its own, for the people who live there: same ground, but they only know and walk their own block
-  W.parts_ = list.map((r, i) => { const v = Object.create(W); Object.assign(v, { id: r.id, i, bounds: r.W.bounds, spawns: r.W.spawns, zones: r.W.zones, gates: [], drive: null, name: r.d.name, rich: r.d.rich, wild: !!r.d.wild, row: r.row, c: r.c, g: r.W.group, R: r.R, col: W.col.filter(c => c.x1 > r.W.bounds[0] && c.x0 < r.W.bounds[2] && c.z1 > r.W.bounds[1] && c.z0 < r.W.bounds[3]) }); v.buildNav(); for (let j = 0; j < v.nav.length; j++) if (v.nav[j]) { const [x, z] = v.pos(j); if (!W.nav[W.cell(x, z)]) v.nav[j] = 0; } return v; });
+  W.parts_ = []; for (const [i, r] of list.entries()) { const v = Object.create(W); Object.assign(v, { id: r.id, i, bounds: r.W.bounds, spawns: r.W.spawns, zones: r.W.zones, gates: [], drive: null, name: r.d.name, rich: r.d.rich, wild: !!r.d.wild, row: r.row, c: r.c, g: r.W.group, R: r.R, col: W.col.filter(c => c.x1 > r.W.bounds[0] && c.x0 < r.W.bounds[2] && c.z1 > r.W.bounds[1] && c.z0 < r.W.bounds[3]) }); v.buildNav(); for (let j = 0; j < v.nav.length; j++) if (v.nav[j]) { const [x, z] = v.pos(j); if (!W.nav[W.cell(x, z)]) v.nav[j] = 0; } W.parts_.push(v); yield; }
   W.LH = links.map(l => l.h); W.links = links.map(l => [l.A.id, l.B.id, l.h ? [(l.e0 + l.e1) / 2, l.t] : [l.t, (l.e0 + l.e1) / 2], Math.round(l.s1 - l.s0), l.tun]);
   const gap = (v, x, z) => Math.hypot(Math.max(v.R[0] - x, 0, x - v.R[2]), Math.max(v.R[1] - z, 0, z - v.R[3])); W.partAt = (x, z) => W.parts_.reduce((a, b) => gap(b, x, z) < gap(a, x, z) ? b : a); W.away = gap;
   herd(W); hang(W, list.map(r => r.W.doorL));
