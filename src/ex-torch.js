@@ -5,12 +5,21 @@ import { phone } from './touch.js';
 import { torchMesh } from './ex-junk.js';
 import { gunMesh, GUNS } from './models.js';
 import { bit, railOn } from './kit.js';
-import { rails } from './items.js';
+import { rails, railed } from './items.js';
 let GLARE; const glare = () => { if (GLARE) return GLARE; const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,250,235,1)'); r.addColorStop(.12, 'rgba(255,244,215,.75)'); r.addColorStop(.35, 'rgba(255,236,200,.16)'); r.addColorStop(1, 'rgba(255,236,200,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return GLARE = t; };
 // where it sits on a gun: next to the place of the laser
 // side: 0 left, 1 right, 2 under
 const at = {}, seat = (g, side) => { const p = seat0(g); if (!side || GUNS[g].slot === 2) return p; const q = p.clone(); if (side === 1) q.x = -p.x; else { q.x = 0; q.y -= .0385; q.z += .06; } return q; }, seat0 = g => at[g] ??= (() => { const q = gunMesh(g, 0, bit('laser')).getObjectByName('beam')?.position, p = q ? q.clone() : new THREE.Vector3(0, -.01, -.3); if (GUNS[g].slot === 2) { p.x += .024; p.z += .02; p.y += .004; } else { /* on the side you see, in front of the hand */ p.x -= .031; p.z -= .075; p.y += .026; } return p; })();
-export function torchOn(v, p) { const h = p.K?.h[p.slot], R = h && v.gi === h.g ? rails(h) : null; if (R && GUNS[h.g].slot !== 2) { const q = v.gunG.children[0]; if (q?.userData.rail && q.userData.ls !== R.l) railOn(q, R.l); } const has = !!h?.fl && !p.slip && v.gi === h.g; if (!has) { v.tm?.removeFromParent(); return; } const m = v.tm ??= torchMesh(true); if (m.parent !== v.gunG || v.tmg !== v.gi * 4 + R.t) { v.gunG.add(m); m.position.copy(seat(v.gi, R.t)); v.tmg = v.gi * 4 + R.t; m.traverse(o => o.layers.mask = v.gunG.children[0]?.children[0]?.layers.mask ?? 1); } m.lit(!p.toff); }
+// everything on the rails of a drawn long gun: the laser it came with goes to its place, more lasers are copies of it. Gives back the lights and the beams of the copies
+export function dress(m, h) {
+  const R = rails(h); for (const c of m.children.filter(c => c.userData.xr)) c.removeFromParent(); const L = m.children.find(c => c.name === 'laser'), beams = [], lamps = []; let first = true;
+  R.forEach((v, s) => { if (v === 1 && L) { if (first) { if (railed(h.g)) railOn(m, s); first = false; } else { const c = L.clone(); c.name = 'laser2'; c.userData.xr = 1; m.add(c); railOn(m, s, c); beams.push(c.children.find(q => q.name === 'beam')); } } else if (v === 2) { const t = torchMesh(true); t.userData.xr = 1; t.position.copy(seat(h.g, s)); m.add(t); lamps.push(t); } }); return { beams, lamps };
+}
+export function torchOn(v, p) {
+  const h = p.K?.h[p.slot], m = v.gunG.children[0]; if (!h || v.gi !== h.g || !m) { v.xb = null; return; } const k = `${rails(h)}${p.slip ? 1 : 0}`;
+  if (v.tmq !== m || v.tmg !== k) { v.tmq = m; v.tmg = k; const { beams, lamps } = dress(m, p.slip ? { ...h, fl: 0, rl: rails(h).map(q => q === 2 ? 0 : q) } : h), mask = m.children[0]?.layers.mask ?? 1; for (const c of m.children) if (c.userData.xr) c.traverse(o => { o.layers.mask = mask; }); v.xb = beams; v.tms = lamps; v.tm = lamps[0] || null; }
+  for (const t of v.tms) t.lit(!p.toff); for (const b of v.xb) b.visible = !p.loff;
+}
 // a gun that is drawn somewhere, with the light on it
 export const withTorch = (m, g, pic, side) => { const t = torchMesh(pic, pic); t.position.copy(seat(g, side)); if (pic) { /* small pictures: bigger, bright and in front of everything */ t.scale.setScalar(GUNS[g].slot === 2 ? 1.1 : 1.45); t.position.x = -.2; if (GUNS[g].slot !== 2) t.position.y -= .022; } m.add(t); return m; };
 // where somebody's beam goes: where they look, and when they run where they are running to, a little down
