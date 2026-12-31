@@ -59,15 +59,6 @@ export const slingOn = (ch, g, mask = 0, pack = 0, out, fl) => {
   const m = ch.sgM = gunMesh(g, 0, mask).clone(), d = GUNS[g], pis = d.slot === 2 && !d.rocket, q = new THREE.Matrix4(), X = new THREE.Vector3(...(pis ? [1, 0, .08] : [0, 0, 1])).normalize(), Z = pis ? new THREE.Vector3(-.08, 1, 0) : new THREE.Vector3(.52, -.85, 0); Z.addScaledVector(X, -Z.dot(X)).normalize(); if (out) magless(m); if (fl) withTorch(m, g); const bx = new THREE.Box3().setFromObject(m), c = bx.getCenter(new THREE.Vector3()); q.makeBasis(X, new THREE.Vector3().crossVectors(Z, X), Z); m.quaternion.setFromRotationMatrix(q); c.applyQuaternion(m.quaternion);
   if (pis) m.position.set(.185, -.06, .02).sub(c); else m.position.set(0, .02, pack ? [.27, .33, .37][pack - 1] : .15).sub(c); m.traverse(o => { o.layers.mask = ch.root.layers.mask; }); ch.b[pis ? 0 : I.BACK].add(m); return m; };
 export const backOn = (ch, p) => { const m = ch.pkM = packMesh(p); m.rotation.set(Math.PI / 2, 0, 0); m.position.set(0, -.02, .125); m.traverse(o => { o.layers.mask = ch.root.layers.mask; }); ch.b[I.BACK].add(m); return m; };
-// who is who without names over their heads: people wear a tan plate carrier and blue bands on both arms, scavs red bands, the guards of a place a dark vest
-let bandG; const bandM = {}, band = k => [bandG ??= new THREE.CylinderGeometry(1, 1.04, .08, 20, 3, true), bandM[k] ??= new THREE.MeshStandardMaterial({ color: k === 1 ? '#1f6fe0' : '#c4170f', emissive: k === 1 ? '#062a66' : '#4a0503', roughness: .9, side: THREE.DoubleSide })];
-const pale = new Map(), lift = m => { if (!pale.has(m)) { const q = m.clone(); q.onBeforeCompile = m.onBeforeCompile; q.customProgramCacheKey = m.customProgramCacheKey; q.color.multiplyScalar(1.7); pale.set(m, q); } return pale.get(m); };
-export const kindOf = p => p.sc ? 2 : p.bot ? 3 : 1;
-export function markOn(ch, k) {
-  for (const m of ch.mkM || []) m.removeFromParent(); const L = ch.mkM = [], B = ch.b; if (k < 3) for (const [i, s] of [[4, -1], [6, 1]]) { const [a, m] = band(k), e = new THREE.Mesh(a, m); const w = ch.o.ppl?.z ? .057 : .066; e.scale.set(w, 1, w * 1.06); e.position.set(s * .004, -.15, 0); B[i].add(e); L.push(e); }
-  if (k !== 2) { const e = vestMesh(k === 1 ? 3 : 1), q = e.children[0]; q.rotation.set(0, Math.PI, 0); q.position.set(0, 0, 0); q.scale.set(1, 1, 1.12); e.position.set(0, .07, .012); if (k === 1) e.traverse(o => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(lift) : lift(o.material); }); B[2].add(e); L.push(e); }
-  for (const e of L) e.traverse(o => { o.layers.mask = ch.root.layers.mask; o.castShadow = true; });
-}
 export const Extract = {
   extInit() {
     const W = this.world, L = W.parts_, late = Math.max(0, Math.min(RAID - 300, this.cfg.late | 0)); this.time = RAID - late; this.cfg.diff = 1; /* one difficulty for everybody */ this.score = [0, 0];
@@ -224,7 +215,7 @@ export const Extract = {
   extBy(B) { this.extCast({ t: 'xs', b: B.id, i: B.by | 0 }); },
   // the bag says that something on this body was moved. done: it was closed again
   extBody(B, done) { if (this.host) { if (done) { B.by = 0; } this.extCast(this.extB(B)); return; } this.net.send({ k: 'xl', i: this.locals[0].id, b: B.id, L: B.L, g: B.prop ? 0 : 1, d: done ? 1 : 0 }); if (done) B.by = 0; },
-  extB: B => ({ t: 'xb', kd: B.kd, b: B.id, n: B.name, p: [B.x, B.y, B.z].map(v => +v.toFixed(2)), L: B.L, pr: B.prop?.id || 0, g: B.prop ? B.L.indexOf(B.prop.it) : -1, by: B.by | 0, s: B.seed, tm: B.team }),
+  extB: B => ({ t: 'xb', b: B.id, n: B.name, p: [B.x, B.y, B.z].map(v => +v.toFixed(2)), L: B.L, pr: B.prop?.id || 0, g: B.prop ? B.L.indexOf(B.prop.it) : -1, by: B.by | 0, s: B.seed, tm: B.team }),
   // out of sight of the player, on this block. near: rather close to that spot, else as far from the player and the others as it gets
   extHide(v, pals = [], near = null) {
     const W = this.world, U = this.extUs(); let s = null, sb = -1e9; for (let i = 0; i < 40; i++) { const t = v.randomPos(), d = Math.min(99, ...U.map(p => hyp(t[0] - p.x, t[1] - p.z))); if (!W.nav[W.cell(...t)] || d < 24 || d < 75 && this.extSeen(t[0], t[1])) continue; const f = near ? -hyp(t[0] - near[0], t[1] - near[1]) : Math.min(60, d) * .4 + Math.min(30, ...pals.map(q => hyp(q.x - t[0], q.z - t[1]))) + rand(8); if (f > sb) { sb = f; s = t; } } return s;
@@ -249,13 +240,13 @@ export const Extract = {
   extFell(at, g) {
     if (at.fallen) return; at.fallen = 1; const L = [], am = at.am?.[g] | 0; let gun = null; if (at.bot) { gun = { k: 'gun', g, du: rand(12, 55), ...(am ? { am } : {}), ...(at.rec?.fl ? { fl: 1 } : {}), m: Math.max(0, at.ammo[at.slot][0]), r: 0 }; I.stow(L, gun); { const d = I.def(gun); if (I.clips(g)) for (let n = Math.random() * 2.6 | 0; n-- > 0;) I.stow(L, I.mag(g, d.mag * rand(.2, 1), I.magIn(gun))); else if (Math.random() < .6) I.stow(L, { k: 'ammo', a: I.feeds(g), n: Math.ceil(I.AMMO[I.feeds(g)].n * rand(.2, .9)) }); } if (at.wa && at.armor >= 1) { at.wa.hp = at.armor; I.stow(L, at.wa); } for (const it of at.rec?.L || []) I.stow(L, it); }
     else { if (at.local >= 0) this.extPull(at); const K = I.copy(at.K || I.none()); gun = K.h[at.slot] || K.h[1]; if (K.a) K.a.hp = Math.max(1, Math.round(at.armor)); for (const it of [...K.h, K.a, ...K.i]) if (it && !(it.k === 'arm' && at.armor < 1)) I.stow(L, it, I.COLS, 12); }
-    const B = at.body = { id: at.id, name: at.name, x: at.x, y: at.y, z: at.z, L, seed: at.seed, team: at.team, kd: kindOf(at) }; if (gun) { B.prop = this.extDrop(at, gun, .45); B.prop.body = B; } this.x.bodies.push(B); this.extCast(this.extB(B));
+    const B = at.body = { id: at.id, name: at.name, x: at.x, y: at.y, z: at.z, L, seed: at.seed, team: at.team }; if (gun) { B.prop = this.extDrop(at, gun, .45); B.prop.body = B; } this.x.bodies.push(B); this.extCast(this.extB(B));
   },
   extTook(B, it) { if (B.prop?.it === it) { this.host ? this.extGone(B.prop.id) : this.props.delete(B.prop.id); B.prop = null; } },
   // the body stays for the whole raid
   extLie(q) { const ch = q.ch, x = ch.rag?.x, B = q.body; if (x && B) { B.x = x[0]; B.z = x[2]; B.y = x[1] - .12; } if (q.tag) q.tag.removeFromParent(); this.untag(q); ch.layer(0); if (ch.hand) ch.hand.visible = false; if (ch.hand2) ch.hand2.visible = false; ch.root.visible = true; (this.corpses ??= []).push({ ch, t: 1e9 }); if (B) B.ch = ch; this.ps.delete(q.id); },
   // somebody who fell before you came
-  extWas(B) { const ch = B.ch = new Character(outfit(B.team, B.seed, false)); this.scene.add(ch.root); ch.root.position.set(B.x, B.y + .1, B.z); ch.root.rotation.y = B.seed; markOn(ch, B.kd || 1); ch.update(.016, { alive: true, speed: 0 }); ch.die(this.world, { vx: 0, vz: 0, dx: Math.sin(B.seed), dz: Math.cos(B.seed), power: 1 }); (this.corpses ??= []).push({ ch, t: 1e9 }); },
+  extWas(B) { const ch = B.ch = new Character(outfit(B.team, B.seed, false)); this.scene.add(ch.root); ch.root.position.set(B.x, B.y + .1, B.z); ch.root.rotation.y = B.seed; ch.update(.016, { alive: true, speed: 0 }); ch.die(this.world, { vx: 0, vz: 0, dx: Math.sin(B.seed), dz: Math.cos(B.seed), power: 1 }); (this.corpses ??= []).push({ ch, t: 1e9 }); },
   extThink(p, dt) { const W = this.world, B = this.bots, v = p.part; if (!v) return; if (p.reel > this.clock) return this.halt(p, dt); /* just got stabbed */ this.world = v; this.bots = this.x.boards.get(v); try { think(this, p, dt); } finally { this.x.boards.set(v, this.bots); this.bots = B; this.world = W; } },
   // host
   extTick(dt) {
@@ -264,7 +255,7 @@ export const Extract = {
     if (this.time <= 0) for (const p of this.extUs()) { p.safe = 0; this.damage(p, 9999, p, 'Too late'); }
   },
   extSacks() {
-    for (const q of this.ps.values()) { if (q.local >= 0) q.sack = q.K ? (I.worn(q.K)?.p ?? -1) + 1 : 0; const o = q.local >= 0 && q.K?.h[q.slot ^ 1]; if (q.local >= 0) q.sg2 = o ? o.g + 1 : 0; const ch = q.ch, n = q.sack | 0; if (!ch?.b) continue; { const k = kindOf(q); if (ch.mk !== k || ch.mkB !== ch.b[2]) { ch.mk = k; ch.mkB = ch.b[2]; markOn(ch, k); } } { const k = `${q.sg2 | 0}.${o ? o.am | 0 : 0}.${o ? o.no | 0 : 0}.${o ? o.fl | 0 : 0}.${n}`; if (ch.sgK !== k || ch.sgB !== ch.b[0]) { ch.sgM?.removeFromParent(); ch.sgM = null; ch.sgK = k; ch.sgB = ch.b[0]; if (q.sg2) slingOn(ch, Math.min(GUNS.length - 1, q.sg2 - 1), o ? o.am | 0 : 0, n, o && o.no, o && o.fl); } } if ((ch.pk | 0) === n && ch.pkB === ch.b[I.BACK]) continue; ch.pkM?.removeFromParent(); ch.pk = n; ch.pkB = ch.b[I.BACK]; ch.pkM = null; if (n) backOn(ch, n - 1); }
+    for (const q of this.ps.values()) { if (q.local >= 0) q.sack = q.K ? (I.worn(q.K)?.p ?? -1) + 1 : 0; const o = q.local >= 0 && q.K?.h[q.slot ^ 1]; if (q.local >= 0) q.sg2 = o ? o.g + 1 : 0; const ch = q.ch, n = q.sack | 0; if (!ch?.b) continue; { const k = `${q.sg2 | 0}.${o ? o.am | 0 : 0}.${o ? o.no | 0 : 0}.${o ? o.fl | 0 : 0}.${n}`; if (ch.sgK !== k || ch.sgB !== ch.b[0]) { ch.sgM?.removeFromParent(); ch.sgM = null; ch.sgK = k; ch.sgB = ch.b[0]; if (q.sg2) slingOn(ch, Math.min(GUNS.length - 1, q.sg2 - 1), o ? o.am | 0 : 0, n, o && o.no, o && o.fl); } } if ((ch.pk | 0) === n && ch.pkB === ch.b[I.BACK]) continue; ch.pkM?.removeFromParent(); ch.pk = n; ch.pkB = ch.b[I.BACK]; ch.pkM = null; if (n) backOn(ch, n - 1); }
     for (const b of this.x.bodies) if (b.ch?.pkM) b.ch.pkM.visible = b.L.some(o => o.k === 'pack');
   },
   extHour() { this.tod = ((this.cfg.tod ?? 13) + (RAID - this.time) / 3600 * SPEED) % 24; },
@@ -290,7 +281,7 @@ export const Extract = {
   extOn(e) {
     if (e.t === 'xq') { if (e.a !== undefined) return setAll(this.x.W, String(e.a)); const d = this.x.W.dr[e.d]; if (d && !this.host) setDoor(this.x.W, d, e.o, false, this.hear({ x: d.mx, z: d.mz })); return; } if (e.t === 'xm') { if (Array.isArray(e.l)) for (const [r, it] of e.l) if (I.good(it)) this.extLay(r, it); } else if (e.t === 'xi') { if (I.good(e.it)) this.extLay(e.o, e.it); } else if (e.t === 'xo') this.props.delete(e.id); else if (e.t === 'xg') { const p = this.ps.get(e.i); if (p?.local >= 0 && p.alive) this.extGet(p, e.it); }
     else if (e.t === 'xs') { const B = this.x.bodies.find(b => b.id === e.b), p = this.locals[0]; if (!B) return; B.by = e.i; if (p && e.i === p.id && p.alive) this.x.look = B; }
-    else if (e.t === 'xb') { let B = this.x.bodies.find(b => b.id === e.b); if (B && B.by === this.locals[0]?.id && e.by === B.by) return; /* it is open here, this side knows better */ if (!B) { B = { id: e.b, name: e.n, seed: e.s, team: e.tm, x: e.p[0], y: e.p[1], z: e.p[2], old: e.old, kd: e.kd | 0 }; this.x.bodies.push(B); const q = this.ps.get(e.b); if (q) { q.body = B; q.fallen = 1; } } B.L = e.L; B.by = e.by; const o = this.props.get(e.pr); B.prop = o || null; if (o) { o.body = B; if (e.L[e.g]) o.it = e.L[e.g]; } }
+    else if (e.t === 'xb') { let B = this.x.bodies.find(b => b.id === e.b); if (B && B.by === this.locals[0]?.id && e.by === B.by) return; /* it is open here, this side knows better */ if (!B) { B = { id: e.b, name: e.n, seed: e.s, team: e.tm, x: e.p[0], y: e.p[1], z: e.p[2], old: e.old }; this.x.bodies.push(B); const q = this.ps.get(e.b); if (q) { q.body = B; q.fallen = 1; } } B.L = e.L; B.by = e.by; const o = this.props.get(e.pr); B.prop = o || null; if (o) { o.body = B; if (e.L[e.g]) o.it = e.L[e.g]; } }
     else return false; return true;
   },
   // what a guest says. p: theirs
