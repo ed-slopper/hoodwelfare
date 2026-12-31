@@ -8,6 +8,7 @@ export const SKILLS = [
   of('end', 'Endurance', 'Run', l => l * .002, v => `Run ${pc(v)} faster`),
   of('snk', 'Sneaking', 'Move crouched or lying down', l => l * .005, v => `Move ${pc(v)} faster crouched and lying down`),
   of('tgh', 'Toughness', 'Get hurt and live', l => l * .012, v => `Being hurt slows you down ${pc(v)} less, and you bleed ${pc(v)} less often`),
+  of('bon', 'Strong bones', 'Drop from somewhere high and land on your feet', l => l * .012, v => `Falls hurt ${pc(v * .5)} less, and your bones break ${pc(v)} less often`),
   of('aid', 'First aid', 'Use bandages', l => l * .01, v => `Bandages take ${pc(v)} less time and heal ${Math.round(v * 60)} more`),
   of('mag', 'Mag drills', 'Load rounds by hand in a raid', l => l * .01, v => `Loading rounds takes ${pc(v)} less time`),
   of('rel', 'Reloading', 'Reload your gun', l => l * .006, v => `Reload ${pc(v)} faster`),

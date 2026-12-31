@@ -40,6 +40,8 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Magazines', 'Drums, tall mags, banana and bakelite ones in Extraction are real magazines now: they hold rounds, you fill them with ammo, and the gun looks like what is in it. A drum stays a drum when you take it out or reload.'], ['Falls and broken bones', 'Coming down from too high hurts in Extraction and can break a leg, and so can a shot. With a broken leg you cannot run or jump, with a broken arm you aim and reload badly. A bandage fixes both. Strong bones is a new skill for it.'], ['Rare finds', 'Seven things in Extraction are worth ten times a good find or more. Most raids have one or two of them somewhere.'],
+  ['Moving things', 'Pick several things in your stash and drag one of them: the rest come along. Armor lasts more than twice as long, and a flashlight shows on the gun it is on.'],
   ['Your own keys', 'Options has a Keys page now: put everything you can do, in every mode, on any key, mouse button or turn of the wheel. Up to four keys for one thing. Every hint on the screen shows your keys.'],
   ['Doors', 'Doors in Extraction open and close: walk up to one and press use. Half of them are shut when a raid starts. People who live there open them too, and nobody shoots or looks through a shut one.'], ['Room to move', 'You no longer hit your head on the way upstairs in Extraction, small rooms have less furniture in them, and trees stay out of the buildings.'],
   ['Bleeding', 'A hit in Extraction that gets past your armor can make you bleed: you lose 40 health a minute until you use a bandage. A drop of blood at the bottom left says so, and you bring it home with you if you do nothing about it.'],

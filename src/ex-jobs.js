@@ -30,5 +30,5 @@ export function count(e, r) { for (const s of SELLERS) { const j = job(e, s); if
 // the jobs that are open, for the bag in a raid
 export const open = (e, have) => SELLERS.map(s => [s, job(e, s)]).filter(q => q[1]).map(([s, j]) => ({ n: j.n, who: s.n, w: wants(e, s, have), ok: wants(e, s, have).every(q => q[1]) }));
 // a spare magazine for a gun that is sold here, full
-export const magFor = h => I.clips(h.g) ? I.mag(h.g, undefined, I.capOf(h)) : null;
+export const magFor = h => I.clips(h.g) ? I.mag(h.g, undefined, I.magIn(h)) : null;
 export const price = o => Math.ceil((I.cost(o) + (o.k === 'gun' && GUNS[o.g] ? 60 : 0)) / 10) * 10;
