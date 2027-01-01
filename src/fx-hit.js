@@ -60,11 +60,11 @@ export class Hits {
     const v = n >= (c.gap ? 1 : 5) && (c.gap || Y < 10 && X * Y * Z < 700); c.kn = { g, v }; return v;
   }
   // where a bullet stops: boxes only say where to look, the drawn triangles decide. So it goes through every hole that can be seen through
-  bullet(W, ox, oy, oz, dx, dy, dz, far) {
+  bullet(W, ox, oy, oz, dx, dy, dz, far, skip = null) {
     if (this.g?.g !== (W.hit || W.group)) this.use(W.hit || W.group); const g = this.g; if (g.job || g.n < g.g.children.length) return W.ray(ox, oy, oz, dx, dy, dz, far, false, false, true);
-    let best = far, n = null; if (dy < 0) { const t = -oy / dy; if (t > 0 && t < best) { best = t; n = [0, 1, 0]; } } const ix = 1 / (dx || 1e-9), iy = 1 / (dy || 1e-9), iz = 1 / (dz || 1e-9), L = [];
+    let best = far, n = null, C = null, K = ''; if (dy < 0) { const t = -oy / dy; if (t > 0 && t < best) { best = t; n = [0, 1, 0]; } } const ix = 1 / (dx || 1e-9), iy = 1 / (dy || 1e-9), iz = 1 / (dz || 1e-9), L = [];
     for (const c of W.along ? W.along(ox, oz, dx, dz, far) : W.col) {
-      if (!c.on || c.see || c.soft) continue; let a = (c.x0 - ox) * ix, b = (c.x1 - ox) * ix, lo = Math.min(a, b), hi = Math.max(a, b), ax = 0; a = (c.y0 - oy) * iy; b = (c.y1 - oy) * iy; let l = Math.min(a, b); if (l > lo) { lo = l; ax = 1; } hi = Math.min(hi, Math.max(a, b)); a = (c.z0 - oz) * iz; b = (c.z1 - oz) * iz; l = Math.min(a, b); if (l > lo) { lo = l; ax = 2; } hi = Math.min(hi, Math.max(a, b));
+      if (!c.on || c.see || c.soft || skip?.includes(c)) continue; let a = (c.x0 - ox) * ix, b = (c.x1 - ox) * ix, lo = Math.min(a, b), hi = Math.max(a, b), ax = 0; a = (c.y0 - oy) * iy; b = (c.y1 - oy) * iy; let l = Math.min(a, b); if (l > lo) { lo = l; ax = 1; } hi = Math.min(hi, Math.max(a, b)); a = (c.z0 - oz) * iz; b = (c.z1 - oz) * iz; l = Math.min(a, b); if (l > lo) { lo = l; ax = 2; } hi = Math.min(hi, Math.max(a, b));
       if (hi >= lo && hi > 0 && lo < best && (lo > 0 || c.gap)) L.push([lo, hi, ax, c]);
     }
     L.sort((a, b) => a[0] - b[0]);
@@ -73,12 +73,14 @@ export class Hits {
       if (!c.burnt && this.known(c)) {
         const s = Math.max(0, lo - .15), m = Math.min(hi + .15, best) - s; if (!(m > 0)) continue; const x = ox + dx * s, y = oy + dy * s, z = oz + dz * s; let h = this.trace(x, y, z, dx, dy, dz, m, true);
         if (!h && !c.gap) { const k = .012 / (Math.hypot(dx, dz) || 1); h = this.trace(x - dz * k, y + .008, z + dx * k, dx, dy, dz, m, true) && this.trace(x + dz * k, y - .008, z - dx * k, dx, dy, dz, m, true); } // a hairline seam between two boards is no hole
-        if (h) { best = s + h.t; n = [h.nx, h.ny, h.nz]; } continue;
+        if (h) { best = s + h.t; n = [h.nx, h.ny, h.nz]; C = c; K = h.k; } continue;
       }
-      if (c.gap) { const h = through(c, ox, oy, oz, dx, dy, dz, lo, Math.min(hi, best), ax); if (!h || !(h.t > 0 && h.t < best)) continue; lo = h.t; ax = h.ax; } best = lo; n = ax === 0 ? [-Math.sign(dx), 0, 0] : ax === 1 ? [0, -Math.sign(dy), 0] : [0, 0, -Math.sign(dz)];
+      if (c.gap) { const h = through(c, ox, oy, oz, dx, dy, dz, lo, Math.min(hi, best), ax); if (!h || !(h.t > 0 && h.t < best)) continue; lo = h.t; ax = h.ax; } best = lo; C = c; K = ''; n = ax === 0 ? [-Math.sign(dx), 0, 0] : ax === 1 ? [0, -Math.sign(dy), 0] : [0, 0, -Math.sign(dz)];
     }
-    return n ? { t: best, n } : null;
+    return n ? { t: best, n, c: C, k: K } : null;
   }
+  // thin boards stop nobody's bullet: fences, doors, a sheet of wood. Not what carries a house
+  weak(w) { const c = w.c; if (!c) return false; return !!(c.thin || c.door) || w.k === 'wood' && Math.min(c.x1 - c.x0, c.z1 - c.z0) < .16 && c.y1 - c.y0 > .5; }
   // nearest drawn surface from o along d (unit), at most max metres away. shot: glass, mesh, wire and lattice do not count
   trace(ox, oy, oz, dx, dy, dz, max, shot = false) {
     const g = this.g; if (!g || !(max > 0 && max < 1e4) || !Number.isFinite(ox + oy + oz + dx + dy + dz)) return null; /* the walk along the ray below only ends for real numbers */ T.t = max; let best = null, bk = 0, bi = -1, L = -1; const c = g.c, st = c * .23;

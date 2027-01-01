@@ -34,6 +34,11 @@ async function make() {
 }
 World.prototype.ex = function () { this.bounds = [...BOUNDS]; this.spawns = [ready.list[0].W.spawns[0], ready.list[0].W.spawns[0]]; const [a, b, c, d] = BOUNDS; for (const q of [[a - 1, b - 1, a, d + 1], [c, b - 1, c + 1, d + 1], [a, b - 1, c, b], [a, d, c, d + 1]]) this.solid(q[0], -9, q[1], q[2], 60, q[3]).see = true; };
 
+// how many metres of branches there are between two points. The pines hang down to the height of somebody's eyes, and bots cannot look through them either
+function crowns(L) {
+  const m = new Map(), C = 6; for (const [x, y, z, s] of L) { const r = 2.3 * s; for (let i = Math.floor((x - r) / C); i <= Math.floor((x + r) / C); i++) for (let j = Math.floor((z - r) / C); j <= Math.floor((z + r) / C); j++) { const k = i * 4096 + j, q = m.get(k), t = { x, z, r2: r * r, a: y + .5, b: y + 9 * s, n: 0 }; q ? q.push(t) : m.set(k, [t]); } }
+  return (ax, ay, az, bx, by, bz) => { const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz); if (l < 1) return 0; const ux = dx / l, uz = dz / l, seen = new Set(); let sum = 0, was = null; for (let t = 0; t <= l; t += 2) { const k = Math.floor((ax + ux * t) / C) * 4096 + Math.floor((az + uz * t) / C); if (k === was) continue; was = k; const Q = m.get(k); if (Q) for (const q of Q) { const id = q.x * 1e4 + q.z; if (seen.has(id)) continue; const px = q.x - ax, pz = q.z - az, p = px * ux + pz * uz, e = q.r2 - (px * px + pz * pz - p * p); if (e <= 0) continue; const h = Math.sqrt(e), lo = Math.max(0, p - h), hi = Math.min(l, p + h), y = ay + (by - ay) * Math.max(0, Math.min(1, p / l)); if (hi <= lo || y < q.a || y > q.b) continue; seen.add(id); sum += hi - lo; } } return sum; };
+}
 /* ---------- one world out of many ---------- */
 // boxes sorted into squares of 8 m: nobody has to look at all of them to take a step
 class Squares {
@@ -46,7 +51,7 @@ let J = null; export const joined = () => { J ??= (() => { const W = new World('
 export const whole = () => { atOnce(joined()); const W = J.W; J = null; return W; };
 function* join(W) {
   findTrash(W); /* what lies in the tunnels and streets between the blocks */ const { list, links } = ready, P = World.prototype, own = [...W.col], cat = k => list.flatMap(r => r.W[k] || []); ready = null; for (const c of own) c.late = true; for (const r of list) { r.W.group.name = 'part'; W.group.add(r.W.group); }
-  W.col = [...own, ...cat('col')]; W.terr = cat('terr'); W.finds = cat('finds'); W.darks = cat('darks'); darkMap(W); for (const k of ['lamps', 'wins', 'loose', 'bins', 'junkL', 'litL']) W[k] = [...W[k] || [], ...cat(k)]; W.tanks = []; W.breaks = { meshes: list.flatMap(r => r.W.breaks.meshes), names: new Map(list.flatMap(r => [...r.W.breaks.names])), panes: list.flatMap(r => r.W.breaks.panes), rides: list.flatMap(r => r.W.breaks.rides) };
+  W.col = [...own, ...cat('col')]; W.terr = cat('terr'); W.thick = crowns(cat('pines')); W.finds = cat('finds'); W.darks = cat('darks'); darkMap(W); for (const k of ['lamps', 'wins', 'loose', 'bins', 'junkL', 'litL']) W[k] = [...W[k] || [], ...cat(k)]; W.tanks = []; W.breaks = { meshes: list.flatMap(r => r.W.breaks.meshes), names: new Map(list.flatMap(r => [...r.W.breaks.names])), panes: list.flatMap(r => r.W.breaks.panes), rides: list.flatMap(r => r.W.breaks.rides) };
   yield; const S = new Squares(W.col), as = (w, L, f) => { const c = w.col; w.col = L; try { return f(); } finally { w.col = c; } };
   W.solid = function (...a) { const c = P.solid.apply(this, a); S.add(c); return c; };
   W.ray = function (ox, oy, oz, dx, dy, dz, max = 200, see = false, whole = false, shot = false) {

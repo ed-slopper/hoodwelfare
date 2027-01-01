@@ -80,6 +80,13 @@ export function bagView(box, K, o) {
     });
     G.addEventListener('contextmenu', e => { if (!e.target.classList?.contains('bg-g')) return; e.preventDefault(); e.stopPropagation(); const L = sorts(G === box2 ? open.i : G === Z?.el ? Z.list() : K.i); if (many.length) pop(e, many.length > 1 ? `${many.length} things` : I.name(many[0]), [...o.group(many), ...L]); else if (L.length) pop(e, 'Sort', L); });
   };
+  // the same from the empty space around the grids: whatever the box touches, on both sides
+  const around = P => P.addEventListener('pointerdown', e => {
+    if (e.button || !root.isConnected || e.target.closest('.bg-t,.bg-g,.bg-pop,.bg-tip,button,input,select,a,[data-nav]') || box2?.contains(e.target) || hands.contains(e.target) || e.target === Z.el && e.offsetX > Z.el.clientWidth) return; e.preventDefault(); const x0 = e.clientX, y0 = e.clientY, add = e.ctrlKey || e.shiftKey ? [...many] : []; let b = null;
+    const move = q => { if (!b) { if (Math.hypot(q.clientX - x0, q.clientY - y0) < 5) return; b = el('div', 'bg-box', document.body); } const l = Math.min(x0, q.clientX), r = Math.max(x0, q.clientX), t = Math.min(y0, q.clientY), u = Math.max(y0, q.clientY), V = Z.el.getBoundingClientRect(); Object.assign(b.style, { left: l + 'px', top: t + 'px', width: r - l + 'px', height: u - t + 'px' }); many = [...add]; for (const n of tiles('.bg-t')) { if (!n._i || box2?.contains(n)) continue; const R = n.getBoundingClientRect(), z = Z.el.contains(n), on = add.includes(n._i) || R.left < r && R.right > l && Math.max(R.top, z ? V.top : 0) < u && Math.min(R.bottom, z ? V.bottom : 1e5) > t; n.classList.toggle('pick', on); if (on && !add.includes(n._i)) many.push(n._i); } };
+    const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (!b && !many.length) return; if (!b) many = add; b?.remove(); sel = null; draw(); }; addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  });
+  if (o.group && !phone) { const P = Z.el.closest('.x-b')?.parentElement; if (P) around(P); }
   if (o.group && !phone) for (const G of [root, Z.el]) boxed(G); else if (!phone) for (const G of [root, Z?.el]) G?.addEventListener('contextmenu', e => { if (!e.target.classList?.contains('bg-g')) return; e.preventDefault(); e.stopPropagation(); const L = sorts(G === root ? K.i : Z.list()); if (L.length) pop(e, 'Sort', L); });
   const soon = it => it.k === 'med' || it.k === 'ammo';
   // would it go in there or on there right now? Full guns and guns that have the part already say no

@@ -60,7 +60,7 @@ class House {
     if (lng || true) { B('conc', a, b, -.06, .1, FH - .2, .2, trim); if (!f) B('conc', a, b, -.05, .1, 0, .32, dark(trim, .72)); }
   }
   // the door itself, swung open against the wall
-  leaf(s, c, q, m, w, h, y) { const C = pk(this.E, ['#3f4a44', '#5a3a30', '#4a4f57', '#6a5a44']), e = this.E() < .5 ? -1 : 1, a = m + e * w / 2; this.W.doorL.push({ ax: (s[0] === 'v') === this.al, L: a - e * .06, N: c - q * (T - .03), s: -e, n: -q, w: w - .12, h: h - .04, y: y + .025, c: C }); }
+  leaf(s, c, q, m, w, h, y) { const C = pk(this.E, ['#3f4a44', '#5a3a30', '#4a4f57', '#6a5a44']), e = this.E() < .5 ? -1 : 1, a = m + e * w / 2; this.W.doorL.push({ ax: (s[0] === 'v') === this.al, L: a - e * .06, N: c - q * (T - .03), s: -e, n: -q, w: w - .12, h: h - .04, y: y + .025 + (this.W.upBy || 0), c: C }); }
   window(s, f, u, W, lo, hi, B, col, q) {
     const E = this.E, r = E(), F = '#4d4f4e', br = this.o.broken ?? .3; for (const e of [-1, 1]) B('steel', u + e * (W / 2 - .03) - .03, u + e * (W / 2 - .03) + .03, .06, .16, lo, hi - lo, F); B('steel', u - W / 2, u + W / 2, .06, .16, hi - .06, .06, F); B('steel', u - W / 2, u + W / 2, .06, .16, lo, .05, F); if (W > 1.9) B('steel', u - .025, u + .025, .08, .14, lo, hi - lo, F); else B('steel', u - W / 2, u + W / 2, .08, .14, lo + (hi - lo) * .5, .04, F);
     if (r < br * .55) { Object.assign(col(u - W / 2, u + W / 2, lo, hi), { see: true, win: 1 }); return; } // smashed, nothing left of it

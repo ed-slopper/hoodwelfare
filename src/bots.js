@@ -52,7 +52,7 @@ const persOf = (G, p) => ({ ...(p.hand?.me || persona(p.hm ? null : G)), ...p.hm
 const fresh = () => ({ sc: rand(.15), tg: null, vis: 0, nt: new Map(), ex: 0, ey: 0, yv: 0, pv: 0, tt: 0, mode: 'go', mt: 0, path: [], pi: 0, str: 1, st: 0, ft: 0, fm: '', use: rand(2, 5), bu: 5, gl: 0, glt: 0, stk: 0, born: 1, sk2: 0, prone: 0, lane: -1, been: [] });
 
 // what this bot can see of q: 0 nothing, 1 the body, 2 only the head
-function see(W, p, q) { if (p.blind > .6 || W.smoke?.length && smoked(W, p.x, p.y + p.eye, p.z, q.x, q.y + 1.2, q.z)) return 0; const lx = Math.cos(q.yaw) * (q.lx || 0), lz = -Math.sin(q.yaw) * (q.lx || 0), y = p.y + p.eye, body = q.kind ? .9 : q.prone ? .3 : q.crouch ? .9 : 1.3; if (W.clear(p.x, y, p.z, q.x + lx, q.y + body, q.z + lz)) return 1; return !q.kind && !q.prone && W.clear(p.x, y, p.z, q.x + lx, q.y + (q.crouch ? 1.17 : 1.66), q.z + lz) ? 2 : 0; }
+function see(W, p, q) { if (p.blind > .6 || W.smoke?.length && smoked(W, p.x, p.y + p.eye, p.z, q.x, q.y + 1.2, q.z)) return 0; if (W.thick && hyp(q.x - p.x, q.z - p.z) > 12 && W.thick(p.x, p.y + p.eye, p.z, q.x, q.y + 1.2, q.z) > 5) return 0; /* too many branches in between */ const lx = Math.cos(q.yaw) * (q.lx || 0), lz = -Math.sin(q.yaw) * (q.lx || 0), y = p.y + p.eye, body = q.kind ? .9 : q.prone ? .3 : q.crouch ? .9 : 1.3; if (W.clear(p.x, y, p.z, q.x + lx, q.y + body, q.z + lz)) return 1; return !q.kind && !q.prone && W.clear(p.x, y, p.z, q.x + lx, q.y + (q.crouch ? 1.17 : 1.66), q.z + lz) ? 2 : 0; }
 function scan(G, p, a, me, B, st) {
   const W = G.world, c = G.clock, L = []; for (const q of G.targets(p)) {
     if (q.safe > 0) continue; const d = hyp(q.x - p.x, q.z - p.z); if (d > (G.ext ? G.extDim(q) : 75)) continue; if (q.kind && !foeProp(G, p, q)) continue; const bomb = q.kind === 'bomber', car = q.kind === 'driveby'; const air = q.kind === 'heli' || q.kind === 'gunner' || q.kind === 'fpv'; if ((car || air) && !a.dsh) continue; const f = Math.abs(wrap(bearing(p, q.x, q.z) - p.yaw));
@@ -93,9 +93,9 @@ function upper(G, p, a, me, B, k, near) {
   let r = rand(tot); for (const [w, q, v] of L) if ((r -= w) <= 0) { const e = v < 0 ? U.spot(q) : v; if (!route(G, p, a, me, B, 0, 0, { node: e })) return false; a.pid = a.upl = q.id; a.arrive = near || chance(.72) ? 'hold' : ''; return true; } return false;
 }
 const busy = (G, p, k) => { let n = 0; for (const q of friends(G, p)) if (q.ai && (q.ai.f1 || q.ai.f2 || high(q) > .8) && Math.abs((q.ai.f1 || q.ai.f2 ? q.ai.gy : q.y) - k.y) < 1.5 && hyp((q.ai.goal?.[0] ?? q.x) - k.x, (q.ai.goal?.[1] ?? q.z) - k.z) < 7) n++; return n > 1; };
-const inYard = (B, G, p, x, z) => !G.ffa && (p.team ? -1 : 1) * B.N.along(x, z) > .8;
+const inYard = (B, G, p, x, z) => !G.ffa && (G.end_(p.team) ? -1 : 1) * B.N.along(x, z) > .8;
 function next(G, p, a, me, B) {
-  const N = B.N, W = G.world, c = G.clock, gun = kindOf(p), side = p.team ? -1 : 1; a.mode = 'go'; a.arrive = '';
+  const N = B.N, W = G.world, c = G.clock, gun = kindOf(p), side = G.end_(p.team) ? -1 : 1; a.mode = 'go'; a.arrive = '';
   if (p.slip) { let b = null, bd = 1e9; for (const q of G.ps.values()) if (q.alive && G.enemy(p, q)) { const d = hyp(q.x - p.x, q.z - p.z) * rand(.7, 1.4); if (d < bd) { bd = d; b = q; } } if (b) { route(G, p, a, me, B, b.x + rand(-5, 5), b.z + rand(-5, 5)); a.gt = rand(2, 4); return; } }
   if (G.snd && a.pj && jobGo(G, p, a, me, B)) return; if (G.ctf && !p.hm && ctfGo(G, p, a, me, B)) return;
   for (const o of G.props.values()) if (o.kind === 'crate' && G.mayOpen(p, o)) { const d = hyp(o.x - p.x, o.z - p.z), own = o.by === p.id; if (d > (own ? 45 : 32) || !own && p.hp > 65 && (o.id * 7 + p.id * 3) % 5 > 2) continue; if (d < 1.4 && !aloft(p)) { views(G, p, a, B); a.mode = 'hold'; a.hc = !own; a.mt = o.y > .1 ? 1.2 : own ? 1.5 : 4.1; return; } if (route(G, p, a, me, B, o.x, o.z)) return; }
@@ -159,7 +159,7 @@ function bombGo(G, p, a, me, B) {
   const s = m.S[L.indexOf(p) % 2]; if (chance(.8) && ringAt(G, p, a, me, B, s[0], s[1], 1, 13)) return true; a.born = born; return false;
 }
 // standing somewhere: remember two or three directions worth watching
-function views(G, p, a, B) { const W = G.world, L = []; const k = B.news(p, 60, 9), t0 = rand(.6), e = G.ffa ? null : (p.team ? -1 : 1); for (let i = 0; i < 10; i++) { const y = t0 + i * .628, dx = -Math.sin(y), dz = -Math.cos(y), h = W.ray(p.x, p.y + 1.5, p.z, dx, 0, dz, 40); let v = Math.min(h?.t ?? 40, 32) * (e ? 1 + .55 * e * (dx * B.N.u[0] + dz * B.N.u[1]) : 1); if (k) v *= 1 + .7 * Math.cos(wrap(y - bearing(p, k.x, k.z))); L.push([v, y]); } L.sort((x, y) => y[0] - x[0]); a.vw = L.slice(0, 3).map(q => q[1]); a.vi = 0; a.vt = 0; }
+function views(G, p, a, B) { const W = G.world, L = []; const k = B.news(p, 60, 9), t0 = rand(.6), e = G.ffa ? null : (G.end_(p.team) ? -1 : 1); for (let i = 0; i < 10; i++) { const y = t0 + i * .628, dx = -Math.sin(y), dz = -Math.cos(y), h = W.ray(p.x, p.y + 1.5, p.z, dx, 0, dz, 40); let v = Math.min(h?.t ?? 40, 32) * (e ? 1 + .55 * e * (dx * B.N.u[0] + dz * B.N.u[1]) : 1); if (k) v *= 1 + .7 * Math.cos(wrap(y - bearing(p, k.x, k.z))); L.push([v, y]); } L.sort((x, y) => y[0] - x[0]); a.vw = L.slice(0, 3).map(q => q[1]); a.vi = 0; a.vt = 0; }
 function hide(G, p, a, B, t, secs, why) { const hi = aloft(p); if (hi && !B.U.ready) return false; const c = hi ? B.U.cover(p, t) : B.N.cover(p.x, p.z, t.x, t.z, why === 'nade' ? 6 : why === 'car' ? 14 : 9, friends(G, p)); a.cvt = G.clock + rand(2.5, 4); if (!c) return false; a.mode = 'cover'; a.arrive = ''; a.cv = c; a.f1 = hi ? c.path : null; a.f2 = null; a.fi = 1; a.path = hi ? [] : c.path; a.pi = 0; a.goal = [c.x, c.z]; a.gy = hi ? c.y : 0; a.gt = 7; a.mt = secs; a.th = { x: t.x, y: t.y || 0, z: t.z }; a.in = 0; return true; }
 
 /* ---- grenades ---- */

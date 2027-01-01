@@ -45,7 +45,13 @@ export const Modes = {
   tagTick() { for (const o of [...this.props.values()]) if (o.kind === 'tag' && this.clock > o.cool) for (const p of this.ps.values()) if (p.alive && hyp(p.x - o.x, p.z - o.z) < 1.25 && Math.abs(p.y - o.y) < 1.7) { this.props.delete(o.id); const own = p.hm && this.ps.get(p.hm) || p, d = p.team === o.team; own.score += d ? 50 : 100; if (!d) this.score[p.team] += 1; this.emit({ t: 'tag', i: own.id, d: d ? 1 : 0, o: o.by, x: r1(o.x), z: r1(o.z) }); break; } },
 
   /* halfway through Search & Destroy both sides swap ends as well as jobs. Which end of the map team t starts from */
-  end_(t) { return this.snd && this.md?.rn > SWITCH ? t ^ 1 : t; },
+  end_(t) { return this.snd && this.md?.rn > SWITCH || this.turned ? t ^ 1 : t; },
+  // the others stand where team t is about to come in: both sides swap ends, like in MW2. Not where an end belongs to somebody for the whole match
+  turnEnds(t) {
+    if (!this.host || this.ctf || this.snd || this.ffa || this.dad || this.ext || this.rng || this.gg || this.clock < (this.turnT || 0)) return false; const S = this.world.spawns, e = this.end_(t), far = S[0]?.length && S[1]?.length && hyp(S[0][0][0] - S[1][0][0], S[0][0][1] - S[1][0][1]) > 30; if (!far) return false;
+    const at = k => { let n = 0; for (const q of this.ps.values()) if (q.alive && !q.hm && q.team !== t && S[k].some(s => hyp(s[0] - q.x, s[1] - q.z) < 11)) n++; return n; }, n = [...this.ps.values()].filter(q => !q.hm && q.team !== t).length, here = at(e); if (here < (n > 3 ? 2 : 1) || at(e ^ 1) >= here) return false;
+    this.turned = !this.turned; this.turnT = this.clock + 8; return true;
+  },
 
   /* ---- Search & Destroy: one life a round, one pack, two places to drop it off ---- */
   sndRound() {

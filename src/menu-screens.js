@@ -40,6 +40,9 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Bullets go through fences', 'Wooden fences, thin boards and doors no longer stop a bullet. It comes out the other side a little weaker. The fence stays as it is.'],
+  ['Spawns flip', 'When the other team stands where yours comes in, both sides swap ends. Not in Capture the Bandana and Search & Destroy.'],
+  ['Calmer woods in Extraction', 'Fewer people around, nobody next to you when you come in, and trees hide you from them. Armor lasts three times as long, and every cabin door opens.'],
   ['Armor you can see', 'In Extraction the armor somebody wears is on them, in the lobby and in a raid.'], ['Every gun its own light', 'In Extraction each gun remembers if its flashlight and laser are on. Left on, they keep shining when the gun goes on your back. More lights on one gun are brighter.'], ['Fuller boxes', 'Drag ammo onto ammo of the same kind to put them together, up to 30. You can also drop things while you search a body, and the cabins in the woods stand on the ground now.'],
   ['Pick who you are', 'In the Extraction lobby the arrows under your character go through ten people. Scavs are a mix of the same ten.'], ['Upright in Extraction', 'You and the other players hold guns straight in a raid, with both hands, and look right down the sights. Scavs still tip theirs over, and so do you when you go in as one.'],
   ['Two lasers if you like', 'In Extraction the left rail, the right rail and the one under the barrel each take a laser or a flashlight, two or three of the same too. Inspect your gun to pick the rail. Pistols have room for one of each.'],
