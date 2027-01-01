@@ -76,7 +76,7 @@ export class Loose {
   tick(dt) {
     if (!(dt > 0)) return; for (const p of this.G.ps.values()) if (p.alive) this.walk(p, dt); else this.at.delete(p); for (const m of this.G.mobs.values()) if (m.hp > 0) this.walk(m, dt);
     for (const b of this.L) {
-      b.cd -= dt; b.sd -= dt; if (!b.up || b.dead) continue; if ((b.ft -= dt) <= 0) { b.ft = .06; const o = b.f; b.f = this.G.fx.floor(b.p.x, b.p.y + .1, b.p.z); if (b.f > b.p.y) b.f = o; } const n = Math.min(5, Math.ceil(dt / .008)), h = Math.min(dt, .05) / n; for (let i = 0; i < n; i++) this.step(b, h); this.walls(b);
+      b.cd -= dt; b.sd -= dt; if (!b.up || b.dead) continue; if ((b.ft -= dt) <= 0) { b.ft = .06; const o = b.f; b.f = this.G.fx.floor(b.p.x, b.p.y + .1, b.p.z, true); /* never its own bottom, or it would climb */ if (b.f > b.p.y) b.f = o; } const n = Math.min(5, Math.ceil(dt / .008)), h = Math.min(dt, .05) / n; for (let i = 0; i < n; i++) this.step(b, h); this.walls(b);
       if (b.v.length() < .16 && b.w.length() < .3) { if ((b.z += dt) > .35) b.up = false; } else b.z = 0;
       if (b.g) { b.g.position.copy(b.p); b.g.quaternion.copy(b.q); } else { A.copy(b.mid).applyQuaternion(b.q); M4.compose(B.copy(b.p).sub(A), b.q, b.sc); for (const [im, i] of b.o.im) { im.setMatrixAt(i, M4); im.instanceMatrix.needsUpdate = true; } if (b.j) { b.j.x = b.p.x; b.j.z = b.p.z; b.j.y = b.p.y - Math.min(b.h.y, .3); } }
     }

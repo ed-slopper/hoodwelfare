@@ -12,7 +12,21 @@ const none = new THREE.DataTexture(new Uint8Array(4), 1, 1); none.needsUpdate = 
   #endif
   }
 #endif
-` + C.lights_fragment_end; U.clone = s => { const u = clone(s); if (u.hemisphereLights) { u.xDark = MAP; u.xOn = ON; u.xBox = BOX; } return u; }; }
+` + C.lights_fragment_end;
+  // weather on the ground: z is how much snow lies there, w how wet it is. Never under a roof, nor on what you hold in your hands, nor in the small pictures (those have no haze)
+  C.lights_physical_fragment = `#if defined( USE_FOG ) && ! defined( HELD )
+  if (xOn.z + xOn.w > .002) { vec3 sw = transpose(mat3(viewMatrix)) * (-vViewPosition - viewMatrix[3].xyz), su = mat3(viewMatrix) * vec3(0., 1., 0.); vec2 sq = (sw.xz - xBox.xy) / xBox.zw, sd = .42 / xBox.zw, se = vec2(sd.x, -sd.y); vec4 sm = texture2D(xDark, sq); sm.r = max(max(texture2D(xDark, sq + sd).r, texture2D(xDark, sq - sd).r), max(texture2D(xDark, sq + se).r, texture2D(xDark, sq - se).r)); /* right up to the outside of the wall */
+    float so = sw.y < sm.g * ${TOP}. ? 1. - smoothstep(.02, .14, sm.r) : 1., up = dot(normal, su), sf = clamp((up - .3) * 2.2, 0., 1.), sb = xN(sw.xz * .37) * .62 + xN(mat2(.8, .6, -.6, .8) * sw.xz * 1.13 + 7.) * .38, sn = sb * .5 + xN(mat2(.6, .8, -.8, .6) * sw.xz * 4.3 + sw.y) * .3 + xN(sw.xz * 17. + sw.y * 5.) * .2, sl = dot(diffuseColor.rgb, vec3(.3, .59, .11));
+    float wt = xOn.w * so * (.3 + .7 * sf), pd = xOn.w * so * smoothstep(.93, .99, up) * smoothstep(.55, .68, sb);
+  #ifdef USE_ALPHATEST
+    wt *= .35; pd = 0.; /* leaves hold no puddles */
+  #endif
+    diffuseColor.rgb *= 1. - .36 * wt - .2 * pd; roughnessFactor = mix(mix(roughnessFactor, min(roughnessFactor, .5), wt), .2, pd); normal = normalize(mix(normal, su, pd * .85));
+    float sc = sf * so * smoothstep(sn * .72, sn * .72 + .28, xOn.z); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.47, .49, .53) * (.72 + .5 * sn) * (.9 + min(.25, sl * .6)), sc * .93); roughnessFactor = mix(roughnessFactor, .88, sc); metalnessFactor *= 1. - sc; normal = normalize(mix(normal, su, sc * .55));
+  }
+#endif
+` + C.lights_physical_fragment; C.lights_pars_begin += '\nfloat xH(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }\nfloat xN(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3. - 2. * f); return mix(mix(xH(i), xH(i + vec2(1., 0.)), f.x), mix(xH(i + vec2(0., 1.)), xH(i + 1.), f.x), f.y); }\n';
+  U.clone = s => { const u = clone(s); if (u.hemisphereLights) { u.xDark = MAP; u.xOn = ON; u.xBox = BOX; } return u; }; }
 // W.darks: [x0, z0, x1, z1, height of the roof, how dark]
 export function darkMap(W) {
   const [x0, z0, x1, z1] = W.bounds, w = Math.round((x1 - x0) * PX), h = Math.round((z1 - z0) * PX), D = new Uint8Array(w * h * 4); for (const [a, b, c, d, top, k = 1] of W.darks) for (let j = Math.ceil((b + .45 - z0) * PX - .5); (j + .5) / PX + z0 < d - .45; j++) for (let i = Math.ceil((a + .45 - x0) * PX - .5); (i + .5) / PX + x0 < c - .45; i++) { if (i < 0 || j < 0 || i >= w || j >= h) continue; const x = (i + .5) / PX + x0, z = (j + .5) / PX + z0, e = Math.min(x - a, c - x, z - b, d - z), t = Math.min(1, e / 4.5), o = (j * w + i) * 4; D[o] = 255 * k * (.5 + .5 * t * (2 - t)); D[o + 1] = 255; }
@@ -44,4 +58,6 @@ export function light(W, h, o) {
   // the sun goes over, then the moon. It moves in small steps, because every one of them draws all shadows again
   const q = Math.floor(h * 30); if (q !== at) { at = q; const day = h > 5.6 && h < 21, f = day ? (h - 5.6) / 15.4 : (hour(h - 21)) / 8.6, e = Math.sin(f * Math.PI), y = 13 + 27 * e, r = 40 - 14 * e, g = (f - .5) * 2.4; o.moon.userData.o = [Math.sin(g) * -r, y, Math.cos(g) * r * .8 + 6]; u.sun.value.set(...o.moon.userData.o); }
 }
-export function off() { ON.value.x = 0; at = -1; }
+export function off() { ON.value.set(0, 1, 0, 0); at = -1; }
+// snow and wet on the ground, set after light()
+export const GROUND = (white, wet) => { ON.value.z = white; ON.value.w = wet; };

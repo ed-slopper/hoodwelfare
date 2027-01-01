@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { phone } from './touch.js';
 import { liteProp } from './lite.js';
 export const HID = 9; // the layer no camera looks at
-const CLOSE = phone ? 0 : 15, FAR = phone ? 42 : 75, LIT = phone ? 18 : 42, far = new WeakMap(), M = new THREE.Matrix4();
+const CLOSE = phone ? 0 : 10, FAR = phone ? 42 : 75, LIT = phone ? 18 : 42, far = new WeakMap(), M = new THREE.Matrix4();
 const simple = g => { let q = far.get(g); if (!q) { q = phone ? g : liteProp(g.clone(), .03); far.set(g, q); } return q; };
 export function herd(W) {
   const K = new Map(), S = []; let X = 1e9, Z = 1e9, v = -1; const R = W.R9 = { v: 0 };

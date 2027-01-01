@@ -96,7 +96,7 @@ export function plantTrees(world, list, { shadow = true } = {}) {
 export function plantHedges(world, list) {
   const C = new Cards(), R = rng(31), ins = [];
   for (const { x, z, w, d, h = 1.1, solid = true, back = 0 } of list) {
-    const g = new THREE.BoxGeometry(w - .16, h - .1, d - .16); g.translate(x, h / 2 - .05, z); { const p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, (p.getX(i) + p.getZ(i)) * .7, (p.getY(i) + (i > 7 && i < 16 ? p.getZ(i) : 0)) * .7); } ins.push(g); if (solid) world.solid(x - w / 2, 0, z - d / 2, x + w / 2, h, z + d / 2);
+    const g = new THREE.BoxGeometry(w - .16, h - .1, d - .16); g.translate(x, h / 2 - .05, z); { const p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, (p.getX(i) + p.getZ(i)) * .7, (p.getY(i) + (i > 7 && i < 16 ? p.getZ(i) : 0)) * .7); } ins.push(g); if (solid) world.solid(x - w / 2, 0, z - d / 2, x + w / 2, h, z + d / 2).soft = true;
     const face = (N, area, at) => { for (let i = 0, n = Math.round(area * 46); i < n; i++) { const [X, Y, Z] = at(R() - .5, R()), f = N.clone().add(V(R() - .5, R() - .4, R() - .5).multiplyScalar(1.5)).normalize(), o = (R() - .5) * .1; C.add(X + N.x * o, Y + N.y * o, Z + N.z * o, .36 + R() * .2, f, N.clone().multiplyScalar(1.6).add(f).add(V(0, .3, 0)).normalize(), (.5 + .46 * Math.min(1, Y / h)) * (.82 + R() * .3), R, .92 + R() * .14); } };
     face(V(0, 1, 0), w * d, (a, b) => [x + a * w * .96, h - .03, z + (b - .5) * d * .96]); for (const s of [-1, 1]) { face(V(0, 0, s), w * h, (a, b) => [x + a * w * .97, .04 + b * (h - .06), z + s * (d / 2 - .06)]); if (s !== back) face(V(s, 0, 0), d * h, (a, b) => [x + s * (w / 2 - .06), .04 + b * (h - .06), z + a * d * .97]); }
   }

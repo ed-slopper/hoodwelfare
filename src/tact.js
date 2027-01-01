@@ -44,7 +44,7 @@ export const Tact = {
   tickKnife(o, dt) {
     const own = this.ps.get(o.by); if ((o.t -= dt) <= 0) return void this.props.delete(o.id);
     if (o.hp) { if (own?.alive && o.age > .5 && Math.hypot(own.x - o.x, own.z - o.z) < 1.15 && Math.abs(own.y + .8 - o.y) < 1.9 && (this.ext || own.nades < own.lethal.c + 1 && own.lethal.kn)) { this.props.delete(o.id); this.emit({ t: 'kback', i: own.id }); } o.age = (o.age || 0) + dt; return; }
-    o.vy -= 8 * dt; const L = Math.hypot(o.vx, o.vy, o.vz) || 1, dx = o.vx / L, dy = o.vy / L, dz = o.vz / L, h = this.world.ray(o.x, o.y, o.z, dx, dy, dz, L * dt + .05), far = Math.min(L * dt, h?.n ? h.t : 1e9); const [hit, at] = this.inWay(own, o, dx, dy, dz, far) || [null, far];
+    o.vy -= 8 * dt; const L = Math.hypot(o.vx, o.vy, o.vz) || 1, dx = o.vx / L, dy = o.vy / L, dz = o.vz / L, h = this.world.ray(o.x, o.y, o.z, dx, dy, dz, L * dt + .05), far = Math.min(L * dt, h?.n ? h.t : 1e9); const [hit, at] = this.inWay(own, o, dx, dy, dz, far) || [null, far]; this.sm.fly(o, { x: o.x + dx * at, y: o.y + dy * at, z: o.z + dz * at }, !!h?.n && !hit && h.t <= L * dt + .05);
     const rest = lie => { o.vx = o.vy = o.vz = 0; o.hp = lie ? 2 : 1; o.age = 0; o.t = 45; };
     if (hit) { o.x += dx * at; o.z += dz * at; this.damage(hit, 500, own, 'THROWING KNIFE', false, false, o); const f = this.world.ray(o.x, o.y, o.z, 0, -1, 0, 30); o.y = Math.max(.03, f ? o.y - f.t + .03 : .03); rest(true); return; }
     if (h?.n && h.t <= L * dt + .05) {

@@ -17,6 +17,7 @@ import { junkMesh, junkAt, torchMesh } from './ex-junk.js';
 import { withTorch } from './ex-torch.js';
 import { rough, vestModel, ammoModel, medModel, packModel } from './ex-models.js';
 import { SPEED, nightly } from './ex-sky.js';
+import { state as weather } from './ex-weather.js';
 export const RAID = 45 * 60; const HEAL = 2.6, WAIT = 10, SPOT = 2.4, WAKE = 26, SLEEP = 48, FULL = phone ? 3 : 5, AWAKE = phone ? 7 : 15, hyp = Math.hypot;
 // who is where: scavs live in some places from the start and more of them come when the raid is this many seconds old: [when, how many places, fewest, most].
 // CREWS came in like you did, at the start, and are better armed. Nobody else ever comes
@@ -265,7 +266,7 @@ export const Extract = {
     for (const q of this.ps.values()) { if (q.local >= 0) q.sack = q.K ? (I.worn(q.K)?.p ?? -1) + 1 : 0; const o = q.local >= 0 && q.K?.h[q.slot ^ 1]; if (q.local >= 0) q.sg2 = o ? o.g + 1 : 0; const ch = q.ch, n = q.sack | 0; if (q.local >= 0) q.vl = q.K?.a && q.armor > 0 ? q.K.a.l : 0; else if (q.rec) q.vl = q.rec.arm && q.armor > 0 ? q.rec.arm.l : 0; if (!ch?.b) continue; if (q.alive && ((ch.vl | 0) !== (q.vl | 0) || ch.vlB !== ch.b[I.BACK])) { ch.vl = q.vl | 0; ch.vlB = ch.b[I.BACK]; vestOn(ch, ch.vl); } { const k = `${q.sg2 | 0}.${o ? o.am | 0 : 0}.${o ? o.no | 0 : 0}.${o ? o.fl | 0 : 0}.${o?.to ? 1 : 0}.${o?.lo ? 1 : 0}.${n}`; if (ch.sgK !== k || ch.sgB !== ch.b[0]) { ch.sgM?.removeFromParent(); ch.sgM = null; ch.sgK = k; ch.sgB = ch.b[0]; if (q.sg2) slingOn(ch, Math.min(GUNS.length - 1, q.sg2 - 1), o ? o.am | 0 : 0, n, o && o.no, o && o.fl && (o.to ? 1 : 2), o && o.lo); } } if ((ch.pk | 0) === n && ch.pkB === ch.b[I.BACK]) continue; ch.pkM?.removeFromParent(); ch.pk = n; ch.pkB = ch.b[I.BACK]; ch.pkM = null; if (n) backOn(ch, n - 1); }
     for (const b of this.x.bodies) if (b.ch) { if (b.ch.pkM) b.ch.pkM.visible = b.L.some(o => o.k === 'pack'); if (b.ch.vsM) b.ch.vsM.visible = b.L.some(o => o.k === 'arm'); }
   },
-  extHour() { this.tod = ((this.cfg.tod ?? 13) + (RAID - this.time) / 3600 * SPEED) % 24; },
+  extHour() { this.tod = ((this.cfg.tod ?? 13) + (RAID - this.time) / 3600 * SPEED) % 24; this.wx = weather(this); },
   // everybody, every frame
   extUpd(dt) {
     const p = this.locals[0]; this.extHour(); swingAll(this.x.W, dt); if (!p || this.over) return; { /* each gun has its own switches, and what is on stays on when that gun goes on your back */ const a = !p.slip && p.K?.h[p.slot] || null, b = p.K?.h[p.slot ^ 1]; if (p.hq !== a) { p.hq = a; if (a) { p.toff = !!a.to; p.loff = !!a.lo; } } else if (a) { if (p.toff) a.to = 1; else delete a.to; if (p.loff) a.lo = 1; else delete a.lo; } const on = p.alive && !!a && !p.toff && !!a.fl; p.hb = p.alive && b || null; p.th = !on && !!p.hb?.fl && !p.hb.to; p.tl = on || p.th; } const t = this.time, w = this.x.was ?? t; this.x.was = t; for (const [s, m] of [[300, '5 MINUTES LEFT'], [60, '1 MINUTE LEFT']]) if (w > s && t <= s) { this.hud.center(p.local, m, ''); play('rack', .6); }
@@ -278,7 +279,8 @@ export const Extract = {
   extFoe(a, b) { if (a === b) return false; if (a.bot && b.bot) return !!a.sc !== !!b.sc; if (a.bot) return !(a.sc && b.sc && !b.bad); return b.bot || !!this.cfg.pub; },
   extHit(t, by) { if (by && !by.bot && by.sc && t.bot && t.sc && by !== t) { by.bad = (by.bad | 0) + (t.hp <= 0 ? 1 : 0) || 1; } },
   // how far somebody can be made out: not far in the dark, unless they have a light on or shoot
-  extDim(q) { if (q.tl) return 75; const d = Math.max(nightly(this.tod) * .78, this.x.W.inside(q.x, q.y + 1.2, q.z) * .8); return q.last > this.clock - .6 ? 55 : 75 - 61 * d * (q.crouch || q.prone ? 1.06 : 1); },
+  extDim(q) { const s = this.wx?.sight ?? 75; return Math.min(this.extDark(q), q.tl || q.last > this.clock - .6 ? Math.min(75, s * 1.3) : s); }, // rain, snow and fog hide you from bots too
+  extDark(q) { if (q.tl) return 75; const d = Math.max(nightly(this.tod) * .78, this.x.W.inside(q.x, q.y + 1.2, q.z) * .8); return q.last > this.clock - .6 ? 55 : 75 - 61 * d * (q.crouch || q.prone ? 1.06 : 1); },
   /* ---------- online ---------- */
   // a line takes no more than 16 kB at once, so what lies around comes in pieces after the first word
   extHi(send) { const s = this.extSt(), n = 70; send({ k: 'ev', e: { t: 'xq', a: s.d } }); for (let i = 0; i < s.l.length; i += n) send({ k: 'ev', e: { t: 'xm', l: s.l.slice(i, i + n) } }); for (const b of s.b) send({ k: 'ev', e: { ...b, old: 1 } }); },

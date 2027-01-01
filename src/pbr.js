@@ -32,7 +32,7 @@ export function dress(m) {
 export function* dressing(group) { const M = new Set(); group.traverse(o => { if (o.isMesh && !o.userData.prop) for (const m of [o.material].flat()) if (m) M.add(m); }); for (const m of M) { dress(m); yield; } }
 export const pbr = group => { for (const _ of dressing(group)); };
 // painted walls, posts, doors and trim have no picture of their own: a scanned wall, seen from the side it faces. k: how deep, size: metres one picture covers, r: how much the shine changes
-const flat = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); flat.needsUpdate = true; const WALL = { value: flat };
+const flat = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); flat.needsUpdate = true; export const WALL = { value: flat };
 if (!phone) new THREE.TextureLoader().loadAsync(new URL('../assets/pbr-wall.avif' + new URL(import.meta.url).search, import.meta.url).href).then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; WALL.value = t; }).catch(e => console.warn('texture not loaded', e));
 export function relief(m, k = .5, size = 2, r = .5) {
   if (phone || m.userData.relief) return m; m.userData.relief = 1; const old = m.onBeforeCompile, key = m.customProgramCacheKey;

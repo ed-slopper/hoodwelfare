@@ -73,7 +73,7 @@ export class FX {
   }
   eject(m, c) { const pis = Math.abs(m.userData.mz) < .26; m.updateWorldMatrix(true, false); D.set(0, 0, -1).transformDirection(m.matrixWorld); R.set(1, 0, 0).transformDirection(m.matrixWorld); U.set(0, 1, 0).transformDirection(m.matrixWorld); m.localToWorld(P0.set(.018, pis ? .035 : .045, pis ? -.05 : -.1)); this.toss(P0, c); this.puff(P0.x, P0.y, P0.z, R.x * .7, .5, R.z * .7, .4, .012, .09, .6, .6, .6, .12, 4); }
   toss(p, c) { const q = rand(1.6, 2.7), h = this.floor(p.x + R.x * .7, p.y, p.z + R.z * .7); this.bits.add(c[5], p.x, p.y, p.z, R.x * q - D.x * rand(.1, .8), R.y * q + rand(1.1, 2), R.z * q - D.z * rand(.1, .8), c[6], c[6], c[7], 9, h, Math.atan2(-D.x, -D.z)); }
-  floor(x, y, z) { const h = this.hits.trace(x, y, z, 0, -1, 0, 5); return h && h.ny > .4 ? h.y : 0; }
+  floor(x, y, z, fixed) { const h = this.hits.trace(x, y, z, 0, -1, 0, fixed ? 40 : 5, false, fixed); return h && h.ny > .4 ? h.y : 0; }
   /* ---- where the bullets went ---- */
   land(from, layer) {
     const n = this.qn; this.qn = 0; let many = 0; for (let i = 0; i < n; i++) if (this.q[i].k === 1) many++; const cut = many > 3 ? .5 : 1; if (layer && this.guns[layer].c) from = this.guns[layer].c.position;

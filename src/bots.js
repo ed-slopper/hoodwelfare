@@ -56,7 +56,7 @@ function see(W, p, q) { if (p.blind > .6 || W.smoke?.length && smoked(W, p.x, p.
 function scan(G, p, a, me, B, st) {
   const W = G.world, c = G.clock, L = []; for (const q of G.targets(p)) {
     if (q.safe > 0) continue; const d = hyp(q.x - p.x, q.z - p.z); if (d > (G.ext ? G.extDim(q) : 75)) continue; if (q.kind && !foeProp(G, p, q)) continue; const bomb = q.kind === 'bomber', car = q.kind === 'driveby'; const air = q.kind === 'heli' || q.kind === 'gunner' || q.kind === 'fpv'; if ((car || air) && !a.dsh) continue; const f = Math.abs(wrap(bearing(p, q.x, q.z) - p.yaw));
-    if (f > 1.12 && d > (bomb ? 13 : 2.6) && a.tg !== q) { if (!q.kind && d < 13 && q.sprint && !(q.perks & QUIET) && chance(.25 + me.sk * .3)) { B.report(p, q, 1.5); if (!a.tg && !(a.heed?.t > c)) a.heed = { x: q.x, z: q.z, t: c + rand(.7, 1.4), at: c + rand(.15, .4) }; } continue; }
+    if (f > 1.12 && d > (bomb ? 13 : 2.6) && a.tg !== q) { if (!q.kind && d < 13 * (G.wx?.hear ?? 1) && q.sprint && !(q.perks & QUIET) && chance(.25 + me.sk * .3)) { B.report(p, q, 1.5); if (!a.tg && !(a.heed?.t > c)) a.heed = { x: q.x, z: q.z, t: c + rand(.7, 1.4), at: c + rand(.15, .4) }; } continue; }
     L.push([d * (q === a.tg ? .55 : 1) * (1 + f * .5) * (bomb ? d < 25 ? .15 : 1 : car ? 2.2 : air ? 2.6 : q.kind ? 1.7 : 1) * (a.from === q ? .7 : 1), q, d, f]);
   }
   if (c > (a.dst || 0)) { a.dst = c + rand(3, 6); a.dsh = chance(.35); } L.sort((x, y) => x[0] - y[0]); let best = null, vis = 0, n = 0; a.many = 0;

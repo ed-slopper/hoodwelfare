@@ -14,6 +14,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { weather, worn, rusty, grimy } from './surface.js';
 import { heights, relief } from './pbr.js';
 import { graffiti, saying } from './graffiti.js';
+import { stuffMats, STUFF } from './stuff.js';
+import { watchFences } from './joins.js';
 import { windowMat, windowMesh, farMesh, litterMeshes, signTexture, shadeMesh } from './world-parts.js';
 import { vehicleMats } from './streetmat.js';
 import { propMats } from './propmat.js';
@@ -110,7 +112,7 @@ export function materials() {
   m.crate = mk((g, h) => { fill(g, '#8a7a66'); fill(h, '#808080'); speckle(g, 5000, .12, 2, R); }, 1, { roughness: .88 });
   m.glow = new THREE.MeshBasicMaterial({ vertexColors: true });
   for (const k of ['brick', 'asphalt', 'walk', 'conc', 'siding', 'shingle', 'wood']) weather(m[k], k);
-  relief(m.panel, .55); relief(m.paint, .07, .8, .3); relief(m.steel, .06, .7, .35); Object.assign(m, vehicleMats(), propMats()); m.win = windowMat(); m.ready = reskin(m); return MATS = m;
+  relief(m.panel, .55); relief(m.paint, .07, .8, .3); relief(m.steel, .06, .7, .35); Object.assign(m, vehicleMats(), propMats()); Object.assign(m, stuffMats()); m.win = windowMat(); m.ready = Promise.all([reskin(m), m.stuffReady]); delete m.stuffReady; return MATS = m;
 }
 
 /* ---------- signs & graffiti ---------- */
@@ -146,6 +148,11 @@ export function meshFromParts(parts) {
   return grp;
 }
 
+let link = null;
+function linkTexture() {
+  if (link) return link; const c = canvas(128, 128), g = c.getContext('2d'), wire = (a, b, d, e) => { for (const [w, k] of [[8.5, '#35383a'], [6, '#6d7173'], [2.4, '#a9adae']]) { g.strokeStyle = k; g.lineWidth = w; g.beginPath(); g.moveTo(a, b); g.lineTo(d, e); g.stroke(); } };
+  wire(-8, -8, 136, 136); wire(-8, 136, 136, -8); /* one wire over, the other under, the other way round at the corners */ for (const [x, y] of [[0, 0], [128, 128], [0, 128], [128, 0]]) wire(x - 12, y - 12, x + 12, y + 12); for (let i = 0; i < 40; i++) { const u = (i * 53) % 128; g.fillStyle = 'rgba(96,58,34,.35)'; g.fillRect(u, i % 2 ? u : 128 - u, 3, 3); } return link = tex(c);
+}
 /* ---------- the world ---------- */
 export class World {
   constructor(id) {
@@ -154,7 +161,7 @@ export class World {
     if (!World.later) atOnce(this.steps());
   }
   // everything there is to build. With World.later set the caller walks through it in slices
-  *steps() { const it = this[this.id](); if (it?.next) yield* it; yield; yield* this.tagAll(); yield; yield* this.finish(); yield; loadGaps(this); }
+  *steps() { const join = watchFences(this), it = this[this.id](); if (it?.next) yield* it; yield; join(); yield* this.tagAll(); yield; yield* this.finish(); yield; loadGaps(this); }
   add(g, mat, color = '#fff', solid = false, scale = .25) {
     g = prep(g, mat === 'brick' ? lift.set(color).lerp(WH, .12) : color); const p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv;
     for (let i = 0; i < p.count; i++) {
@@ -181,9 +188,10 @@ export class World {
     m.position.set(x, y, z); m.rotation.y = ry; if (o.flat) m.rotation.set(-Math.PI / 2, 0, ry); m.receiveShadow = !o.glow; this.group.add(m); return m;
   }
   sign(t, x, y, z, w, h, ry, fg, glow = 1.15) {
-    const T = signTexture(t, fg, 1024, Math.round(1024 * h / w), this.day), m = this.plane(T, x, y, z, w, h, ry, this.day ? {} : { glow: Math.min(glow, 1.25) }), nx = Math.round(Math.sin(ry)), nz = Math.round(Math.cos(ry)), k = .09;
-    if (this.day) Object.assign(m.material, { emissiveMap: T, emissive: new THREE.Color(.24, .24, .24), roughness: .55, transparent: false }); grimy(m.material, .9);
-    this.box('paint', x - nx * k, y - h / 2 - .04, z - nz * k, nx ? k * 1.9 : w + .1, h + .08, nx ? w + .1 : k * 1.9, '#33302b', false); return m;
+    const T = signTexture(t, fg, 1024, Math.round(1024 * h / w)), m = this.plane(T, x, y, z, w, h, ry), nx = Math.round(Math.sin(ry)), nz = Math.round(Math.cos(ry)), k = .09, M = m.material; M.transparent = false; M.roughness = T.st === 1 ? .85 : .5;
+    if (T.lit) { M.emissiveMap = T.lit; M.emissive = new THREE.Color(1, .95, .85).multiplyScalar(this.day ? .06 : (T.st ? .8 : .5) * Math.min(1, glow)); } grimy(M, .9);
+    const f = T.st === 1 ? '#3a3026' : '#55534d', B = (o, Y, a, H, d, c = f, mt = T.st === 1 ? 'wood' : 'steel') => this.box(mt, x - nx * k + nz * o, Y, z - nz * k - nx * o, nx ? d : a, H, nx ? a : d, c, false); B(0, y - h / 2 - .02, w + .04, h + .04, k * 1.9, '#2b2925'); for (const s of [-1, 1]) { B(0, y + s * (h / 2 + .025) - .025, w + .1, .05, k * 2.5); B(s * (w / 2 + .025), y - h / 2, .05, h, k * 2.5); }
+    return m;
   }
   // graffiti: kept back until every wall stands, see tagAll. The wall decides the ink
   tag(t, x, y, z, w, ry) { (this.tagL ??= []).push([t, x, y, z, w, ry]); }
@@ -265,12 +273,11 @@ export class World {
     for (const q of [-1, 1]) for (const u of [-1.8, .9]) this.stains.push(ry ? { x: x + q * 1.255, y: .5, z: z + u, nx: q, nz: 0, w: 1.6, h: 2 } : { x: x + u, y: .5, z: z + q * 1.255, nx: 0, nz: q, w: 1.6, h: 2 }); }
   fence(x0, z0, x1, z1, h = 3) {
     const L = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(L / 3); for (let i = 0; i <= n; i++) this.cyl('metal', x0 + (x1 - x0) * i / n, 0, z0 + (z1 - z0) * i / n, .05, h, '#7c8086');
-    if (!this.linkTex) { const c = canvas(64, 64), g = c.getContext('2d'); g.strokeStyle = '#6f7173'; g.lineWidth = 6; g.beginPath(); g.moveTo(0, 0); g.lineTo(64, 64); g.moveTo(64, 0); g.lineTo(0, 64); g.stroke(); this.linkTex = tex(c); }
-    { const a = -Math.atan2(z1 - z0, x1 - x0); for (const y of h > 4 ? [.12, 2.4, h] : [.12, h]) { const g = new THREE.CylinderGeometry(.035, .035, L, 8); g.rotateZ(Math.PI / 2); g.rotateY(a); g.translate((x0 + x1) / 2, y, (z0 + z1) / 2); this.add(g, 'metal', '#7c8086', false); } }
-    const t = this.linkTex.clone(); t.repeat.set(L * 7, h * 7); t.needsUpdate = true;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(L, h), new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: .04, side: 2, metalness: .2, roughness: .6, depthWrite: false })); m.position.set((x0 + x1) / 2, h / 2, (z0 + z1) / 2); m.rotation.y = -Math.atan2(z1 - z0, x1 - x0); this.group.add(m);
+        { const a = -Math.atan2(z1 - z0, x1 - x0); for (const y of h > 4 ? [.12, 2.4, h] : [.12, h]) { const g = new THREE.CylinderGeometry(.035, .035, L, 8); g.rotateZ(Math.PI / 2); g.rotateY(a); g.translate((x0 + x1) / 2, y, (z0 + z1) / 2); this.add(g, 'metal', '#7c8086', false); } }
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(L, h), this.linkMat(L, h)); m.position.set((x0 + x1) / 2, h / 2, (z0 + z1) / 2); m.rotation.y = -Math.atan2(z1 - z0, x1 - x0); this.group.add(m);
     const c = this.solid(Math.min(x0, x1) - .06, 0, Math.min(z0, z1) - .06, Math.max(x0, x1) + .06, h, Math.max(z0, z1) + .06); c.see = true;   // bullets and eyes pass through
   }
+  linkMat(L, h) { const t = linkTexture().clone(); t.repeat.set(L * 9, h * 9); t.needsUpdate = true; return new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: .03, side: 2, metalness: .35, roughness: .5, depthWrite: false }); }
   trash(n, x0, z0, x1, z1) {
     const R = this.R, D = this.D, E = this.E; for (let i = 0; i < n / 9; i++) this.junk(x0 + D() * (x1 - x0), z0 + D() * (z1 - z0), 1 + D() * 2, .5); for (let i = 0; i < n; i++) { R(); R(); R(); for (let k = R() < .72 ? 34 : 2; k--;) R(); }
     const W = this.col.filter(c => c.y0 < .3 && c.y1 > .8 && c.y1 < 40), K = this.kerbs.filter(k => k[3] ? k[1] > z0 && k[1] < z1 : k[0] > x0 && k[0] < x1), put = (x, z) => x > x0 && x < x1 && z > z0 && z < z1 && this.spots.push([x, z, this.id === 'kave' && Math.abs(z) > 7.5 ? .16 : 0]);
@@ -286,11 +293,11 @@ export class World {
   // brick stair house facing the court: green door, barred window, drain pipe, bench and cooler
   hut(x, z, dir) {
     const f = z + dir * 2, ry = dir > 0 ? 0 : Math.PI, w = 8.4; this.box('brick', x, 0, z, w, 3.7, 4, '#fff'); this.box('conc', x, 3.7, z, w + .3, .26, 4.3, '#e6e0d3', false); this.box('conc', x, 0, z, w + .12, .22, 4.12, '#b9b0a2', false);
-    this.box('conc', x - 2.7, 0, f, 1.5, 2.55, .12, '#c9c1b2', false); this.box('metal', x - 2.7, 0, f + dir * .05, 1.24, 2.4, .1, '#2f7a48', false); this.box('metal', x - 2.7, 1.02, f + dir * .13, .95, .06, .06, '#c9ccd0', false); this.plane(textTexture(['ROOF', 'ACCESS'], { w: 256, h: 160, fg: '#e3e6da', size: .7 }), x - 2.7, 1.75, f + dir * .11, .9, .56, ry);
-    this.box('conc', x + 1.4, .98, f, 1.9, .12, .26, '#d8d1c3', false); this.box('glass', x + 1.4, 1.1, f, 1.6, 1.35, .06, '#3a4046', false); this.box('conc', x + 1.4, 2.45, f, 1.9, .16, .16, '#d8d1c3', false); for (let i = 0; i < 7; i++) this.box('metal', x + .7 + i * .233, 1.1, f + dir * .1, .035, 1.35, .035, '#33363a', false);
+    this.box('conc', x - 2.7, 0, f, 1.5, 2.55, .12, '#c9c1b2', false); this.doorway('steel', x - 2.7, .02, f + dir * .05, ry, 1.14, 2.34, '#3a6a4a', { trim: '#35513f' }); this.plane(textTexture(['ROOF', 'ACCESS'], { w: 256, h: 160, fg: '#e3e6da', size: .7 }), x - 2.7, 1.72, f + dir * .115, .62, .36, ry);
+    this.box('conc', x + 1.4, .98, f, 1.9, .12, .26, '#d8d1c3', false); this.win(x + 1.4, 1.1, f + dir * .01, 0, dir, 1.62, 1.35, 3, 0); this.box('conc', x + 1.4, 2.45, f, 1.9, .16, .16, '#d8d1c3', false); for (let i = 0; i < 7; i++) this.cyl('steel', x + .7 + i * .233, 1.06, f + dir * .12, .012, 1.43, '#3f4143'); for (const y of [1.24, 1.78, 2.3]) this.box('steel', x + 1.4, y, f + dir * .12, 1.56, .035, .012, '#3f4143', false); for (const e of [-1, 1]) for (const y of [1.24, 2.3]) this.box('steel', x + 1.4 + e * .76, y - .01, f + dir * .06, .03, .055, .13, '#3f4143', false);
     this.pipe([[x - 4, 0, f + dir * .16], [x - 4, 3.6, f + dir * .16], [x - 3.8, 4.3, f + dir * .1], [x - 3, 4.45, z], [x + 1, 4.45, z]], .1, '#8b9095');
-    this.box('metal', x + 1.8, 3.96, z, 2.2, 1.1, 1.8, '#a8a9a4'); this.box('wood', x + 1.5, .44, f + dir * .7, 2.6, .07, .42, '#c9a67a'); for (const e of [-1, 1]) this.box('metal', x + 1.5 + e, 0, f + dir * .7, .06, .44, .36, '#33363a', false);
-    this.cyl('paint', x + 2.2, .51, f + dir * .7, .17, .46, '#d4571f', false); this.cyl('paint', x + 2.2, .97, f + dir * .7, .18, .06, '#ece8dd', false); this.cyl('metal', x + 3.6, 0, f + dir * .5, .3, .92, '#2f3f4b', true);
+    this.box('metal', x + 1.8, 3.96, z, 2.2, 1.1, 1.8, '#a8a9a4'); for (const o of [-.15, 0, .15]) this.stuff('top', x + 1.5, .44, f + dir * (.7 + o), ry, 2.6, .045, .13, '#8f6f4c', { side: 'top' }); for (const e of [-1, 1]) { for (const o of [-.16, .16]) this.box('steel', x + 1.5 + e, 0, f + dir * (.7 + o), .045, .42, .045, '#3f4143', false); this.box('steel', x + 1.5 + e, .4, f + dir * .7, .05, .04, .4, '#3f4143', false); }
+    this.cooler(x + 2.2, .485, f + dir * .7, ry); this.cyl('metal', x + 3.6, 0, f + dir * .5, .3, .92, '#2f3f4b', true);
   }
   skyline(r) {
     this.group.add(farMesh(this.E, r, this.cx || 0, this.day)); { const g = new THREE.CircleGeometry(300, 40); g.rotateX(-Math.PI / 2); g.translate(this.cx || 0, -.06, 0); this.add(g, 'panel', '#6b655b'); }
@@ -377,7 +384,7 @@ export class World {
 
   *finish() {
     const m = materials(), mapRough = { paint: 1 };
-    for (const k in this.batches) { yield; const list = this.batches[k].map(g => { for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(a)) g.deleteAttribute(a); return g; }); const me = new THREE.Mesh(mergeGeometries(list), m[k]); if (this.loose) this.tellLoose(me, list); me.castShadow = k !== 'glow' && k !== 'flame' && k !== 'panel' && k !== 'asphalt' && k !== 'dirt' && k !== 'leaf'; me.receiveShadow = k !== 'glow'; this.group.add(me); }
+    for (const k in this.batches) { yield; const list = this.batches[k].map(g => { for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(a)) g.deleteAttribute(a); return g; }); const me = new THREE.Mesh(mergeGeometries(list), m[k]); if (this.loose) this.tellLoose(me, list); me.castShadow = k !== 'glow' && k !== 'flame' && k !== 'panel' && k !== 'asphalt' && k !== 'dirt' && k !== 'leaf' && k !== 'cloth' && k !== 'china'; me.receiveShadow = k !== 'glow'; this.group.add(me); }
     if (this.wins.length) this.group.add(windowMesh(this.wins, m.win)); if (this.stains.length) this.group.add(windowMesh(this.stains.map(o => ({ ...o, x: o.x + o.nx * .006, z: o.z + o.nz * .006, k: 0, s: 0 })), m.stain)); litterMeshes(this.spots, this.E, this.group);
     this.batches = {}; if (this.drive) for (let q = this.drive.x0 + 6; q < this.drive.x1; q += 17) this.put('manhole', q, this.drive.z + 1.1, { y: -.045, loose: true });
     /* nothing lies half in a kerb: it is moved to the side it is mostly on */ for (const o of this.putList) if (o.loose && !(o.y > .3) && ['tyre', 'tray', 'carton', 'bag'].includes(o.k)) for (const [kx, kz0, L, al] of this.kerbs) { const kz = kz0 + (this.kerbBend?.(o.x, kz0) || 0), d = al ? o.z - kz : o.x - kx, t = al ? o.x - kx : o.z - kz, r = o.k === 'tyre' ? .52 : .36; if (Math.abs(t) < L / 2 + r && Math.abs(d) < r) { const m = Math.sign(d || 1) * r; if (al) o.z = kz + m; else o.x = kx + m; } }
@@ -402,7 +409,7 @@ export class World {
     }
     return n || see ? { t: best, n } : null;
   }
-  patch(x, z) { for (const q of this.terr) if (x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1) return q; return null; }
+  patch(x, z) { for (const q of this.terr) if (x >= q.x0 && x <= q.x1 && z >= q.z0 && z <= q.z1) return q; return null; }
   // height of the ground itself, without anything standing on it
   hAt(x, z) { if (!this.terr.length) return 0; const q = this.patch(x, z); if (!q) return 0; const u = (x - q.x0) / q.s, v = (z - q.z0) / q.s, i = Math.min(q.nx - 1, u | 0), j = Math.min(q.nz - 1, v | 0), a = u - i, b = v - j, H = q.H, k = j * (q.nx + 1) + i, h00 = H[k], h11 = H[k + q.nx + 2]; return a > b ? h00 + (H[k + 1] - h00) * a + (h11 - H[k + 1]) * b : h00 + (H[k + q.nx + 1] - h00) * b + (h11 - H[k + q.nx + 1]) * a; }
   // where a line first goes into a hill
@@ -459,3 +466,5 @@ export class World {
 }
 const lift = new THREE.Color(), WH = new THREE.Color('#fff');
 const pick2 = (R, a) => a[Math.floor(R() * a.length)];
+
+Object.assign(World.prototype, STUFF);

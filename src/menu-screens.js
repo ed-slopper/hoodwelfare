@@ -40,6 +40,13 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Maps look more real', 'Doors, doorways, signs, canopies, coolers, chain link and windows are remade. In Extraction so is nearly everything in the rooms: desks, beds, shelves, lockers, gun cabinets, clothes racks and walls.'],
+  ['Weather in Extraction', 'Rain, thunderstorms, snow, wind and fog roll in during a raid. Bad weather hides you: everybody sees and hears less far.'],
+  ['Better woods', 'New trees and grass in Extraction, the streets and hills carry on past the edge of the map, and the skyline has more to it.'],
+  ['Turn things in your bag', 'Hold an item and press R to turn it.'],
+  ['Shoot through bushes', 'Hedges hide you but no longer stop bullets.'],
+  ['Longer respawn in Capture the Bandana', 'You are out for about nine seconds.'],
+  ['Fixes', 'A throwing knife breaks a window as it goes through. Cans and tires no longer float after they are knocked over. Fences reach the wall they belong to.'],
   ['Better surfaces', 'Walls, streets, roofs, wood and metal on the maps now have their own depth, shading and shine, so light falls on them more like the real thing.'],
   ['Two maps are back', 'The Corner Stoe and Downtown did not load since the last day of December. They do again.'],
   ['Bullets go through fences', 'Wooden fences, thin boards and doors no longer stop a bullet. It comes out the other side a little weaker. The fence stays as it is.'],

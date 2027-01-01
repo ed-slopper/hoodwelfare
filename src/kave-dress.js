@@ -2,12 +2,13 @@
 // and the things in the rooms. Nothing in here adds or moves collision.
 import * as THREE from 'three';
 import { World, materials } from './world.js';
+import { WALL } from './pbr.js';
 import { rng, pk, pic, shade, postR, scrawlR } from './kave-kit.js';
 import { F } from './kave-parts.js';
 const PI = Math.PI, MX = -36, MZ = -23, MW = 72, MD = 51, PX = 8;
 // what a surface is: kept in uv.x, the height of the ceiling in uv.y
 export const K = { paint: 0, paper: 1, block: 2, tiles: 3, plaster: 4, glazed: 5, lam: 6, tile: 10, wood: 11, conc: 12, mud: 13 };
-const U = { kN: { value: null }, kM: { value: null } };
+const U = { kN: { value: null }, kM: { value: null }, tRl: WALL };
 
 /* ---------- pictures ---------- */
 function noise() { // r cracks, g drips, b clouds, a water rings. Repeats without a seam
@@ -29,20 +30,20 @@ function print() {
 }
 
 /* ---------- the worn surface ---------- */
-const HEAD = `varying vec3 kW,kV;varying vec2 kK;uniform sampler2D kN,kM;float kR=.8,kH=0.;
+const HEAD = `varying vec3 kW,kV;varying vec2 kK;uniform sampler2D kN,kM,tRl;float kR=.8,kH=0.;vec3 kD=vec3(0.);
 vec4 T(vec2 p){return texture2D(kN,p);}float hs(vec2 c){return fract(sin(dot(c,vec2(12.98,78.23)))*43758.5);}
 float jd(vec2 g,vec2 w,vec2 d){vec2 f=fract(g),e=min(f,1.-f),a=d*.7+.0005;float j=1.-min(smoothstep(w.x-a.x,w.x+a.x,e.x),smoothstep(w.y-a.y,w.y+a.y,e.y));return j*(1.-smoothstep(.15,.6,max(a.x,a.y)));}
 float jt(vec2 g,vec2 w){return jd(g,w,fwidth(g));}
 float ed(float t,float h){float w=max(.007,fwidth(h));return smoothstep(t-w,t+w,h);}
 vec3 kB(vec3 p,vec3 n,float h){vec3 a=dFdx(p),b=dFdy(p),r=cross(b,n),s=cross(n,a);float d=dot(a,r);return normalize(abs(d)*n-sign(d)*(dFdx(h)*r+dFdy(h)*s));}`;
-const BODY = `{vec3 C=diffuseColor.rgb,PL=vec3(.33,.3,.255);float k=kK.x;
+const BODY = `{vec3 C=diffuseColor.rgb,PL=vec3(.33,.3,.255);float k=kK.x;vec2 kQ=abs(kV.y)>.6?kW.xz:abs(kV.x)>.5?kW.zy:kW.xy;kD=texture2D(tRl,kQ*.62).rgb-.5;float kG=(texture2D(tRl,kQ.yx*.23+.37).b-.5)*.11+kD.z*.07;
 if(k<9.5){float up=step(.6,abs(kV.y));vec2 q=up>.5?kW.xz:vec2(abs(kV.x)>.5?kW.z:kW.x,kW.y);float y=kW.y-.16,o=dot(kV,vec3(3.1,1.7,5.3)),n=T(q*.13+o).b,m=T(q*.71+o).b,f=T(q*2.7).b,tp=(1.-up)*(1.-smoothstep(0.,1.15,kK.y-kW.y)),big=T(q*.031+o).b,pa=(T(q*.047+o*1.7).b-.62)*.34;kR=.82;
-if(k<.5){float bd=(1.-up)*exp(-pow((y-.85)*3.,2.)),h=m*.56+f*.26+n*.18+.055*bd+.1*tp*n+pa,c=ed(.61,h);C*=(.8+.34*n)*(.92+.14*f);C*=1.-.35*smoothstep(.565,.605,h);C=mix(C,PL*(.55+.8*f),c);kH=f*.0012-c*.004;C*=1.-.72*T(q*.37+o).r;
- float s=smoothstep(.62,.8,T(vec2(q.x*.21,q.y*6.3)).b)*bd;C*=1.-.5*s;}
-else if(k<1.5){vec2 g=fract(q/vec2(.22,.33))-.5;float st=step(.5,fract(q.x/.22+.25));C*=(.85+.14*st)*(.8+.34*n);C=mix(C,C*vec3(.62,.52,.46),1.-smoothstep(.12,.15,abs(g.x)*1.6+abs(g.y)));float h=m*.5+n*.34+f*.1+.12*tp+pa*.8,c=ed(.579,h),e=ed(.565,h)*(1.-c);C=mix(C,vec3(.52,.47,.38),e);C=mix(C,PL*(.5+.7*f)*(1.-.4*T(q*.5).r),c);kH=-c*.003+e*.003;C*=1.-.35*jt(q/vec2(.66,90.),vec2(.004,0.));}
+if(k<.5){float bd=(1.-up)*exp(-pow((y-.85)*3.,2.)),h=kG+m*.56+f*.26+n*.18+.055*bd+.1*tp*n+pa,c=ed(.61,h);C*=(.8+.34*n)*(.92+.14*f);C*=1.-.35*smoothstep(.565,.605,h);C=mix(C,PL*(.55+.8*f),c);kH=f*.0012-c*.004;C*=1.-.4*T(q*.37+o).r*(.5+.9*n);
+ float s=smoothstep(.62,.8,T(vec2(q.x*.21,q.y*6.3)).b)*bd;C*=1.-.13*s;}
+else if(k<1.5){vec2 g=fract(q/vec2(.22,.33))-.5;float st=step(.5,fract(q.x/.22+.25));C*=(.85+.14*st)*(.8+.34*n);C=mix(C,C*vec3(.62,.52,.46),1.-smoothstep(.12,.15,abs(g.x)*1.6+abs(g.y)));float h=kG+m*.5+n*.34+f*.1+.12*tp+pa*.8,c=ed(.579,h),e=ed(.565,h)*(1.-c);C=mix(C,vec3(.52,.47,.38),e);C=mix(C,PL*(.5+.7*f)*(1.-.4*T(q*.5).r),c);kH=-c*.003+e*.003;C*=1.-.35*jt(q/vec2(.66,90.),vec2(.004,0.));}
 else if(k<2.5){vec2 g=q/vec2(.4,.2),d=fwidth(g);g.x+=.5*mod(floor(g.y),2.);float j=jd(g,vec2(.018,.036),d),r=hs(floor(g));C*=(.72+.4*n)*(.9+.18*r)*(.85+.25*f)*(1.-.4*j);float c=ed(.645,m*.6+f*.4+pa*1.6);C=mix(C,PL*.8*(.6+.7*f),c);kH=f*.003-j*.005-c*.002;}
 else if(k<3.5){vec2 g=q/.6,e=fract(g),c=floor(g);float j=jt(g,vec2(.018)),r=hs(c),r2=fract(r*57.3),wa=smoothstep(.45,.68,T(c*.037).b);C*=(.8+.2*r)*(.85+.22*f);float w=max(T(q*.17+.1).a*(.35+.65*wa),T(e*.36+r*5.).a*step(.72,r2));C=mix(C,C*vec3(.5,.35,.19),w);float go=step(.965-.13*wa,r2)*(1.-j);C*=1.-.4*j;C=mix(C,vec3(.01)+.03*step(.62,e.x)*step(e.x,.7),go);kH=j*.004+f*.001;kR=.95;}
-else if(k<4.5){float c=ed(.606,m*.42+n*.42+f*.16+pa);C*=(.7+.5*n)*(.88+.2*f);C=mix(C,PL*.62*(.5+.8*f),c);C=mix(C,C*vec3(.5,.36,.2),T(q*.13).a);C*=1.-.7*T(q*.31).r;kH=-c*.006+f*.0015;kR=.95;}
+else if(k<4.5){float c=ed(.606,kG+m*.42+n*.42+f*.16+pa);C*=(.7+.5*n)*(.88+.2*f);C=mix(C,PL*.62*(.5+.8*f),c);C=mix(C,C*vec3(.5,.36,.2),T(q*.13).a);C*=1.-.45*T(q*.31).r;kH=-c*.006+f*.0015;kR=.95;}
 else if(k<5.5){vec2 g=q/.15,c=floor(g);float j=jt(g,vec2(.024)),r=hs(c),b=step(.965,r);C*=(.82+.22*r)*(.82+.3*n);C=mix(C,PL*.8*(.6+.6*f),b);C*=1.-(.5+.25*m)*j;kH=-j*.0016-b*.006;kR=.28+.3*m+.5*b+j*.4;}
 else{float j=jt(q/vec2(.62,90.),vec2(.005,0.)),c=ed(.63,m*.5+f*.5+pa);C*=(.75+.35*n)*(.88+.2*f)*(1.-.6*j);C=mix(C,vec3(.16,.115,.075)*(.6+.8*f),c);kH=-c*.002;kR=.6;}
 if(k<2.5||k>4.5){float lo=(1.-up)*exp(-max(y,0.)*2.7)*(.35+.9*n),dr=T(vec2(q.x*.31+o,q.y*.05)).g,g=lo*.85+tp*(.22+.75*dr*dr+.35*m)+(1.-up)*.45*dr*smoothstep(.45,.62,n)+(T(q*.12+.4).a*.5)*(1.-up);C=mix(C,C*vec3(.33,.27,.2),clamp(g,0.,.92));kR+=.1*g;}
@@ -53,10 +54,10 @@ else if(k<11.5){vec2 g=vec2(q.y/2.4,q.x/.12),d=fwidth(g);g.x+=hs(vec2(floor(g.y)
 else if(k<12.5){C*=(.36+.5*n)*(.74+.36*f)*(1.-.45*jt(q/3.6,vec2(.003)))*(1.-.6*T(q*.21).r);kH=f*.003;kR=.75;}
 else{float c=smoothstep(.45,.6,m*.6+n*.4);C=mix(C*vec3(.62,.55,.45),C*vec3(.95,.92,.8),c)*(.55+.75*f);C=mix(C,C*vec3(.7,.95,.5),smoothstep(.52,.68,T(q*.17+.6).b)*.6);float st=ed(.69,T(q*1.13).b*.55+T(q.yx*.39+.7).b*.45);C=mix(C,vec3(.13,.115,.1)*(.5+.8*f),st);kH=f*.014+m*.02+st*.012;w=smoothstep(.36,.27,T(q*.11+.15).b);kR=.95;dt=.6;}
 w=max(w,M.b);float e=smoothstep(.02,.75,M.r),tr=smoothstep(.45,.7,n*.6+m*.4);C=mix(C,C*vec3(.36,.3,.23),clamp((e*(.75+.6*m)+tr*.7+T(q*.19).a*.5)*dt,0.,.93));C*=1.-.5*M.r;float ol=smoothstep(.3,.6,M.g*(.7+.7*m));C*=1.-.8*ol;kR=mix(kR+tr*.2+e*.25,.18,max(ol*.8,w));C*=1.-.45*w;kH*=1.-w;C*=.58+.5*T(q*.027).b;}
-diffuseColor.rgb=C;}`;
+float kA=k<9.5?1.:k<10.5?.35:.6;C*=1.+kD.z*.9*kA;kR=clamp(kR+kD.z*.5*kA,k<4.5?.62:.14,1.);kD*=kA*(k>4.5&&k<5.5?.25:1.);diffuseColor.rgb=C;}`;
 let done; export function dressKit() {
   if (done) return; done = 1; const m = materials(); U.kN.value = noise(); const M = m.kvIn = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 });
-  M.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = 'varying vec3 kW,kV;varying vec2 kK;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nkW=(modelMatrix*vec4(position,1.)).xyz;kV=normal;kK=uv;'); s.fragmentShader = HEAD + '\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + BODY).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(kR,.3,1.);').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=kB(-vViewPosition,normal,kH*(1.-smoothstep(4.,13.,length(vViewPosition))));'); }; M.customProgramCacheKey = () => 'kvin';
+  M.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = 'varying vec3 kW,kV;varying vec2 kK;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nkW=(modelMatrix*vec4(position,1.)).xyz;kV=normal;kK=uv;'); s.fragmentShader = HEAD + '\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + BODY).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(kR,.3,1.);').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=kB(-vViewPosition,normal,kH*(1.-smoothstep(4.,13.,length(vViewPosition))));{vec3 o=abs(kV.y)>.6?vec3(kD.x,0.,kD.y):abs(kV.x)>.5?vec3(0.,kD.y,kD.x):vec3(kD.x,kD.y,0.);normal=normalize(normal+(viewMatrix*vec4(o*1.1*(1.-.8*smoothstep(3.,14.,length(vViewPosition))),0.)).xyz);}'); }; M.customProgramCacheKey = () => 'kvin';
   m.kvP = new THREE.MeshStandardMaterial({ map: print(), vertexColors: true, roughness: .62, side: 2 });
 }
 

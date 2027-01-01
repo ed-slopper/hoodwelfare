@@ -11,7 +11,7 @@ const ONE = [0, 1, 2].map(() => new THREE.Vector3(1, 1, 1)), BEGIN = THREE.Shade
 const AT = n => `#if ( NUM_${n}_LIGHTS > 0 ) && defined( RE_Direct )`, TORCH = BEGIN.replace(AT('SPOT'), () => 'vec3 spA=reflectedLight.directDiffuse,spB=reflectedLight.directSpecular;\n' + AT('SPOT')).replace(AT('DIR'), () => 'reflectedLight.directDiffuse=mix(spA,reflectedLight.directDiffuse,vShade[0].y);reflectedLight.directSpecular=mix(spB,reflectedLight.directSpecular,vShade[0].z);{vec3 q=reflectedLight.directSpecular,e=reflectedLight.directDiffuse;float k=1.-vShade[0].z;reflectedLight.directSpecular/=1.+max(q.r,max(q.g,q.b))*k*1.5;reflectedLight.directDiffuse/=1.+max(e.r,max(e.g,e.b))*k*.9;}\n' + AT('DIR'));
 export function shadePatch(s, gun) {
   s.uniforms.vShade = { value: ONE };
-  s.fragmentShader = s.fragmentShader.replaceAll('directionalLights[0].color', '(directionalLights[0].color*vShade[0].x)').replace('#include <common>', '#include <common>\nuniform vec3 vShade[3];').replace('#include <lights_fragment_begin>', () => gun ? TORCH : BEGIN)
+  s.fragmentShader = s.fragmentShader.replaceAll('directionalLights[0].color', '(directionalLights[0].color*vShade[0].x)').replace('#include <common>', '#include <common>\n#define HELD\nuniform vec3 vShade[3];').replace('#include <lights_fragment_begin>', () => gun ? TORCH : BEGIN)
     .replace('#include <lights_fragment_end>', `#if defined(RE_IndirectDiffuse)
 irradiance*=vShade[1];
 #endif
