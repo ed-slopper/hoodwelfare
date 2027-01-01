@@ -1,6 +1,7 @@
 // The map of Extraction: a city, a forest and a factory in one. It is built in pieces (districts) that all stand in the same coordinates,
 // so that only what is near has to be drawn. What stands in them is in ex-city.js, ex-woods.js and ex-plant.js.
 import { World, MAPS, materials } from './world.js';
+import { dressing } from './pbr.js';
 import { readyMap } from './smash.js';
 import { slowly, atOnce } from './idle.js';
 import { liteMap } from './lite.js';
@@ -30,7 +31,7 @@ let busy = false; export async function ahead(ok) { if (busy || phone) return fa
 let doing = null, loud = null; export const prepare = say => { if (say) loud = say; return ready || J ? Promise.resolve() : doing ??= make().finally(() => { doing = loud = null; }); }; // the menu and a raid can ask for it at the same time
 async function make() {
   /* loud: the loading screen is up, so in longer slices. It can come up while the menu is still at it */ const ms = () => loud ? 45 : 0, say = (k, t) => loud?.(k, t); await materials().ready; const late = performance.now(), it = one(); for (let n = -1; cur || half.length < AREAS.length;) { if (n !== half.length) { n = half.length; await say(n / AREAS.length * .95, `Building ${AREAS[n].name}, ${n + 1} of ${AREAS.length}...`); } await slowly(it, () => half.length === n, ms); }
-  const list = half; await say(.96, 'Hiding things...'); await Promise.all(list.map(r => r.W.dressed)); await slowly((function* () { for (const r of list) { liteMap(r.W.group, materials(), r.W.loose, !phone); yield; r.W.tanks = []; readyMap(r.W); yield; } })(), undefined, ms); half = []; ready = { list, links: [], ms: performance.now() - late };
+  const list = half; await say(.96, 'Hiding things...'); await Promise.all(list.map(r => r.W.dressed)); await slowly((function* () { for (const r of list) { liteMap(r.W.group, materials(), r.W.loose, !phone); yield; r.W.tanks = []; readyMap(r.W); yield; yield* dressing(r.W.group); } })(), undefined, ms); half = []; ready = { list, links: [], ms: performance.now() - late };
 }
 World.prototype.ex = function () { this.bounds = [...BOUNDS]; this.spawns = [ready.list[0].W.spawns[0], ready.list[0].W.spawns[0]]; const [a, b, c, d] = BOUNDS; for (const q of [[a - 1, b - 1, a, d + 1], [c, b - 1, c + 1, d + 1], [a, b - 1, c, b], [a, d, c, d + 1]]) this.solid(q[0], -9, q[1], q[2], 60, q[3]).see = true; };
 
@@ -52,7 +53,7 @@ export const whole = () => { atOnce(joined()); const W = J.W; J = null; return W
 function* join(W) {
   findTrash(W); /* what lies in the tunnels and streets between the blocks */ const { list, links } = ready, P = World.prototype, own = [...W.col], cat = k => list.flatMap(r => r.W[k] || []); ready = null; for (const c of own) c.late = true; for (const r of list) { r.W.group.name = 'part'; W.group.add(r.W.group); }
   W.col = [...own, ...cat('col')]; W.terr = cat('terr'); W.thick = crowns(cat('pines')); W.finds = cat('finds'); W.darks = cat('darks'); darkMap(W); for (const k of ['lamps', 'wins', 'loose', 'bins', 'junkL', 'litL']) W[k] = [...W[k] || [], ...cat(k)]; W.tanks = []; W.breaks = { meshes: list.flatMap(r => r.W.breaks.meshes), names: new Map(list.flatMap(r => [...r.W.breaks.names])), panes: list.flatMap(r => r.W.breaks.panes), rides: list.flatMap(r => r.W.breaks.rides) };
-  yield; const S = new Squares(W.col), as = (w, L, f) => { const c = w.col; w.col = L; try { return f(); } finally { w.col = c; } };
+  yield* dressing(W.group); yield; const S = new Squares(W.col), as = (w, L, f) => { const c = w.col; w.col = L; try { return f(); } finally { w.col = c; } };
   W.solid = function (...a) { const c = P.solid.apply(this, a); S.add(c); return c; };
   W.ray = function (ox, oy, oz, dx, dy, dz, max = 200, see = false, whole = false, shot = false) {
     const h = Math.hypot(dx, dz), step = h > 1e-4 ? 20 / h : max; for (let t = 0; t < max; t += step) { const e = Math.min(max, t + step), a = ox + dx * t, b = ox + dx * e, c = oz + dz * t, d = oz + dz * e, L = S.get(Math.min(a, b), Math.min(c, d), Math.max(a, b), Math.max(c, d)), r = as(this, L, () => P.ray.call(this, ox, oy, oz, dx, dy, dz, e, see, whole, shot)); if (r && r.t < e) return r; } return see ? { t: max, n: null } : null;

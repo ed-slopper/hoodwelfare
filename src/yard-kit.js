@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { materials } from './world.js';
 import { WEAR } from './surface.js';
+import { give, dress } from './pbr.js';
 import { graffiti } from './graffiti.js';
 import { phone, shrink } from './touch.js';
 export const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -64,7 +65,7 @@ const FLOOR = `vec2 P=yP.xz;vec3 w1=texture2D(tG,P*.057).rgb,w2=texture2D(tG,P.y
 let K;
 export function kit() {
   if (K) return K; const m = materials(), S = o => new THREE.MeshStandardMaterial({ vertexColors: true, ...o }), flat = dot(128, 128, 255), g8 = dot(150, 150, 146); g8.colorSpace = THREE.SRGBColorSpace;
-  const pic = (f, ns, o) => { const q = S({ map: g8, normalMap: flat, ...o }); q.normalScale.set(ns, ns); Promise.all([load(f, true), load(f + '_n')]).then(([a, b]) => { q.map = a; q.normalMap = b; }).catch(e => console.warn('texture not loaded', f, e)); return q; };
+  const pic = (f, ns, o) => { const q = S({ map: g8, normalMap: flat, ...o }); q.normalScale.set(ns, ns); Promise.all([load(f, true), load(f + '_n'), load(f + '_m')]).then(([a, b, d]) => { give(a, d); q.map = a; q.normalMap = b; dress(q); }).catch(e => console.warn('texture not loaded', f, e)); return q; };
   const scan = (src, o = {}) => { const s = m[src], q = S({ map: s.map, normalMap: s.normalMap, roughness: s.roughness, ...o }), go = () => { q.map = s.map; q.normalMap = s.normalMap; q.normalScale.copy(s.normalScale); q.color.copy(s.color); q.needsUpdate = true; }; go(); m.ready.then(go); return q; };
   const RUSTY = 'float rs=smoothstep(.05,.2,C.r-C.b);', print = sheet();
   Object.assign(m, K = {

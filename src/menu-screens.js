@@ -40,6 +40,8 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Better surfaces', 'Walls, streets, roofs, wood and metal on the maps now have their own depth, shading and shine, so light falls on them more like the real thing.'],
+  ['Two maps are back', 'The Corner Stoe and Downtown did not load since the last day of December. They do again.'],
   ['Bullets go through fences', 'Wooden fences, thin boards and doors no longer stop a bullet. It comes out the other side a little weaker. The fence stays as it is.'],
   ['Spawns flip', 'When the other team stands where yours comes in, both sides swap ends. Not in Capture the Bandana and Search & Destroy.'],
   ['Calmer woods in Extraction', 'Fewer people around, nobody next to you when you come in, and trees hide you from them. Armor lasts three times as long, and every cabin door opens.'],

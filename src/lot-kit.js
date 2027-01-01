@@ -1,6 +1,7 @@
 // Things only the parking lot needs: printed signs, ground marks and stains, puddles, and shop surfaces that get darker away from the windows.
 import * as THREE from 'three';
 import { materials } from './world.js';
+import { relief } from './pbr.js';
 export const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const cv = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: true })]; };
 const TX = (c, srgb = true, rep = false) => { const t = new THREE.CanvasTexture(c); t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
@@ -70,7 +71,7 @@ function tiles() { const [c, g] = cv(512), R = rng(6); for (let y = 0; y < 8; y+
 let DM, WM;
 export function kit() {
   const m = materials(); if (!m.lotIn) {
-    m.lotIn = indoor(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62 })); m.lotVct = indoor(new THREE.MeshStandardMaterial({ vertexColors: true, map: vct(), roughness: .36, envMapIntensity: 1.3 })); m.lotCeil = indoor(new THREE.MeshStandardMaterial({ vertexColors: true, map: tiles(), roughness: .95 }));
+    m.lotIn = relief(indoor(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62 })), .4); m.lotVct = indoor(new THREE.MeshStandardMaterial({ vertexColors: true, map: vct(), roughness: .36, envMapIntensity: 1.3 })); m.lotCeil = indoor(new THREE.MeshStandardMaterial({ vertexColors: true, map: tiles(), roughness: .95 }));
     const cm = m.lotConc = indoor(new THREE.MeshStandardMaterial({ vertexColors: true, map: m.conc.map, roughness: .7 })); m.ready.then(() => { cm.map = m.conc.map; cm.normalMap = m.conc.normalMap; cm.color.copy(m.conc.color); cm.needsUpdate = true; });
     m.lotArt = new THREE.MeshStandardMaterial({ vertexColors: true, map: art(), roughness: .6, polygonOffset: true, polygonOffsetFactor: -2 });
     m.lotJer = new THREE.MeshStandardMaterial({ vertexColors: true, map: jersey(), roughness: .92 }); m.lotCont = new THREE.MeshStandardMaterial({ vertexColors: true, map: sheet(), roughness: .72, metalness: .05 }); m.lotCont.map.wrapS = THREE.RepeatWrapping;

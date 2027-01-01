@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 import { weather, worn, rusty, grimy } from './surface.js';
+import { heights, relief } from './pbr.js';
 import { graffiti, saying } from './graffiti.js';
 import { windowMat, windowMesh, farMesh, litterMeshes, signTexture, shadeMesh } from './world-parts.js';
 import { vehicleMats } from './streetmat.js';
@@ -54,7 +55,7 @@ function normalFrom(c, k) {
     const dx = (h(x - 1, y) - h(x + 1, y)) * k, dy = (h(x, y + 1) - h(x, y - 1)) * k, l = 1 / Math.hypot(dx, dy, 1), i = (y * S + x) * 4;
     im.data[i] = (dx * l * .5 + .5) * 255; im.data[i + 1] = (dy * l * .5 + .5) * 255; im.data[i + 2] = (l * .5 + .5) * 255; im.data[i + 3] = 255;
   }
-  og.putImageData(im, 0, 0); return tex(o, false);
+  og.putImageData(im, 0, 0); return heights(tex(o, false), c);
 }
 
 let MATS = null;
@@ -109,7 +110,7 @@ export function materials() {
   m.crate = mk((g, h) => { fill(g, '#8a7a66'); fill(h, '#808080'); speckle(g, 5000, .12, 2, R); }, 1, { roughness: .88 });
   m.glow = new THREE.MeshBasicMaterial({ vertexColors: true });
   for (const k of ['brick', 'asphalt', 'walk', 'conc', 'siding', 'shingle', 'wood']) weather(m[k], k);
-  Object.assign(m, vehicleMats(), propMats()); m.win = windowMat(); m.ready = reskin(m); return MATS = m;
+  relief(m.panel, .55); relief(m.paint, .07, .8, .3); relief(m.steel, .06, .7, .35); Object.assign(m, vehicleMats(), propMats()); m.win = windowMat(); m.ready = reskin(m); return MATS = m;
 }
 
 /* ---------- signs & graffiti ---------- */
