@@ -21,13 +21,13 @@ export class Upper {
     const { w, h, Y } = this, Q = [], P = this.W.bounds, dil = new Uint8Array(this.low.length); let t = 0; for (let k = 0; k < this.low.length; k++) if (this.low[k]) for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) { const q = k + a * this.bw + b; if (q >= 0 && q < dil.length) dil[q] = 1; }
     const near = (i, j) => dil[(Math.floor((j + .5) * S) + 1) * this.bw + Math.floor((i + .5) * S) + 1];
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { if (!near(i, j)) continue; const x = P[0] + (i + .5) * S, z = P[1] + (j + .5) * S; if (++t % 24 === 0) yield; if (!this.N.ok(x, z)) continue; const g0 = this.W.hAt(x, z), y = this.floor(x, z, g0); if (y >= g0 && y < g0 + .3) Q.push(this.node(i, j, y, true)); }
-    for (let q = 0; q < Q.length && q < 90000; q++) {
+    for (let q = 0; q < Q.length && q < 160000; q++) {
       const c = Q[q], i = this.I[c], j = this.J[c], y = Y[c], N8 = this.nb[c] = []; if (q % 12 === 0) yield; const ok = [];
       for (let k = 0; k < 8; k += 2) { const a = i + D8[k][0], b = j + D8[k][1]; if (a < 1 || b < 1 || a >= w - 1 || b >= h - 1) continue; const f = this.floor(P[0] + (a + .5) * S, P[1] + (b + .5) * S, y); if (f < -9 || f === -1 || y - f > .5 || f < .2 + this.W.hAt(P[0] + (a + .5) * S, P[1] + (b + .5) * S) && !near(a, b)) continue; let n = this.node(a, b, f); if (n < 0) { n = this.node(a, b, f, true); Q.push(n); } ok[k] = n; N8.push(n); }
       for (let k = 1; k < 8; k += 2) { const u = ok[k - 1], v = ok[(k + 1) % 8]; if (u === undefined || v === undefined || Math.abs(Y[u] - y) > .02 || Math.abs(Y[v] - y) > .02) continue; const n = this.node(i + D8[k][0], j + D8[k][1], y); if (n >= 0) N8.push(n); }
     }
     // how close to an edge or a wall
-    const n = this.X.length; this.cost = new Float32Array(n); for (let c = 0; c < n; c++) { if (c % 200 === 0) yield; const q = this.nb[c].length; let m = 0; if (q >= 8) for (const e of this.nb[c]) if (this.nb[e].length < 8) m = 1; this.cost[c] = q < 8 ? 2.2 : m ? 1.4 : 1; }
+    const n = this.X.length; for (let c = 0; c < n; c++) this.nb[c] ??= []; /* more than it had time for */ this.cost = new Float32Array(n); for (let c = 0; c < n; c++) { if (c % 200 === 0) yield; const q = this.nb[c].length; let m = 0; if (q >= 8) for (const e of this.nb[c]) if (this.nb[e].length < 8) m = 1; this.cost[c] = q < 8 ? 2.2 : m ? 1.4 : 1; }
     this.g = new Float32Array(n); this.from = new Int32Array(n); this.seen = new Uint32Array(n); this.stamp = 0; this.hf = new Float32Array(n * 4 + 64); this.hn = new Int32Array(n * 4 + 64);
     // flat pieces big enough to be a place, cut into blocks so a long floor counts as several
     const mark = this.pl = new Int16Array(n).fill(-1), fl = new Uint8Array(n); for (let c = 0; c < n; c++) { if (c % 100 === 0) yield; if (fl[c] || Y[c] - this.W.hAt(this.X[c], this.Z[c]) < .8) continue; const L = [c]; fl[c] = 1; for (let q = 0; q < L.length; q++) for (const e of this.nb[L[q]]) if (!fl[e] && Math.abs(Y[e] - Y[c]) < .13) { fl[e] = 1; L.push(e); } if (L.length < 60) continue;

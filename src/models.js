@@ -178,7 +178,7 @@ export function guy(seed, mark, tag) { const h = n => { const x = Math.sin(seed 
 // Extraction: who a number stands for. Ten people, 10000 and up: the first seven are scans, the last three the crew
 export const CASTS = 10, castSeed = (k, n) => 1e4 + k * 1000 + Math.abs(n | 0) % 1000, castReady = () => Promise.all([PPL.need({}), ...CAST.map(c => PPL.load(c[0]))]), ready4 = o => PPL.need(o.ppl);
 const CAST = [['z1', '#23231f'], ['z3', '#2a211e'], ['z2', '#4a1c1e'], ['z4', '#4a1f1c'], ['z5', '#2a241c'], ['z6', '#33211a'], ['z7', '#55575a']];
-function castOf(team, seed) { const k = Math.floor((seed - 1e4) / 1000) % CASTS, n = 1 + seed % 1000, c = CAST[k], o = outfit(team, n, false); if (c) o.ppl = { z: c[0], npc: 'cast', top: c[1] }; else o.ppl.face = PPL.CREW[k - CAST.length]; return o; }
+function castOf(team, seed) { const k = Math.floor((seed - 1e4) / 1000) % CASTS, n = 1 + seed % 1000, c = CAST[k], o = outfit(team, n, false); o.cast = k; if (c) o.ppl = { z: c[0], npc: 'cast', top: c[1] }; else o.ppl.face = PPL.CREW[k - CAST.length]; return o; }
 export const DADS = [
   { top: '#3a4250', pants: '#33476a', denim: true, skin: '#61402d', boots: '#8a5f30', hair: '#120e0c', beard: '#120e0c', watch: '#c9ccd2', baby: true, pack: true, sd: 1 },
   { top: '#6b665c', shortSleeve: true, tat: true, pants: '#2a3040', denim: true, skin: '#85593f', boots: '#2b2724', hair: '#120e0c', beard: '#120e0c', cap: '#23262b', baby: true, pack: true, sd: 2 },
