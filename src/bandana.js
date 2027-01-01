@@ -29,7 +29,7 @@ function mask(head, down) {
 let rag; const pocket = () => rag ??= grid(6, 14, (u, v) => { const x = (u - .5) * (.075 + v * .055), f = sin(u * 9 + 1) * .009 * (.3 + v); return [x, .0 - v * (.27 + .05 * sin(u * 5)), .118 + .028 * sin(v * 2.2) + f]; }, (u, v) => [.1 + u * .5, 1 - v * .9]);
 // puts them on a character, or changes their colour. Call as often as you like
 export function dress(c, k) {
-  const s = c?.skin; if (!s || !c.o.ppl || c.o.ppl.z || c.o.ppl.npc || c.o.ppl.cop || !s.children[2]) return; let B = c.ban; if (!B) { const add = (g, b, x = 0, y = 0) => { const m = new THREE.Mesh(g, cloth(k)); m.position.set(x, y, 0); m.castShadow = m.receiveShadow = true; c.b[b].add(m); return m; }; B = c.ban = [add(mask(s.children[2].geometry, !!c.o.ppl.look?.down), 3), add(pocket(), 0, k ? .085 : -.085, -.005)]; }
+  const s = c?.skin; if (!s || c.o.cast !== undefined /* Extraction has no sides to show */ || !c.o.ppl || c.o.ppl.z || c.o.ppl.npc || c.o.ppl.cop || !s.children[2]) return; let B = c.ban; if (!B) { const add = (g, b, x = 0, y = 0) => { const m = new THREE.Mesh(g, cloth(k)); m.position.set(x, y, 0); m.castShadow = m.receiveShadow = true; c.b[b].add(m); return m; }; B = c.ban = [add(mask(s.children[2].geometry, !!c.o.ppl.look?.down), 3), add(pocket(), 0, k ? .085 : -.085, -.005)]; }
   const l = s.children[1].layers.mask; for (const m of B) { m.material = cloth(k); m.layers.mask = l; } if (B[1].position.x > 0 !== !!k) B[1].position.x *= -1; // blue hangs left, red hangs right
 }
 export function undress(c) { for (const m of c?.ban || []) m.removeFromParent(); if (c) c.ban = null; }
