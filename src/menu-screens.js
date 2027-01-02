@@ -40,6 +40,8 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Building fronts in Extraction', 'Rolled shutters, air conditioners and ivy on the houses. A shut shutter blocks the view and the way in through that window.'],
+  ['Hidden windows fixed', 'Some end walls in Extraction looked solid but could be shot through. Their windows show now.'],
   ['Extraction city has hills', 'The streets go up and down now, and the houses stand on different heights.'],
   ['Blocked streets', 'Barricades, containers and barbed wire close off a lot of the city. Look for the gaps, go through a house, or go under it.'],
   ['Under the street', 'An old subway station with a dead train, a storm drain and a service passage, with seven ways down.'],

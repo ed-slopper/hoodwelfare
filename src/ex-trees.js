@@ -9,7 +9,7 @@ const hsl = (h, s, l, a = 1) => `hsla(${h},${s}%,${l}%,${a})`, cv = (w, h = w) =
 const all = it => { let q; do q = it.next(); while (!q.done); return q.value; };
 /* ---------- pictures ---------- */
 // every smaller size keeps as much leaf as the big one: thin needles neither vanish nor flicker far away
-function* keep(c, [r, g, b], cutoff) {
+export function* keep(c, [r, g, b], cutoff) {
   let w = c.width, h = c.height; const s = c.getContext('2d').getImageData(0, 0, w, h).data, d = new Uint8Array(w * h * 4); let on = 0;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, j = ((h - 1 - y) * w + x) * 4, a = s[i + 3]; d[j] = a > 8 ? s[i] : r; d[j + 1] = a > 8 ? s[i + 1] : g; d[j + 2] = a > 8 ? s[i + 2] : b; d[j + 3] = a; if (a > cutoff * 255) on++; } on /= w * h; yield;
   const L = [{ data: d, width: w, height: h }]; let P = d, raw = Float32Array.from({ length: w * h }, (_, i) => d[i * 4 + 3]);
@@ -55,7 +55,7 @@ function* portraits(sheet, S) {
 }
 /* ---------- what they are drawn with ---------- */
 // needles: light comes through, the normal stays the one of the crown on both sides of a card
-const needles = (m, key, pick = false) => { m.onBeforeCompile = s => { if (pick) s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aK;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv.x=(vMapUv.x+aK)*.25;'); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal),nonPerturbedNormal=normal;float faceDirection=1.;').replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+export const needles = (m, key, pick = false) => { m.onBeforeCompile = s => { if (pick) s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aK;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv.x=(vMapUv.x+aK)*.25;'); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal),nonPerturbedNormal=normal;float faceDirection=1.;').replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
   #if NUM_DIR_LIGHTS>0
   reflectedLight.directDiffuse+=directLight.color*RECIPROCAL_PI*diffuseColor.rgb*vec3(1.,1.02,.6)*(.24*(.3+.7*saturate(-dot(normal,directLight.direction))));
   #endif`); }; m.customProgramCacheKey = () => key; return m; };

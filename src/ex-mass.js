@@ -5,6 +5,7 @@ import { roofBits } from './ex-roof.js';
 import { ROADS } from './ex-city.js';
 import { dig } from './ex-under.js';
 import { taken } from './ex-block.js';
+import { fronts } from './ex-front.js';
 const PI = Math.PI, rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, pk = (R, a) => a[Math.floor(R() * a.length) % a.length], V = (x, y, z) => new THREE.Vector3(x, y, z), dark = (c, k) => new THREE.Color(c).multiplyScalar(k).getStyle();
 const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }, noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; }, step = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -108,7 +109,7 @@ function* dress(W, R) {
       // a flue up the wall, between the windows
       if (R() < .55) for (let i = 0; i < 8; i++) { const u = (R() - .5) * (L - 3); if (!noDoor(u, 1) || wins.some(q => Math.abs(q[0] - u) < q[2] / 2 + .75) || !free(u, .6, .6)) continue; const [fx, fz] = F.at(u, .4); if (signed(W, fx, fz)) continue; const top = h.H + (o.up ? 1.2 : 2.6); F.b(h.mat, u, -.9, .22, 1.05, 3.6, .5, dark(T, .92), true); F.b(h.mat, u, 2.7, .17, .8, top - 2.7, .4, dark(T, .92), true); F.b('conc', u, 2.6, .24, 1.1, .12, .54, trim); F.b('conc', u, top, .17, .95, .14, .52, trim); break; }
       // stairs down the front
-      const C = wins.filter(q => q[1] === 1 && Math.abs(q[0]) < L / 2 - 2); if (C.length && h.n + (o.up || 0) > 2 && h.mat === 'brick' && R() < .55) { const u = C[R() * C.length | 0][0], [x, z] = F.at(u, .3); if (!signed(W, x, z) && !W.col.some(q => q.y1 > 3.2 && q.y0 < 9 && x > q.x0 - .4 && x < q.x1 + .4 && z > q.z0 - .4 && z < q.z1 + .4 && !(q.x1 - q.x0 > 5 || q.z1 - q.z0 > 5) && !q.win && (ns ? Math.abs((q.z0 + q.z1) / 2 - F.at(u, 0)[1]) > .25 : Math.abs((q.x0 + q.x1) / 2 - F.at(u, 0)[0]) > .25))) escape(W, F, u, 3.3, h.n - 1 + Math.max(0, (o.up || 0) - 1) || 1, 3.42); }
+      const C = wins.filter(q => q[1] === 1 && Math.abs(q[0]) < L / 2 - 2); if (C.length && h.n + (o.up || 0) > 2 && h.mat === 'brick' && R() < .55) { const u = C[R() * C.length | 0][0], [x, z] = F.at(u, .3); if (!signed(W, x, z) && !W.col.some(q => q.y1 > 3.2 && q.y0 < 9 && x > q.x0 - .4 && x < q.x1 + .4 && z > q.z0 - .4 && z < q.z1 + .4 && !(q.x1 - q.x0 > 5 || q.z1 - q.z0 > 5) && !q.win && (ns ? Math.abs((q.z0 + q.z1) / 2 - F.at(u, 0)[1]) > .25 : Math.abs((q.x0 + q.x1) / 2 - F.at(u, 0)[0]) > .25))) h.esc = [s, u], escape(W, F, u, 3.3, h.n - 1 + Math.max(0, (o.up || 0) - 1) || 1, 3.42); }
       // what fell off it
       if ((o.broken || 0) >= .45 && pile < 1) for (let i = 0; i < 8; i++) { const r = 2 + (R() * 3 | 0) * .5, u = (R() - .5) * (L - r * 2), [x, z] = F.at(u, r + .05); const X = Math.round(x * 2) / 2 + F.nx * .5, Z = Math.round(z * 2) / 2 + F.nz * .5; if (!noDoor(u, r + 1) || !rect(W, X - r, Z - r, X + r, Z + r) || W.terr.some(q => X + r > q.x0 && X - r < q.x1 && Z + r > q.z0 && Z - r < q.z1)) continue; pile++; rubble(W, R, X, Z, r, .55 + R() * .35, T); break; }
     }
@@ -174,4 +175,5 @@ export function* mass(W, id, n) {
   yield* railway(W, R); if (id === 'main') yield* bridge(W); yield* dress(W, R); yield* poles(W); yield* loose(W, id, R);
   // holes in the road that were filled badly, and edges that broke off
   const b = W.bounds; for (const [x0, z0, x1, z1] of ROADS) { const a = [Math.max(b[0], x0), Math.max(b[1], z0), Math.min(b[2], x1), Math.min(b[3], z1)]; if (a[2] - a[0] < 4 || a[3] - a[1] < 4) continue; for (let i = 0, m = (a[2] - a[0]) * (a[3] - a[1]) / 110; i < m; i++) { const g = new THREE.CircleGeometry(.6 + R() * 1.5, 9), p = g.attributes.position; for (let j = 1; j < p.count; j++) { const k = .65 + hash(i, (j - 1) % 9) * .5; p.setXY(j, p.getX(j) * k, p.getY(j) * k); } g.rotateX(-PI / 2); g.rotateY(R() * 6); g.translate(a[0] + 2 + R() * (a[2] - a[0] - 4), .009 + R() * .004, a[1] + 2 + R() * (a[3] - a[1] - 4)); W.add(g, 'asphalt', pk(R, ['#b3aea5', '#c4bdb0', '#a7a29a', '#cfc8ba']), false, .3); } yield; }
+  yield* fronts(W, n);
 }
