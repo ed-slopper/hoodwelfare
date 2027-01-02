@@ -6,6 +6,7 @@ import { World, MAPS, materials } from './world.js';
 import './maps.js';
 import { barrierParts } from './props.js';
 import { benchParts, shelterParts, slideParts, swingParts, roofParts, deckParts, postParts, railParts } from './street-set.js';
+import { tableParts, horseParts } from './street-stall.js';
 import { corner } from './stoe-corner.js';
 import { busParts, BUS } from './bus.js';
 import { kit, ROOM, A, B, rng, goodsMeshes } from './stoe-kit.js';
@@ -241,7 +242,7 @@ Object.assign(World.prototype, {
     // toilet block, locked since the 90s
     { const x = -26.6, z = -21.4 + .6; this.box('brick', x, 0, z, 6, 2.9, 3, '#a8806c'); this.box('conc', x, 2.9, z, 6.5, .18, 3.5, '#8d8375', false); this.box('conc', x, 0, z, 6.1, .3, 3.1, '#8d8375', false); for (const q of [-1.8, 1.8]) { this.doorway('steel', x + q, .02, z + 1.5, 0, 1, 2.08, '#3f5a50'); this.stArt('toilet', x + q, 1.42, z + 1.575, .36, .43); } this.tag('JUNO', x, 1.3, z + 1.52, 2, 0, '#4fe3ff'); this.stLampW(0, -9); }
     // picnic and bench seats, spring horse, cans
-    const table = (x, z) => { for (let i = 0; i < 5; i++) this.box('wood', x, .74, z - .32 + i * .16, 1.9, .045, .145, '#93704e', false); for (const s of [-1, 1]) { for (const o of [0, .14]) this.box('wood', x, .44, z + s * (.68 + o), 1.9, .04, .125, '#93704e', false); for (const e of [-.7, .7]) L([x + e, 0, z + s * .75], [x + e, .74, z + s * .2], .035, '#4a4d4f'); } this.solid(x - .95, 0, z - .84, x + .95, .78, z + .84); }; table(-14.6, -20.8); for (const [x, z] of [[-21.6, -15.6]]) {  for (const [a, b, c, u, v, w, k] of [[0, .58, 0, .13, .15, .36, '#a88f2c'], [0, .78, .3, .08, .2, .1, '#a88f2c'], [0, .9, .4, .075, .09, .16, '#a88f2c'], [0, .72, -.02, .15, .05, .17, '#7a261e']]) { const g = new THREE.SphereGeometry(1, 14, 10); g.scale(u, v, w); g.translate(x + a, b, z + c); this.add(g, 'paint', k); } for (const [y, c] of [[.8, .16], [.36, 0]]) this.box('steel', x, y, z + c, .5, .03, .03, '#3a3c3e', false); for (let i = 0; i < 5; i++) { const g = new THREE.TorusGeometry(.085, .013, 5, 14); g.rotateX(PI / 2 + .12); g.translate(x, .06 + i * .085, z); this.add(g, 'steel', '#2b2d2f'); } this.solid(x - .15, 0, z - .4, x + .15, .9, z + .4); }
+    const table = (x, z) => { this.parts(tableParts(1.9, 3), x, 0, z); this.solid(x - .95, 0, z - .84, x + .95, .78, z + .84); }; table(-14.6, -20.8); for (const [x, z] of [[-21.6, -15.6]]) {  this.parts(horseParts(), x, 0, z); this.solid(x - .15, 0, z - .4, x + .15, .9, z + .4); }
     const bench = (x, z, ry) => this.stXf(() => { this.parts(benchParts(1.8, { conc: true, c: '#a99a80', seed: 5 }), 0, 0, 0); this.solid(-.9, 0, -.32, .9, .9, .2); }, x, 0, z, ry); bench(-20.1, -14.6, -PI / 2); this.tree(-29.4, -14.6, 8); this.tree(-20.6, -18.6, 7.5); this.couch(-28.6, -8.3, 0, '#59463a'); this.barrel(-17.4, -20.4); this.bin(-20.2, -8.4);
   },
 

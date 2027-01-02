@@ -1,5 +1,6 @@
 // Vehicle materials: body paint, window glass, chrome, tyres.
 import * as THREE from 'three';
+import { printMats } from './street-stall.js';
 const NOISE = `
 float ch(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float cn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(ch(i),ch(i+vec3(1,0,0)),f.x),mix(ch(i+vec3(0,1,0)),ch(i+vec3(1,1,0)),f.x),f.y),mix(mix(ch(i+vec3(0,0,1)),ch(i+vec3(1,0,1)),f.x),mix(ch(i+vec3(0,1,1)),ch(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -28,5 +29,6 @@ export function vehicleMats() {
     rubber: M({ roughness: .86 }),
     bagp: M({ roughness: .36, side: 2 }), // rubbish bag plastic
     chrome: M({ roughness: .2, metalness: .92 }),
+    ...printMats(),
   };
 }

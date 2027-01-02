@@ -40,6 +40,8 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Extraction menu moves', 'The picture behind the Extraction menu is alive now, by day and by night: people sway a little, mist and dust drift, lamps flicker at night.'],
+  ['More street objects rebuilt', 'Fire hydrants, parking meters, soda machines with real bottles behind glass, newsstands full of magazines, picnic tables and the spring horse.'],
   ['New cars', 'A four-door that looks like a real one, clean paint instead of blotches, and better tail lights and trim on the others.'],
   ['Better things in the street', 'Dumpsters with real bags, benches, bus shelters, traffic lights, basketball hoops with nets, wire fences, pallets, window units and fire barrels.'],
   ['Playgrounds redone', 'New slides, swings, decks and roofs.'],

@@ -90,13 +90,13 @@ const startPoll = () => { if (!polling) { polling = true; poll(); } }; addEventL
 
 /* ---------- the moving splash picture ---------- */
 // src/menu-splash.js: splash(box) -> { start(), stop(), blur(px, dark), destroy() }; dark 0..1 takes that much light away. Runs behind title, multiplayer and the screens after them; thrown away in matches and with OPTIONS > Moving background off (the person's choice, not the system's reduced motion setting).
-// splash(box, 'zm') is the zombies picture. Only one of the two ever runs.
+// splash(box, 'zm') is the zombies picture, 'ext' and 'extn' Extraction's. Only one ever runs.
 // Until it is there, or if it fails, the still picture stays.
 let fx = null, fxPic = '', fxMod = null, fxBad = false;
 function moving() {
   const box = root?.querySelector('.m-live'); if (!box) return; const drop = () => { try { fx?.destroy(); } catch (e) { console.warn(e); } fx = null; box.replaceChildren(); root.classList.remove('live'); }, bad = e => { console.warn('moving splash off', e); fxBad = true; drop(); };
-  if (!M.open || M.over || fxBad || root.dataset.bg === 'ext' || M.api.settings?.splash === false) { if (fx) drop(); return; }
-  if (!fxMod) { fxMod = import('./menu-splash.js').then(m => { fxMod.f = m.splash; moving(); }, () => { fxBad = true; }); return; } if (!fxMod.f) return; const want = root.dataset.bg === 'zm' ? 'zm' : ''; if (fx && fxPic !== want) drop();
+  if (!M.open || M.over || fxBad || M.api.settings?.splash === false) { if (fx) drop(); return; }
+  if (!fxMod) { fxMod = import('./menu-splash.js').then(m => { fxMod.f = m.splash; moving(); }, () => { fxBad = true; }); return; } if (!fxMod.f) return; const bg = root.dataset.bg, want = bg === 'zm' ? 'zm' : bg === 'ext' ? root.dataset.nt ? 'extn' : 'ext' : ''; if (fx && fxPic !== want) drop();
   try { if (!fx) { fx = want ? fxMod.f(box, want) : fxMod.f(box); fxPic = want; root.classList.add('live'); } const soft = root.dataset.back === 'soft', u = Math.min(innerWidth / 1280, innerHeight / 720); fx.blur(soft ? 7 * u : 0, soft ? .5 : 0); fx.start(); } catch (e) { bad(e); }
 }
 document.addEventListener('visibilitychange', () => { try { if (document.hidden) fx?.stop(); else moving(); } catch { } });
