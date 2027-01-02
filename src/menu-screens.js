@@ -40,6 +40,9 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Thermal in killcams', 'The thermal scope shows its warm picture and its cross in killcams too, not a dark screen.'],
+  ['Jams clear', 'Press R once and the jam gets cleared, also while you run, aim or hold the trigger.'],
+  ['Extraction details', 'Stab a shut door and it opens. Barbed wire cuts you. Fire escapes stop you and your bullets. What you drag hangs by its middle. Concrete barriers stand across the closed streets.'],
   ['Jobs in Extraction', 'The four sellers have whole lines of jobs now, one leading to the next, with real spots on the map: read, hang up, switch off, leave or fetch something, then get out alive. Three smaller jobs change by the day and the week.'],
   ['Jobs tab', 'Next to the shop: what you are on, what is done, and what you can take. Hand things in and get paid there.'],
   ['New sounds', 'Recorded steps for every kind of ground, doors, searching, loading, bullet hits, glass, knife, landing and falling. City, woods, tunnels and plant each sound like themselves.'],

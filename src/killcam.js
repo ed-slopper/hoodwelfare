@@ -86,12 +86,12 @@ class Show {
   }
   view() { return this.fly || !this.v ? this.cam : this.v.cam; }
   // swap the live match for the recorded one, only while this screen is drawn
-  pre() {
+  pre() { this.swap(); if (!this.fly && this.v) this.v.pre(); }
+  swap() {
     const G = this.K.G, U = this.un = [], hide = o => { if (o && o.visible) { o.visible = false; U.push(() => o.visible = true); } }, show = o => { o.visible = true; U.push(() => o.visible = false); };
     for (const p of G.ps.values()) hide(p.ch.root); for (const c of G.corpses || []) hide(c.ch.root); const lv = this.K.S.v[this.i]; for (const o of [lv.vm, lv.las.dot, lv.las.ray, lv.las2.dot, lv.las2.ray]) hide(o); if (this.fly && this.v) for (const o of [this.v.vm, this.v.las.dot, this.v.las.ray, this.v.las2.dot, this.v.las2.ray]) hide(o);
     for (const [id, m] of G.pch || []) { const r = m.root || m, o = this.a.o.get(id); if (G.props.get(id)?.kind === 'crate') continue; if (!o) { hide(r); continue; } const x = r.position.clone(), y = r.rotation.y; r.position.set(o[0], o[1], o[2]); r.rotation.y = o[3]; U.push(() => { r.position.copy(x); r.rotation.y = y; }); if (this.nade && id === this.nid) hide(r); }
     for (const q of this.g.values()) if (q.on) show(q.c.root); if (this.s.took && this.t < this.s.t && G.mv?.B) show(G.mv.B.g); if (this.nade && this.nadeOn) show(this.nade); G.scene.updateMatrixWorld();
-    if (!this.fly && this.v) this.v.pre();
   }
   post() { for (const f of this.un || []) f(); this.un = null; }
   close() { for (const q of this.g.values()) q.c.dispose(); if (this.v) { this.v.cam.removeFromParent(); for (const l of [this.v.las, this.v.las2]) { l.dot.removeFromParent(); l.ray.removeFromParent(); } } this.nade?.removeFromParent(); }
@@ -149,7 +149,7 @@ export class Killcam {
       if (dt > 0 && !s.step(dt, now, this.S.v[i].cam)) { this.skip(i); continue; } const P = s.P, g = P && G.def(P, P.guns[0]); G.hud.kcTick(i, !s.fly && g?.scope && P.ads && P.adsK > .8);
     }
     // last, because closing one screen puts every screen back on its live camera
-    this.on.forEach((s, i) => { if (s) Object.assign(this.views()[i], { cam: s.view(), pre: () => s.pre(), post: () => s.post() }); });
+    this.on.forEach((s, i) => { if (s) Object.assign(this.views()[i], { cam: s.view(), gun: () => s.fly ? null : s.v?.vm, swap: s.swap && (() => { s.swap(); return () => s.post(); }), pre: () => s.pre(), post: () => s.post() }); });
     this.tapped = false;
   }
   stop() { document.body.classList.remove('kcs'); tapTo = null; for (let i = 0; i < this.n; i++) { const s = this.on[i]; if (s) { s.close(); this.on[i] = null; } } this.wait = []; this.fin = this.rd = null; }
