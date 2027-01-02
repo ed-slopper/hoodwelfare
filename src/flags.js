@@ -35,7 +35,7 @@ export const Flags = {
     V.C ??= [0, 1].map(() => { const f = flag(this.scene, ''); f.L.visible = false; f.R.scale.setScalar(.45); return f; }); this.md.F.forEach((f, s) => {
       const m = V.C[s], c = f.st === 1 && this.ps.get(f.c), g = m.g; m.tick({ x: f.x, z: f.z, o: s, h: 1 }, dt, s === us ? 0 : 1, this.clock); for (const q of m.foot) q.visible = f.st === 0; m.R.visible = f.st !== 1;
       if (c) { /* on the back, leaning over the shoulder. Nobody has it in their own view */ const r = c.ch.root, a = r.rotation.y; g.visible = c.alive && c.local < 0; g.scale.setScalar(.62); g.rotation.set(0, a + Math.PI / 2, -.22); g.position.set(r.position.x + Math.sin(a) * .2, r.position.y + (c.crouch ? .45 : .8), r.position.z + Math.cos(a) * .2); }
-      else { g.visible = true; g.scale.setScalar(1); g.rotation.set(0, s ? 2.2 : -.9, f.st === 2 ? .5 : 0); g.position.y = f.y; }
+      else { g.visible = true; g.scale.setScalar(1); g.rotation.set(0, s ? 2.2 : -.9, 0); g.position.y = f.y; }
     });
   },
 };

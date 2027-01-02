@@ -40,6 +40,14 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Jobs in Extraction', 'The four sellers have whole lines of jobs now, one leading to the next, with real spots on the map: read, hang up, switch off, leave or fetch something, then get out alive. Three smaller jobs change by the day and the week.'],
+  ['Jobs tab', 'Next to the shop: what you are on, what is done, and what you can take. Hand things in and get paid there.'],
+  ['New sounds', 'Recorded steps for every kind of ground, doors, searching, loading, bullet hits, glass, knife, landing and falling. City, woods, tunnels and plant each sound like themselves.'],
+  ['You hear when you are hurt', 'Groans when you are hit or bleeding, heavy breathing when you are badly hurt or have run for long.'],
+  ['Fences that close', 'Fences in Extraction reach the houses now, with fewer gaps, and walls stand where the map ends.'],
+  ['Subway blocked', 'The tunnels have caved in on three places and the station is fenced across, so the way under the city is short and slow.'],
+  ['One gun is enough', 'A gun can sit in the first slot with nothing in the second.'],
+  ['Fixes', 'A hole in the ground by the cinema, windows that did not break with a wall close behind them, and dropped bandanas stand up straight.'],
   ['Building fronts in Extraction', 'Rolled shutters, air conditioners and ivy on the houses. A shut shutter blocks the view and the way in through that window.'],
   ['Hidden windows fixed', 'Some end walls in Extraction looked solid but could be shot through. Their windows show now.'],
   ['Extraction city has hills', 'The streets go up and down now, and the houses stand on different heights.'],

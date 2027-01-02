@@ -1,7 +1,7 @@
 // Doors on the extraction map that open and close. The houses say where one hangs (doorL), they are all drawn here, one set per block.
 // d: { ax: the wall runs along x, L: hinge along the wall, N: across it, s: which way it closes, n: which way it opens, w, h, y, c }
 import * as THREE from 'three';
-import { play, strike } from './audio.js';
+import { play, strike, sample } from './audio.js';
 import { stuffMats, slab, tint, TILES } from './stuff.js';
 const M = new THREE.Matrix4(), OPEN = 1.5;
 const made = {};
@@ -19,7 +19,7 @@ export function hang(W, lists) {
 }
 // open or shut. now: without the swing
 export function setDoor(W, d, open, now, heard) {
-  d.o = open ? 1 : 0; d.c.on = !open; if (now) { d.t = d.o; W.swing.delete(d); place(d); return; } W.swing.add(d); if (heard) { const g = 1 / (1 + heard[0] * .16); if (g > .06) { play('swish', g * .35, heard[1]); strike('wood', g * (open ? .35 : .8), heard[1], open ? 0 : .2, 700); } }
+  d.o = open ? 1 : 0; d.c.on = !open; if (now) { d.t = d.o; W.swing.delete(d); place(d); return; } W.swing.add(d); if (heard) { const g = 1 / (1 + heard[0] * .16); if (g > .06) { if (!sample(open ? 'door-open' : 'door-close', g * .8, { pan: heard[1] })) { play('swish', g * .35, heard[1]); strike('wood', g * (open ? .35 : .8), heard[1], open ? 0 : .2, 700); } } }
 }
 export function swingAll(W, dt) { for (const d of W.swing) { const s = dt / .32; d.t = d.o ? Math.min(1, d.t + s) : Math.max(0, d.t - s); place(d); if (d.t === d.o) W.swing.delete(d); } }
 export const states = W => W.dr.map(d => d.o).join('');

@@ -1,7 +1,7 @@
 // The sound of a place: a quiet bed per map, a few things with a position, far events, echo that fits the space you stand in,
 // walls that muffle, and feet that know what they step on. All sounds come from ambience-synth.js, worked out in a worker while the map loads.
 // Hooks: main.js calls ambience() once a frame, game.js uses feet(), wall() and train(). Zombies code may use feet(), wall() and place().
-import { kit, play, vol } from './audio.js';
+import { kit, play, vol, tape, around, grunt } from './audio.js';
 import { phone } from './touch.js';
 import { materials } from './world.js';
 const LEVEL = .5; // the whole place against steps and shots
@@ -25,6 +25,9 @@ const MAP = {
   ward: { out: [['city', .16], ['wind', .15]], in: [['vent', .22], ['room', .1]], ev: [['thud', 3, 30, 80, .05, 1], ['drip', 3, 9, 26, .035, 1], ['creak', 3, 70, 150, .025, 1], SIREN], at: [['boiler', 29.7, 1.3, -20, .3, 4]] },
   yard: { out: [['rain', .055], ['wind', .2], ['city', .14]], in: [['rain', .075], ['hall', .16]], ev: [['creak', 3, 26, 70, .05, 1], ['clank', 3, 35, 90, .045, 1], ['drip', 3, 8, 22, .035, 1], ['el', 2, 90, 200, .09]], at: [['fan', 30, 2, -20, .16, 4]] },
 };
+MAP.ex = { out: [['amb-city', .3], ['amb-woods', .3], ['wind', .07]], in: [['room', .13], ['amb-tunnel', .34], ['amb-plant', .3]], ev: [DOG, SIREN, CROW] };
+// the big map sounds different everywhere: how much of each bed there is where you stand
+const ZONE = { 'amb-city': z => 1 - z.w, 'amb-woods': z => z.w, 'amb-tunnel': z => z.c, 'amb-plant': z => z.c ? 0 : z.p, room: z => z.c || z.p ? 0 : 1 }, zone = (W, l) => ({ w: clamp((l.x - 48) / 26, 0, 1) * clamp((62 - l.z) / 22, 0, 1), c: W.inCave(l.x, l.y + 1, l.z) ? 1 : 0, p: ['plant', 'gate', 'sawmill'].includes(W.partAt(l.x, l.z)?.id) ? 1 : 0 });
 const PLAIN = { out: [['city', .25]], in: [['room', .15]], ev: [DOG, SIREN] };
 
 /* ---------- workshop: a worker makes the sounds, each once ---------- */
@@ -70,10 +73,10 @@ function start(G, K) {
   if (id !== 'lot' && id !== 'mall') W.lamps.forEach((l, i) => { if (W.time === 'day' ? false : l.cone || i % 2 === 0 && l.y > 2) s.at.push({ n: 'buzz', x: l.x, y: l.y, z: l.z, v: l.cone ? .075 : .045, r: 2, l }); });
   if (!floors.get(W)) { const it = survey(W), go = () => { if (S !== s && !floors.get(W)) return; const t0 = performance.now(); try { while (performance.now() - t0 < 4) if (it.next().done) return lit(); } catch (e) { return oops(e); } setTimeout(go, 6); }; go(); } else lit();
   function lit() { if (S === s) for (const [x, z, y] of floors.get(W).flames) s.at.push({ n: 'fire', x, y, z, v: .2, r: 2.6 }); }
-  (async () => { const inside = roofed(W, G.locals[0]?.x || 0, 1.6, G.locals[0]?.z || 0), a = m.out.slice(0, BEDS).map(b => [...b, s.out]), b = m.in.slice(0, BEDS).map(q => [...q, s.inG]); for (const [n, v, to] of inside ? [...b, ...a] : [...a, ...b]) { const f = await need(s, 'bed', n); if (S !== s) return; run(s, f, to, v, true); } for (const n of new Set(s.at.map(q => q.n))) { await need(s, 'item', n); if (S !== s) return; } for (const { e } of s.ev) for (let k = 0; k < (phone ? 1 : e[1]); k++) { await need(s, 'one', e[0], k); if (S !== s) return; } if (W.train) await need(s, 'one', 'over'); s.ready = true; })().catch(oops);
+  (async () => { const inside = roofed(W, G.locals[0]?.x || 0, 1.6, G.locals[0]?.z || 0), a = m.out.slice(0, id === 'ex' ? 3 : BEDS).map(b => [...b, s.out]), b = m.in.slice(0, id === 'ex' ? 3 : BEDS).map(q => [...q, s.inG]); for (const [n, v, to] of inside ? [...b, ...a] : [...a, ...b]) { const f = await need(s, 'bed', n); if (S !== s) return; if (!f) continue; const q = run(s, f, to, id === 'ex' && ZONE[n] ? 0 : v, true); if (id === 'ex' && ZONE[n]) (s.zones ??= []).push([q, n, v]); } for (const n of new Set(s.at.map(q => q.n))) { await need(s, 'item', n); if (S !== s) return; } for (const { e } of s.ev) for (let k = 0; k < (phone ? 1 : e[1]); k++) { await need(s, 'one', e[0], k); if (S !== s) return; } if (W.train) await need(s, 'one', 'over'); s.ready = true; })().catch(oops);
 }
 // always a promise; ready() gives the finished sound or nothing
-const need = async (s, w, n, k = 0) => { const q = w + n + k; if (!s.buf.has(q)) s.buf.set(q, make(s.K, w, n, k).then(b => (s.buf.set(q, b), b))); return s.buf.get(q); }, ready = (s, w, n, k = 0) => { const b = s.buf.get(w + n + k); return b?.duration ? b : null; };
+const need = async (s, w, n, k = 0) => { const q = w + n + k; if (!s.buf.has(q)) s.buf.set(q, (n.startsWith('amb-') ? around(n) : make(s.K, w, n, k)).then(b => (s.buf.set(q, b), b))); return s.buf.get(q); }, ready = (s, w, n, k = 0) => { const b = s.buf.get(w + n + k); return b?.duration ? b : null; };
 // play a buffer of this map and remember it, so that it can be stopped
 function run(s, b, to, v, loop, soft = 1.5) { const { ctx } = s.K, n = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime; n.buffer = b; n.loop = !!loop; if (loop) { g.gain.setValueAtTime(0, t); g.gain.setTargetAtTime(v, t, soft / 3); } else g.gain.value = v; n.connect(g); g.connect(to); const q = { n, g, off(z = .1) { if (q.dead) return; q.dead = true; const c = ctx.currentTime; g.gain.setTargetAtTime(0, c, z / 4); try { n.stop(c + z * 1.6); } catch { } } }; n.onended = () => { q.dead = true; g.disconnect(); q.pan?.disconnect(); q.lp?.disconnect(); s.src.delete(q); }; n.start(t, loop ? Math.random() * b.duration : 0); s.src.add(q); return q; }
 function stop() { const s = S; if (!s) return; S = null; const t = P.ctx.currentTime; P.amb.gain.cancelScheduledValues(t); P.amb.gain.setTargetAtTime(0, t, .04); for (const q of s.src) q.off(.2); s.buf.clear(); s.walls.clear(); setTimeout(() => { for (const n of [s.out, s.outG, s.inG, s.near]) n.disconnect(); for (const q of s.src) try { q.n.disconnect(); q.g.disconnect(); } catch { } s.src.clear(); }, 500); }
@@ -104,6 +107,7 @@ export function wall(p) { return !S || p.local >= 0 ? 0 : S.walls.get(p.id) || 0
 
 function slow(s) {
   const { ctx } = s.K, t = ctx.currentTime, G = s.G; let n = 0, inn = 0; const w = { street: 0, room: 0, hallway: 0, hall: 0 }; for (const e of s.ears) if (e) { n++; inn += e.in; w[e.k] += e.w; } if (n) { inn /= n; for (const k in w) w[k] /= n; const said = inn.toFixed(2) + Object.values(w).map(v => v.toFixed(1)); if (said !== s.said) { s.said = said; s.in = inn; s.out.frequency.setTargetAtTime(18000 * (650 / 18000) ** inn, t, .22); s.outG.gain.setTargetAtTime(1 - .55 * inn, t, .22); s.inG.gain.setTargetAtTime(inn ** 1.5, t, .3); for (const k in w) P.sp[k]?.setTargetAtTime(w[k] * (k === 'street' ? .8 : 1), t, .12); } }
+  if (s.zones && G.locals[0]) { const z = zone(s.W, G.locals[0]); for (const [q, n, v] of s.zones) q.g.gain.setTargetAtTime(v * ZONE[n](z), t, .5); } lungs(s, G, t);
   if (ctx.state !== 'running') return; const one = G.locals.length < 2 && G.locals[0], yaw = one ? one.yaw : 0;
   // far events, one at a time
   for (const q of s.ev) if (s.t > q.at) { const [k, v, a, b, g, inside] = q.e, f = ready(s, 'one', k, phone ? 0 : Math.random() * v | 0); if (!f || s.far && !s.far.dead || inside && inn < .5) { q.at = s.t + 3 + Math.random() * 6; continue; } q.at = s.t + a + Math.random() * (b - a); const o = run(s, f, s.none ??= ctx.createGain(), g * (.7 + Math.random() * .5)); o.g.disconnect(); o.pan = ctx.createStereoPanner(); o.g.connect(o.pan); o.pan.connect(inside ? s.inG : s.out); o.az = Math.random() * 6.28; o.va = k === 'el' || k === 'plane' ? (Math.random() < .5 ? 1 : -1) * 1.9 / f.duration : k === 'siren' ? .02 : 0; o.pan.pan.value = one ? -Math.sin(o.az - yaw) * .7 : 0; s.far = o; }
@@ -114,6 +118,15 @@ function slow(s) {
   for (const [v, pan, a] of c) { const f = ready(s, 'item', a.n); if (!f) { if (!s.buf.has('item' + a.n + 0)) need(s, 'item', a.n).catch(oops); continue; } if (!a.q || a.q.dead) { const q = a.q = run(s, f, s.none ??= ctx.createGain(), 0, true); q.g.disconnect(); q.lp = ctx.createBiquadFilter(); q.lp.type = 'lowpass'; q.lp.Q.value = .5; q.pan = ctx.createStereoPanner(); q.g.connect(q.lp); q.lp.connect(q.pan); q.pan.connect(s.near); } const W = s.walls.get(a) || 0; a.q.g.gain.setTargetAtTime(v * (1 - .5 * W), t, .12); a.q.lp.frequency.setTargetAtTime(14000 * (500 / 14000) ** W, t, .15); a.q.pan.pan.setTargetAtTime(pan * .8, t, .06); }
 }
 
+/* ---------- your own lungs: out of breath after a long run in a raid, and heavy when badly hurt ---------- */
+function lungs(s, G, t) {
+  const p = G.locals.length === 1 && G.locals[0], L = s.lung ??= { run: 0, q: {}, next: 0 }; if (!p || G.dad || P.ctx.state !== 'running') return; const on = p.alive && !G.over, fast = Math.hypot(p.vx || 0, p.vz || 0) > 4.6; L.run = clamp(L.run + (on && fast ? .1 : -.16), 0, 12);
+  const low = on && p.hp < 45 ? clamp((45 - p.hp) / 30, .25, 1) : 0, want = { 'breath-hurt': low * .3, 'breath-run': G.ext && on && !low ? clamp((L.run - 5) / 6, 0, 1) * .2 : 0 };
+  for (const n in want) { const v = want[n]; let q = L.q[n]; if (!q || q.dead) { if (!v) continue; const b = tape(n); if (!b) continue; q = L.q[n] = run(s, b, s.K.sfx, 0, true); } q.g.gain.setTargetAtTime(v, t, v ? .5 : .35); if (v) q.end = 0; else if ((q.end = (q.end || 0) + 1) > 30) { q.off(.2); delete L.q[n]; } }
+  // somebody who bleeds or can hardly stand lets you hear it now and then
+  if (G.ext && on && (p.bl || p.hp < 35)) { if (!L.next) L.next = s.t + 3 + Math.random() * 4; if (s.t > L.next) { L.next = s.t + 9 + Math.random() * 9; grunt(.6, 1); } } else L.next = 0;
+}
+
 /* ---------- feet and bodies ---------- */
 function shot(b, g, pan, lp, rate) { const { ctx } = P, n = ctx.createBufferSource(), v = ctx.createGain(), p = ctx.createStereoPanner(); n.buffer = b; n.playbackRate.value = rate; v.gain.value = g; p.pan.value = pan; let o = n; if (lp < 15000) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = .5; f.frequency.value = lp; n.connect(f); o = f; } o.connect(v); v.connect(p); p.connect(P.feet); P.n++; n.onended = () => { P.n--; p.disconnect(); }; n.start(); }
 const any = (k, m) => { const l = bank[k]; if (!l?.length) return null; const i = Math.random() * (l.length - 1) | 0, c = i >= (l.at ?? -1) ? i + 1 : i; l.at = Math.min(c, l.length - 1); return l[l.at]; };
@@ -121,9 +134,9 @@ const LOUD = { asphalt: 1, concrete: 1, wood: 1.05, grass: 1, dirt: .95, metal: 
 // what: 'step' 'land' 'slide'. g: how hard, before distance. p needs x y z, and id to be muffled by walls
 export function feet(G, p, what, g) { try { foot(G, p, what, g); } catch (e) { oops(e); } }
 function foot(G, p, what, g) {
-  const [d, pan] = G.hear(p), v = g / (what === 'slide' ? 1 + d * .15 : 1 + d * d * .03); if (v < .02) return; const K = kit(); if (!K) return; const f = floorAt(G.world, p.x, p.y, p.z), own = p.local >= 0, b = what === 'step' ? any(f) : what === 'land' ? any('land_' + f) : bank.slide?.[f === 'grass' || f === 'dirt' ? 1 : ['tile', 'wood', 'metal', 'carpet'].includes(f) ? 2 : 0]; if (!P || !b) return play(what, v, pan); if (K.ctx.state !== 'running' || P.n >= V && v < .3 || P.n > V * 2) return;
+  const [d, pan] = G.hear(p), v = g / (what === 'slide' ? 1 + d * .15 : 1 + d * d * .03); if (v < .02) return; const K = kit(); if (!K) return; const f = floorAt(G.world, p.x, p.y, p.z), own = p.local >= 0, real = tape('step-' + (f === 'puddle' ? 'water' : f)), b = what === 'step' ? real || any(f) : what === 'land' ? tape('land') || any('land_' + f) : bank.slide?.[f === 'grass' || f === 'dirt' ? 1 : ['tile', 'wood', 'metal', 'carpet'].includes(f) ? 2 : 0]; if (!P || !b) return play(what, v, pan); if (K.ctx.state !== 'running' || P.n >= V && v < .3 || P.n > V * 2) return;
   const W = wall(p), r = .94 + Math.random() * .12; shot(b, v * (what === 'step' ? (own ? .45 : 1.6) * LOUD[f] : what === 'land' ? own ? .8 : 1.2 : 1) * (1 - .2 * W), pan, Math.min(16000 / (1 + d * .03), 16000 * (1500 / 16000) ** W), r);
-  if (own && bank.cloth?.length && P.n < V) { p.cs = (p.cs | 0) + 1; if (what !== 'step' || p.sprint || p.cs % 2) shot(any('cloth') || bank.cloth[0], (what === 'step' ? p.sprint ? .07 : .03 : .16) * Math.min(1, g * 1.2), pan, 16000, .9 + Math.random() * .25); }
+  if (what === 'land' && real) shot(real, v * (own ? .5 : 1) * LOUD[f], pan, 16000, r * .95); if (own && bank.cloth?.length && P.n < V) { p.cs = (p.cs | 0) + 1; if (what !== 'step' || p.sprint || p.cs % 2) shot(tape('cloth') || any('cloth') || bank.cloth[0], (what === 'step' ? p.sprint ? .07 : .03 : .16) * Math.min(1, g * 1.2), pan, 16000, .9 + Math.random() * .25); }
 }
 // the elevated train of a map that has one, called as it starts its run
 export function train() { const b = S && ready(S, 'one', 'over'); if (!b || S.K.ctx.state !== 'running') return play('train', .5); run(S, b, S.out, .5); }
