@@ -5,6 +5,7 @@ import { dressing } from './pbr.js';
 import { readyMap } from './smash.js';
 import { slowly, atOnce } from './idle.js';
 import { liteMap } from './lite.js';
+import { still } from './fast.js';
 import { phone } from './touch.js';
 import { findTrash } from './trash.js';
 import { herd } from './ex-herd.js';
@@ -15,6 +16,7 @@ import { WOODS, growth } from './ex-woods.js';
 import { Grass, treesAt, treesAll, sprout } from './ex-trees.js';
 import { edge } from './ex-edge.js';
 import { PLANT } from './ex-plant.js';
+import { ready as shape, mass, blades } from './ex-mass.js';
 export const AREAS = [...CITY, ...WOODS, ...PLANT], BOUNDS = [-240, -165, 240, 165];
 Object.defineProperty(MAPS, 'ex', { enumerable: false, value: { name: 'Welfare City', desc: 'Downtown, the woods behind it and the plant that shut down.', time: 'dusk' } });
 Object.defineProperty(MAPS, 'exd', { enumerable: false, value: { name: 'District', time: 'dusk' } });
@@ -24,7 +26,7 @@ function bits(v, on, sh) {
   const k = (on ? 1 : 0) | (sh ? 2 : 0); if (v.bk === k) return; v.bk = k; v.bits ??= (() => { const L = []; v.g.traverse(m => { if (!m.isInstancedMesh) return; const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere.radius < 1.1 && m.layers.mask === 1) L.push([m, m.castShadow, m.visible]); }); return L; })(); for (const [m, s, was] of v.bits) { m.visible = was && on; m.castShadow = s && sh; }
 }
 let ready = null, now = null; // what prepare() made, for the next new World('ex'). now: the district being built
-World.prototype.exd = function* () { const d = now.d; yield* sprout(); /* the pictures of trees and grass, once */ this.xStart(now.n + 1); this.bounds = [...d.b]; this.spawns = [[d.start || [(d.b[0] + d.b[2]) / 2, (d.b[1] + d.b[3]) / 2]], []]; this.spawns[1] = this.spawns[0]; yield* d.f(this); yield; this.xEnd(); };
+World.prototype.exd = function* () { const d = now.d; yield* sprout(); /* the pictures of trees and grass, once */ this.xStart(now.n + 1); this.bounds = [...d.b]; this.spawns = [[d.start || [(d.b[0] + d.b[2]) / 2, (d.b[1] + d.b[3]) / 2]], []]; this.spawns[1] = this.spawns[0]; const done = shape(this, d.id); yield* d.f(this); yield; done(); yield* mass(this, d.id, now.n); yield; this.xEnd(); };
 let half = []; // the districts that stand already
 let cur = null; // the one being built, with what is left to do
 function* one() { while (cur || half.length < AREAS.length) { if (!cur) { const n = half.length, d = AREAS[n]; now = { d, n }; World.sky = MAPS.ex.time; World.later = true; try { const W = new World('exd'); cur = { n, d, W, it: W.steps() }; } finally { World.sky = null; World.later = false; } } const c = cur; now = c; if (c.it.next().done) { half.push({ id: c.d.id, W: c.W, row: 0, c: c.n, R: c.d.b, d: c.d }); cur = null; } yield; } }
@@ -33,7 +35,7 @@ let busy = false; export async function ahead(ok) { if (busy || phone) return fa
 let doing = null, loud = null; export const prepare = say => { if (say) loud = say; return ready || J ? Promise.resolve() : doing ??= make().finally(() => { doing = loud = null; }); }; // the menu and a raid can ask for it at the same time
 async function make() {
   /* loud: the loading screen is up, so in longer slices. It can come up while the menu is still at it */ const ms = () => loud ? 45 : 0, say = (k, t) => loud?.(k, t); await materials().ready; const late = performance.now(), it = one(); for (let n = -1; cur || half.length < AREAS.length;) { if (n !== half.length) { n = half.length; await say(n / AREAS.length * .95, `Building ${AREAS[n].name}, ${n + 1} of ${AREAS.length}...`); } await slowly(it, () => half.length === n, ms); }
-  const list = half; await say(.96, 'Hiding things...'); await Promise.all(list.map(r => r.W.dressed)); await slowly((function* () { for (const r of list) { liteMap(r.W.group, materials(), r.W.loose, !phone); yield; r.W.tanks = []; readyMap(r.W); yield; yield* dressing(r.W.group); } })(), undefined, ms); half = []; ready = { list, links: [], ms: performance.now() - late };
+  const list = half; await say(.96, 'Hiding things...'); await Promise.all(list.map(r => r.W.dressed)); await slowly((function* () { for (const r of list) { liteMap(r.W.group, materials(), r.W.loose, !phone); yield; r.W.tanks = []; readyMap(r.W); still(r.W.group); yield; yield* dressing(r.W.group); } })(), undefined, ms); half = []; ready = { list, links: [], ms: performance.now() - late };
 }
 World.prototype.ex = function () { this.bounds = [...BOUNDS]; this.spawns = [ready.list[0].W.spawns[0], ready.list[0].W.spawns[0]]; const [a, b, c, d] = BOUNDS; for (const q of [[a - 1, b - 1, a, d + 1], [c, b - 1, c + 1, d + 1], [a, b - 1, c, b], [a, d, c, d + 1]]) this.solid(q[0], -9, q[1], q[2], 60, q[3]).see = true; };
 
@@ -63,7 +65,7 @@ function* join(W) {
   W.move = function (p, dx, dy, dz, ...a) { return as(this, S.get(p.x - 1 - Math.abs(dx), p.z - 1 - Math.abs(dz), p.x + 1 + Math.abs(dx), p.z + 1 + Math.abs(dz)), () => P.move.call(this, p, dx, dy, dz, ...a)); };
   W.low = function (p, r) { return as(this, S.get(p.x - 1, p.z - 1, p.x + 1, p.z + 1), () => P.low.call(this, p, r)); };
   W.along = (ox, oz, dx, dz, far) => { const o = new Set(), n = Math.ceil(far / 20); for (let i = 0; i < n; i++) { const a = far * i / n, b = far * (i + 1) / n; for (const c of S.get(Math.min(ox + dx * a, ox + dx * b), Math.min(oz + dz * a, oz + dz * b), Math.max(ox + dx * a, ox + dx * b), Math.max(oz + dz * a, oz + dz * b))) o.add(c); } return o; };
-  W.near8 = (x, z, r) => S.get(x - r, z - r, x + r, z + r); yield; W.buildNav(); yield; const lod = [...cat('lod'), ...W.lod], grass = new Grass(W, cat('lawns'), growth(W)); yield;
+  W.near8 = (x, z, r) => S.get(x - r, z - r, x + r, z + r); yield; W.buildNav(); yield; const lod = [...cat('lod'), ...W.lod], wild = growth(W), grass = new Grass(W, cat('lawns'), (x, z, R) => blades(W, x, z, R) || wild(x, z, R)); yield;
   // each part as a small world of its own, for the people who live there: same ground, but they only know and walk their own block
   W.parts_ = []; for (const [i, r] of list.entries()) { const v = Object.create(W); Object.assign(v, { id: r.id, i, bounds: r.W.bounds, spawns: r.W.spawns, zones: r.W.zones, gates: [], drive: null, name: r.d.name, rich: r.d.rich, wild: !!r.d.wild, row: r.row, c: r.c, g: r.W.group, R: r.R, col: W.col.filter(c => c.x1 > r.W.bounds[0] && c.x0 < r.W.bounds[2] && c.z1 > r.W.bounds[1] && c.z0 < r.W.bounds[3]) }); v.buildNav(); for (let j = 0; j < v.nav.length; j++) if (v.nav[j]) { const [x, z] = v.pos(j); if (!W.nav[W.cell(x, z)]) v.nav[j] = 0; } W.parts_.push(v); yield; }
   W.LH = links.map(l => l.h); W.links = links.map(l => [l.A.id, l.B.id, l.h ? [(l.e0 + l.e1) / 2, l.t] : [l.t, (l.e0 + l.e1) / 2], Math.round(l.s1 - l.s0), l.tun]);

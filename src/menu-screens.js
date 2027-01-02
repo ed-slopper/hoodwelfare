@@ -40,6 +40,12 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Extraction rooms redone', 'Tiled bathrooms, kitchens, wallpaper, offices, classrooms and wards, with furniture where people would put it.'],
+  ['A less boxy Extraction map', 'Hills and dips in the yards, buildings with wings and pitched roofs, an elevated railway, a footbridge and things standing at an angle.'],
+  ['Loading bullets', 'You see it now: the gun goes down, the magazine comes out and the rounds go in one by one.'],
+  ['Three ways out of a raid', 'One of them costs $500. It is yellow on the map.'],
+  ['Better things outdoors', 'New street lamps, containers, barriers, bins, mailboxes and more on all maps, and fewer things floating or see-through.'],
+  ['Small fixes', 'Softer rain, the hurt sound only when a fall hurts, graffiti goes when its window breaks, View player and View scav are two buttons.'],
   ['Maps look more real', 'Doors, doorways, signs, canopies, coolers, chain link and windows are remade. In Extraction so is nearly everything in the rooms: desks, beds, shelves, lockers, gun cabinets, clothes racks and walls.'],
   ['Weather in Extraction', 'Rain, thunderstorms, snow, wind and fog roll in during a raid. Bad weather hides you: everybody sees and hears less far.'],
   ['Better woods', 'New trees and grass in Extraction, the streets and hills carry on past the edge of the map, and the skyline has more to it.'],

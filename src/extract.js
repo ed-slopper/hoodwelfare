@@ -47,11 +47,12 @@ export function lootMesh(t) {
   return keep('s' + t, () => { const g = new THREE.Group(), q = t ? ammoModel(t - 1) : medModel(); q.scale.setScalar(t === 5 ? 1.15 : 1.5); g.add(q); return g; });
 }
 // sprayed on the ground: a ring to stand in, and a flare that burns in the middle of it
-let paint; function extSign() {
-  paint ??= (() => { const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.strokeStyle = '#7dff8a'; g.lineCap = 'round'; for (let i = 0; i < 5; i++) { g.globalAlpha = .3; g.lineWidth = 10 + i * 5; g.beginPath(); g.arc(256 + rand(-3, 3), 256 + rand(-3, 3), 226, rand(6), rand(6) + 6.1); g.stroke(); } g.fillStyle = '#7dff8a'; for (let i = 0; i < 260; i++) { const a = rand(6.28), q = 226 + rand(-22, 22); g.globalAlpha = rand(.1, .5); g.beginPath(); g.arc(256 + Math.sin(a) * q, 256 + Math.cos(a) * q, rand(.8, 2.6), 0, 7); g.fill(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-    const h = document.createElement('canvas'); h.width = 4; h.height = 64; const q = h.getContext('2d'), l = q.createLinearGradient(0, 0, 0, 64); l.addColorStop(0, 'rgba(90,255,120,0)'); l.addColorStop(1, 'rgba(90,255,120,1)'); q.fillStyle = l; q.fillRect(0, 0, 4, 64); const u = new THREE.CanvasTexture(h); u.colorSpace = THREE.SRGBColorSpace;
-    return { ring: [new THREE.PlaneGeometry(SPOT * 2.2, SPOT * 2.2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: .8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })], wall: [new THREE.CylinderGeometry(SPOT, SPOT, 1.1, 48, 1, true).translate(0, .55, 0), new THREE.MeshBasicMaterial({ map: u, transparent: true, opacity: .2, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })], stick: [new THREE.CylinderGeometry(.016, .016, .22, 10).rotateZ(Math.PI / 2).translate(0, .02, 0), new THREE.MeshBasicMaterial({ color: '#9dffa6' })] }; })();
-  const g = new THREE.Group(); for (const [a, b] of Object.values(paint)) g.add(new THREE.Mesh(a, b)); return g;
+const FEE = 500; // what the paid way out costs, from the money at home
+const paint = {}; function extSign(pay) {
+  const A = pay ? '#ffc65a' : '#7dff8a', RGB = pay ? '255,190,80' : '90,255,120'; const P = paint[pay ? 1 : 0] ??= (() => { const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.strokeStyle = A; g.lineCap = 'round'; for (let i = 0; i < 5; i++) { g.globalAlpha = .3; g.lineWidth = 10 + i * 5; g.beginPath(); g.arc(256 + rand(-3, 3), 256 + rand(-3, 3), 226, rand(6), rand(6) + 6.1); g.stroke(); } g.fillStyle = A; for (let i = 0; i < 260; i++) { const a = rand(6.28), q = 226 + rand(-22, 22); g.globalAlpha = rand(.1, .5); g.beginPath(); g.arc(256 + Math.sin(a) * q, 256 + Math.cos(a) * q, rand(.8, 2.6), 0, 7); g.fill(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    const h = document.createElement('canvas'); h.width = 4; h.height = 64; const q = h.getContext('2d'), l = q.createLinearGradient(0, 0, 0, 64); l.addColorStop(0, `rgba(${RGB},0)`); l.addColorStop(1, `rgba(${RGB},1)`); q.fillStyle = l; q.fillRect(0, 0, 4, 64); const u = new THREE.CanvasTexture(h); u.colorSpace = THREE.SRGBColorSpace;
+    return { ring: [new THREE.PlaneGeometry(SPOT * 2.2, SPOT * 2.2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: .8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })], wall: [new THREE.CylinderGeometry(SPOT, SPOT, 1.1, 48, 1, true).translate(0, .55, 0), new THREE.MeshBasicMaterial({ map: u, transparent: true, opacity: .2, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })], stick: [new THREE.CylinderGeometry(.016, .016, .22, 10).rotateZ(Math.PI / 2).translate(0, .02, 0), new THREE.MeshBasicMaterial({ color: A })] }; })();
+  const g = new THREE.Group(); for (const [a, b] of Object.values(P)) g.add(new THREE.Mesh(a, b)); return g;
 }
 // where the last raid began and ended, so the next one is somewhere else
 const past = () => { try { const p = JSON.parse(localStorage.getItem('hw_exits')); if (Array.isArray(p?.o)) return p; } catch { } return { h: -1, o: [] }; };
@@ -71,8 +72,8 @@ export const Extract = {
     this.x = { W, out: [], crew: L.map(v => ({ v, on: false, t: 0, R: [] })), bodies: [], plan: [], look: null, boards: new Map(), t: 0, kt: 0 }; this.extHour(); setAll(W); if (!this.host || this.cfg.moved) return; for (const d of W.dr) if (Math.random() < .5) setDoor(W, d, 0, true); const old = past();
     // the ways out: other places than last time, as far from each other as it gets
     const mid = v => [(v.bounds[0] + v.bounds[2]) / 2, (v.bounds[1] + v.bounds[3]) / 2], apart = (a, b) => { const p = mid(a), q = mid(b); return hyp(p[0] - q[0], p[1] - q[1]); }, far = L.map(v => [Math.random() + (old.o.some(q => q[0] === v.i) ? 1 : 0), v]).sort((a, b) => a[0] - b[0]).map(q => q[1]), out = [];
-    for (const d of [150, 110, 70, 0]) for (const v of far) if (out.length < (phone ? 3 : 5) && !out.includes(v) && out.every(q => apart(q, v) > d)) out.push(v);
-    for (const v of out) this.x.out.push(this.extPlace(v, old.o.find(q => q[0] === v.i))); try { localStorage.setItem('hw_exits', JSON.stringify({ h: -1, o: this.x.out.map(c => [c.v.i, Math.round(c.x), Math.round(c.z)]) })); } catch { }
+    for (const d of [150, 110, 70, 0]) for (const v of far) if (out.length < (phone ? 2 : 3) && !out.includes(v) && out.every(q => apart(q, v) > d)) out.push(v);
+    out.forEach((v, n) => this.x.out.push(this.extPlace(v, old.o.find(q => q[0] === v.i), n === out.length - 1 ? FEE : 0))); try { localStorage.setItem('hw_exits', JSON.stringify({ h: -1, o: this.x.out.map(c => [c.v.i, Math.round(c.x), Math.round(c.z)]) })); } catch { }
     // who comes when, and where. All of it is settled before the raid starts
     for (const [t, n, a, b] of WAVES) for (const v of L.map(v => [Math.random() * (t ? 1 + v.rich * .5 : 1), v]).sort((a, b) => b[0] - a[0]).slice(0, n)) this.x.plan.push({ t, v: v[1], sc: 1, n: a + Math.floor(Math.random() * (b - a + 1)) }); for (const v of [...L].sort(() => Math.random() - .5).slice(0, CREWS)) this.x.plan.push({ t: 0, v, sc: 0, n: 1 + (Math.random() < .45) });
     this.extLoot(late ? .62 : 1);
@@ -90,7 +91,7 @@ export const Extract = {
   // somewhere on the ground, rather by a wall than in the middle of the street
   extSpot(v) { let b = null, bs = -1; for (let i = 0; i < 5; i++) { const [x, z] = v.randomPos(); if (!this.world.nav[this.world.cell(x, z)]) continue; let s = Math.random(); for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!v.nav[v.cell(x + a, z + c)]) s++; if (s > bs) { bs = s; b = [x, z]; } } b ??= v.pos(v.near(...v.spawns[0][0])); const x = b[0] + rand(-.3, .3), z = b[1] + rand(-.3, .3), h = this.world.hAt(x, z), f = this.world.ray(x, h + 1.1, z, 0, -1, 0, 3); return [x, z, f ? h + 1.1 - f.t : h]; },
   // a room or a corner with walls round it, with space to stand. Any good one, but not where it was last time
-  extPlace(v, was) {
+  extPlace(v, was, pay = 0) {
     const W = this.world, D = [...Array(8)].map((_, i) => [Math.sin(i * Math.PI / 4), Math.cos(i * Math.PI / 4)]), free = (x, z, r) => D.every(([a, b]) => v.nav[v.cell(x + a * r, z + b * r)]); const all = [];
     for (let n = 0; n < 260; n++) {
       const [x, z] = v.randomPos(); if (!W.nav[W.cell(x, z)] || !free(x, z, .8) || x < v.bounds[0] + 3 || x > v.bounds[2] - 3 || z < v.bounds[1] + 3 || z > v.bounds[3] - 3) continue;
@@ -98,9 +99,9 @@ export const Extract = {
     }
     const top = Math.max(...all.map(q => q.s)); let best = all.length ? pick(all.filter(q => q.s > top - 1.6)) : null;
     if (!best) { const [x, z] = v.pos(v.near(...v.spawns[0][0])); best = { x, z, y: W.hAt(x, z), roof: false, walls: 0 }; }
-    return this.extMark({ ...best, v });
+    return this.extMark({ ...best, v, pay });
   },
-  extMark(c) { const g = extSign(); g.position.set(c.x, c.y + .02, c.z); g.rotation.y = rand(6.28); this.scene.add(g); return { ...c, g, name: c.v.name }; },
+  extMark(c) { const g = extSign(c.pay); g.position.set(c.x, c.y + .02, c.z); g.rotation.y = rand(6.28); this.scene.add(g); return { ...c, g, name: c.v.name }; },
   extVest(l, w = 1) { const r = Math.random() * (1 + l * .35), k = r < .75 ? 1 : r < 1.4 ? 2 : 3; return I.vest(k, Math.ceil(I.ARMOR[k - 1].hp * rand(.4, w))); },
   // now and then something was thrown away with the trash
   extTrash(j) { if (!this.ext || !this.host || this.over || Math.random() > (j.k === 'carton' ? .0225 : .035)) return; this.extDrop({ x: j.x, y: j.y, z: j.z }, some(1), .15); },
@@ -167,7 +168,7 @@ export const Extract = {
   // a magazine dragged onto a gun. B: the body it lies on
   extMag(p, it, h, B) { if (!I.fitsMag(h, it)) { play('dry', .6); return I.noFit(h, it); } this.extPull(p); let old = null; { const L = I.refit(h, () => { old = I.clip(h, it); return []; }, ...this.extGrid(p, h, it)); if (typeof L === 'string') { play('dry', .6); return L; } } if (B && I.home(B.L, it)) { if (!I.unpack(B.L, it)) B.L = B.L.filter(q => q !== it); if (old && !I.stow(B.L, old, I.COLS, 14)) this.extKeep(p, [old]); } else this.extSeat(p, it, old); this.extPush(p); play('magin', .9); return `${it.n} rounds in the ${GUNS[h.g].name}`; },
   // a box of ammo into a magazine, or into what is in the gun. B: the body it lies on
-  extFill(p, it, h, B, more) { if (!I.suits(h, it)) { play('dry', .6); return `${I.name(it)} does not go in there`; } this.extPull(p); if (!I.wants(h)) { play('dry', .6); return `The ${I.name(h)} is full`; } p.fill = { t: h, it, B, more }; play('mag', .6); return I.chamber(h) ? 'One in the chamber' : `Loading the ${I.name(h)}, round by round`; },
+  extFill(p, it, h, B, more) { if (!I.suits(h, it)) { play('dry', .6); return `${I.name(it)} does not go in there`; } this.extPull(p); if (!I.wants(h)) { play('dry', .6); return `The ${I.name(h)} is full`; } p.fill = { t: h, it, B, more }; { const g = this.def(p, p.guns[p.slot]); if (h === p.K.h[p.slot] && !p.slip && h.k === 'gun' && I.clips(h.g) && !h.no && !h.jam && !g.ak) { p.fill.gun = 1; p.rl = g.rl; p.rdone = true; p.rs = p.rq = 0; } else p.fill.c = .45; } play('mag', .6); return I.chamber(h) ? 'One in the chamber' : `Loading the ${I.name(h)}, round by round`; },
   // an attachment onto a gun, or off it. What has no room in the bag falls on the ground
   extKeep(p, L) { for (const it of L) if (!I.put(p.K, it)) this.extDrop({ x: p.x, y: p.y, z: p.z }, it, .3); },
   extGrid(p, h, but) { const G = I.home(p.K.i, h) || this.x.bodies.map(b => I.home(b.L, h, I.COLS, 14)).find(Boolean) || []; if (but) G[0] = G[0]?.filter(q => q !== but); return G; },
@@ -193,17 +194,17 @@ export const Extract = {
   },
   // back on the ground after coming down at v metres a second
   extLand(p, v) {
-    if (!p.alive || p.safe > 0) return; if (p.sk) grow(p.sk, 'bon', Math.min(10, (v - 7.8) * .9)); const d = I.crash(v, p.sk); if (v > 9.6 && p.local === 0) grunt(Math.min(1, .35 + (v - 9.6) * .13)); if (!d) return; if (I.cracks(d, p.sk) && p.local === 0) this.extSnap(p, I.LEG); play('land', 1); if (this.host) this.damage(p, d, p, 'Fell'); else this.net.send({ k: 'xf', i: p.id, d: Math.min(999, d) });
+    if (!p.alive || p.safe > 0) return; if (p.sk) grow(p.sk, 'bon', Math.min(10, (v - 7.8) * .9)); const d = I.crash(v, p.sk); if (!d) return; if (p.local === 0) grunt(Math.min(1, .5 + (v - 11.2) * .13)); if (I.cracks(d, p.sk) && p.local === 0) this.extSnap(p, I.LEG); play('land', 1); if (this.host) this.damage(p, d, p, 'Fell'); else this.net.send({ k: 'xf', i: p.id, d: Math.min(999, d) });
   },
   extSnap(p, b) { if (!b || I.going.br & b) return; I.going.br = p.br = (I.going.br | 0) | b; this.hud.center(p.local, '', b === I.LEG ? 'Leg broken' : 'Arm broken'); play('dry', .9); },
   extWait(p, dt) {
-    const W = this.world, c = this.x.out.find(c => Math.abs(p.y - c.y) < 1.4 && hyp(c.x - p.x, c.z - p.z) < SPOT && W.clear(p.x, p.y + 1.2, p.z, c.x, c.y + 1.2, c.z)) || null; if (c !== p.spot) { if (c) play('rack', .5); p.spot = c; p.wt0 = 0; } if (!c) return;
-    const a = Math.floor(p.wt0); p.wt0 += dt; if (Math.floor(p.wt0) !== a) play('mag', .35); if (p.wt0 >= WAIT) this.extEnd(p, 1, c.name);
+    const W = this.world, c = this.x.out.find(c => Math.abs(p.y - c.y) < 1.4 && hyp(c.x - p.x, c.z - p.z) < SPOT && W.clear(p.x, p.y + 1.2, p.z, c.x, c.y + 1.2, c.z)) || null; if (c !== p.spot) { if (c) play('rack', .5); p.spot = c; p.wt0 = 0; p.paid = 0; } if (!c || c.pay && !p.paid) return;
+    const a = Math.floor(p.wt0); p.wt0 += dt; if (Math.floor(p.wt0) !== a) play('mag', .35); if (p.wt0 >= WAIT) this.extEnd(p, 1, c.name, 0, c.pay);
   },
   extUse(p, i, dt) {
     this.extWait(p, dt); if (this.over) return; p.near = null; p.prompt = ''; p.opn = 0; { const h = !p.slip && p.K.h[p.slot]; if (p.fill) p.prompt = 'Loading round by round'; else if (h?.jam && !p.clr) p.prompt = `${h.jam === 2 ? 'Misfire' : 'Jammed'}: ${i.touch ? 'tap RELOAD' : i.pad ? 'press X' : `press ${word('reload')}`} to clear it`; } if (p.band > 0) { p.prompt = p.spot ? `Putting on a bandage. Out in ${Math.max(1, Math.ceil(WAIT - p.wt0))}` : 'Putting on a bandage'; p.opn = p.bandT - p.band; p.opT = p.bandT; return; }
     // the wait goes on by itself, also while you bandage or pick something up. One step outside and it starts over
-    const at = this.x.out.find(c => c === p.spot); if (at) { p.opn = p.wt0; p.opT = WAIT; p.prompt = `Stay here: ${Math.max(1, Math.ceil(WAIT - p.wt0))}`; }
+    const at = this.x.out.find(c => c === p.spot); if (at?.pay && !p.paid) { const has = I.going.cash | 0; p.prompt = has < at.pay ? `This way out costs $${at.pay}, you have $${has}` : `USE: pay $${at.pay} to get out here`; if (i.useHit && has >= at.pay) { p.paid = 1; play('cash', .7); } return; } if (at) { p.opn = p.wt0; p.opT = WAIT; p.prompt = `Stay here: ${Math.max(1, Math.ceil(WAIT - p.wt0))}`; }
     // what is in front of your eyes counts more than what is closer to your feet
     const ex = p.x, ey = p.y + p.eye, ez = p.z, D = this.dir(p.yaw, p.pitch), C = [], see = (o, r, w = 0) => { const dx = o.x - ex, dy = o.y + .08 - ey, dz = o.z - ez, h = hyp(dx, dz); if (h > r || o.y - p.y > 2.3 || p.y - o.y > .7) return; const l = hyp(dx, dy, dz) || 1, c = (dx * D.x + dy * D.y + dz * D.z) / l; if (c < .2 && h > .8) return; C.push([h * .5 + (1 - c) * 3.4 + w, o]); }; for (const o of this.props.values()) if (o.it) see(o, 1.9); for (const o of this.x.bodies) see(o, 1.9, -.12);
     for (const d of this.x.W.dr) if (Math.abs(d.mx - ex) < 2.6 && Math.abs(d.mz - ez) < 2.6) see({ x: d.o ? d.x : d.mx, y: d.y + 1.05, z: d.o ? d.z : d.mz, door: d }, 1.9, .3);
@@ -273,7 +274,7 @@ export const Extract = {
     if (!this.host && (this.x.kt > 0 && (this.x.kt -= dt) <= 0 || (this.x.kl = (this.x.kl || 0) + dt) > 4)) { this.x.kl = this.x.kt = 0; if (p.alive && p.first) this.net.send({ k: 'xk', i: p.id, K: this.extPull(p), v: p.wa !== this.x.wa ? 1 : 0 }); this.x.wa = p.wa; }
     if ((this.x.t -= dt) <= 0 && p.alive) { this.x.t = .3; this.extLoad(p); this.extSacks(); { const v = this.world.partAt(p.x, p.z), R = v?.R; if (R && p.x > R[0] && p.x < R[2] && p.z > R[1] && p.z < R[3]) (p.been ??= new Set()).add(v.id); } for (const b of this.x.bodies) { const d = hyp(b.x - p.x, b.z - p.z); if (!b.ch && b.old && d < 45) this.extWas(b); if (b.ch) { b.ch.root.visible = d < 60; if (d < 60) b.ch.lod(d); } } } if (!p.alive && p.deadAt !== undefined && this.clock - p.deadAt > 1.1) this.extEnd(p, 0, '', t <= 1);
   },
-  extEnd(p, ok, name = '', late = 0) { if (this.over) return; const K = this.extPull(p), r = { ext: 1, ok, name, late: late ? 1 : 0, sc: p.sc ? 1 : 0, bad: p.bad | 0, kills: p.kills, been: [...p.been || []], nt: nightly(this.tod) > .5 ? 1 : 0, worth: ok ? I.worth(K) : 0, kit: ok ? I.copy(K) : null, bl: I.going.bl | 0, br: I.going.br | 0, hp: Math.max(1, Math.ceil(p.hp)), t: RAID - this.time }; if (!this.host && ok) this.net.send({ k: 'xe', i: p.id }); this.on({ t: 'end', r }); },
+  extEnd(p, ok, name = '', late = 0, pay = 0) { if (this.over) return; const K = this.extPull(p), r = { ext: 1, ok, name, pay, late: late ? 1 : 0, sc: p.sc ? 1 : 0, bad: p.bad | 0, kills: p.kills, been: [...p.been || []], nt: nightly(this.tod) > .5 ? 1 : 0, worth: ok ? I.worth(K) : 0, kit: ok ? I.copy(K) : null, bl: I.going.bl | 0, br: I.going.br | 0, hp: Math.max(1, Math.ceil(p.hp)), t: RAID - this.time }; if (!this.host && ok) this.net.send({ k: 'xe', i: p.id }); this.on({ t: 'end', r }); },
   /* ---------- who shoots whom ---------- */
   // a is the one who does it. Scavs leave each other alone, also the real ones, until one of those shoots at them. People who came in together from a private room are on one side
   extFoe(a, b) { if (a === b) return false; if (a.bot && b.bot) return !!a.sc !== !!b.sc; if (a.bot) return !(a.sc && b.sc && !b.bad); return b.bot || !!this.cfg.pub; },
@@ -284,8 +285,8 @@ export const Extract = {
   /* ---------- online ---------- */
   // a line takes no more than 16 kB at once, so what lies around comes in pieces after the first word
   extHi(send) { const s = this.extSt(), n = 70; send({ k: 'ev', e: { t: 'xq', a: s.d } }); for (let i = 0; i < s.l.length; i += n) send({ k: 'ev', e: { t: 'xm', l: s.l.slice(i, i + n) } }); for (const b of s.b) send({ k: 'ev', e: { ...b, old: 1 } }); },
-  extSt() { return { o: this.x.out.map(c => [c.x, c.y, c.z, c.v.i]), l: [...this.props.values()].filter(o => o.it).map(o => [this.extRow(o), o.it]), b: this.x.bodies.map(this.extB), d: states(this.x.W), t: this.time }; },
-  extLoadSt(s) { this.time = s.t; setAll(this.x.W, String(s.d || '')); for (const c of this.x.out) c.g.removeFromParent(); this.x.out = s.o.map(([x, y, z, i]) => this.extMark({ x, y, z, v: this.world.parts_.find(v => v.i === i) || this.world.parts_[0] })); for (const [r, it] of s.l) if (I.good(it)) this.extLay(r, it); for (const e of s.b) { this.extOn(e); this.x.bodies.at(-1).old = 1; } this.extHour(); },
+  extSt() { return { o: this.x.out.map(c => [c.x, c.y, c.z, c.v.i, c.pay | 0]), l: [...this.props.values()].filter(o => o.it).map(o => [this.extRow(o), o.it]), b: this.x.bodies.map(this.extB), d: states(this.x.W), t: this.time }; },
+  extLoadSt(s) { this.time = s.t; setAll(this.x.W, String(s.d || '')); for (const c of this.x.out) c.g.removeFromParent(); this.x.out = s.o.map(([x, y, z, i, pay]) => this.extMark({ x, y, z, pay: pay ? FEE : 0, v: this.world.parts_.find(v => v.i === i) || this.world.parts_[0] })); for (const [r, it] of s.l) if (I.good(it)) this.extLay(r, it); for (const e of s.b) { this.extOn(e); this.x.bodies.at(-1).old = 1; } this.extHour(); },
   // what the host says
   extOn(e) {
     if (e.t === 'xq') { if (e.a !== undefined) return setAll(this.x.W, String(e.a)); const d = this.x.W.dr[e.d]; if (d && !this.host) setDoor(this.x.W, d, e.o, false, this.hear({ x: d.mx, z: d.mz })); return; } if (e.t === 'xm') { if (Array.isArray(e.l)) for (const [r, it] of e.l) if (I.good(it)) this.extLay(r, it); } else if (e.t === 'xi') { if (I.good(e.it)) this.extLay(e.o, e.it); } else if (e.t === 'xo') this.props.delete(e.id); else if (e.t === 'xg') { const p = this.ps.get(e.i); if (p?.local >= 0 && p.alive) this.extGet(p, e.it); }

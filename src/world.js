@@ -5,6 +5,7 @@ import { heads } from './heads.js';
 import { vanSignMat } from './vans.js';
 import { dress, reskin } from './scans.js';
 import { barrierParts } from './props.js';
+import { containerParts, lampParts, wireMat, wireReady } from './outdoor.js';
 import { carParts, carKind, crateParts, dumpsterParts } from './street.js';
 import { carBox } from './cars.js';
 export { carParts };
@@ -112,7 +113,7 @@ export function materials() {
   m.crate = mk((g, h) => { fill(g, '#8a7a66'); fill(h, '#808080'); speckle(g, 5000, .12, 2, R); }, 1, { roughness: .88 });
   m.glow = new THREE.MeshBasicMaterial({ vertexColors: true });
   for (const k of ['brick', 'asphalt', 'walk', 'conc', 'siding', 'shingle', 'wood']) weather(m[k], k);
-  relief(m.panel, .55); relief(m.paint, .07, .8, .3); relief(m.steel, .06, .7, .35); Object.assign(m, vehicleMats(), propMats()); Object.assign(m, stuffMats()); m.win = windowMat(); m.ready = Promise.all([reskin(m), m.stuffReady]); delete m.stuffReady; return MATS = m;
+  relief(m.panel, .55); relief(m.paint, .07, .8, .3); relief(m.steel, .06, .7, .35); Object.assign(m, vehicleMats(), propMats()); Object.assign(m, stuffMats()); m.win = windowMat(); m.wire = wireMat(); m.ready = Promise.all([reskin(m), m.stuffReady]); delete m.stuffReady; return MATS = m;
 }
 
 /* ---------- signs & graffiti ---------- */
@@ -219,11 +220,8 @@ export class World {
     this.kerbs.push([x, z, L, alongX]); const n = Math.round(L / 2.4), w = L / n, E = this.E; for (let i = 0; i < n; i++) { const g = new THREE.BoxGeometry(w - .022, h, .29), p = g.attributes.position, o = (i + .5) * w - L / 2, t = (E() - .5) * .012; for (let k = 0; k < p.count; k++) if (p.getY(k) > 0) p.setZ(k, p.getZ(k) * .84); if (!alongX) g.rotateY(Math.PI / 2); g.translate(x + (alongX ? o : t), h / 2 + t * .6, z + (alongX ? t : o)); this.add(g, 'conc', lift.set(c).multiplyScalar(.82 + E() * .26).getStyle(), false, .4); }
   }
   lamp(x, z, dx = 0, dz = 1, color = 0xffb066) {
-    this.cyl('metal', x, 0, z, .11, 6.4, '#4a4d52', true, .07); const hx = x + dx * 1.3, hz = z + dz * 1.3;
-    this.box('metal', x + dx * .65, 6.3, z + dz * .65, Math.abs(dx) * 1.3 + .08, .08, Math.abs(dz) * 1.3 + .08, '#4a4d52', false);
-    this.box('metal', hx, 6.2, hz, .34, .12, .34, '#333', false);
-    const c = new THREE.Color(color).multiplyScalar(this.day ? .55 : 5); const g = new THREE.BoxGeometry(.26, .05, .26); g.translate(hx, 6.18, hz); this.add(g, 'glow', '#fff');
-    const a = g.attributes.color; const gg = this.batches.glow.at(-1).attributes.color; for (let i = 0; i < gg.count; i++) gg.setXYZ(i, c.r, c.g, c.b);
+    const hx = x + dx * 1.3, hz = z + dz * 1.3, c = new THREE.Color(color).multiplyScalar(this.day ? .55 : 5); this.solid(x - .088, 0, z - .088, x + .088, 6.4, z + .088);
+    this.parts(lampParts(1.3, [c.r, c.g, c.b]), x, 0, z, Math.atan2(-dz, dx));
     this.lamps.push({ x: hx, y: 5.7, z: hz, color, i: 62, cone: true });
   }
   light(x, y, z, color, i = 24) { this.lamps.push({ x, y, z, color, i }); }
@@ -261,16 +259,13 @@ export class World {
     this.put('cam', x + w * .45, z + dir * .34, { y: 2.6, ry }); if (open) { this.light(x, 2.9, z + dir * 1.6, col, 12); if (this.D() < .5) this.put('wet', x + w * .22, z + dir * .9, { ry: this.D() * 6, loose: true }); }
   }
   car(x, z, ry, color, old) {
-    const kind = carKind(x, z, old), cover = old && this.D() < .45; if (cover) this.put('cover', x, z, { ry: ry + Math.PI / 2, s: [1, 1, 1.12] }); else this.shade(x, z, ry, old ? 2.45 : 2.1, .82), this.parts(this.finds ? this.xCar(color, old, kind, Math.floor(Math.abs(x * 7 + z * 13)) + 1) : carParts(color, old, kind, Math.floor(Math.abs(x * 7 + z * 13)) + 1), x, 0, z, ry);
+    const kind = carKind(x, z, old), cover = old && this.D() < .45; this.shade(x, z, ry, old ? 2.45 : 2.1, .82); if (cover) this.put('cover', x, z, { ry: ry + Math.PI / 2, s: [1, 1, 1.12] }); else this.parts(this.finds ? this.xCar(color, old, kind, Math.floor(Math.abs(x * 7 + z * 13)) + 1) : carParts(color, old, kind, Math.floor(Math.abs(x * 7 + z * 13)) + 1), x, 0, z, ry);
     const s = Math.abs(Math.sin(ry)) > .5, L = cover ? 2.4 : old ? 2.6 : 2.25; const bx = (l, w, h, y = 0) => this.solid(x - (s ? w : l), y, z - (s ? l : w), x + (s ? w : l), h, z + (s ? l : w)); bx(L, .9, .92); const [o, l, w, h] = cover ? [-.6, 1.3, .7, 1.33] : carBox[kind], X = x + o * Math.cos(ry), Z = z - o * Math.sin(ry); this.solid(X - (s ? w : l), .9, Z - (s ? l : w), X + (s ? w : l), h, Z + (s ? l : w));
   }
   dumpster(x, z, ry = 0, c = '#2d5a3c') { const w = ry ? 1.3 : 2.4, d = ry ? 2.4 : 1.3; this.parts(dumpsterParts(c, Math.floor(Math.abs(x * 3 + z * 5)) + 1), x, 0, z, ry ? (x > 0 ? -Math.PI / 2 : Math.PI / 2) : z > 0 ? Math.PI : 0); this.solid(x - w / 2, 0, z - d / 2, x + w / 2, 1.37, z + d / 2); for (const q of [-1, 1]) this.junk(x + (ry ? 0 : q * (w / 2 + .4)), z + (ry ? q * (d / 2 + .4) : 0), 3, .35); if (this.D() < .5) this.put('canr', x + (ry ? .2 : w / 2 + 1.1), z + (ry ? d / 2 + 1.1 : .2), { ry: this.D() * 6, loose: true }); }
   crate(x, z, s = 1.2, y = 0) { this.parts(crateParts(s, Math.floor(Math.abs(x * 11 + z * 17 + y * 5)) + 1), x, y, z); this.solid(x - s / 2, y, z - s / 2, x + s / 2, y + s, z + s / 2); const D = this.D, q = D(); if (y === 0) { if (q < .3) this.put('boombox', x, z, { y: s + .01, ry: D() * 6 }); else if (q < .55) this.put('carton', x, z, { y: s + .01, ry: D() * 6 }); else if (q < .75) this.put('tray', x, z, { y: s + .01, ry: D() * 6 }); else if (q < .9) for (const e of [-.1, .12]) this.put('spray', x + e, z + e * .5, { y: s + .01, ry: D() * 6 }); this.junk(x, z, 1, s * .5 + .4); } }
   barrier(x, z, ry = 0, l = 3) { this.parts(barrierParts(l, Math.floor(Math.abs(x * 5 + z * 9)) + 1), x, 0, z, ry ? Math.PI / 2 : 0); const a = (ry ? .55 : l) / 2, b = (ry ? l : .55) / 2, c = (ry ? .28 : l) / 2, d = (ry ? l : .28) / 2; this.solid(x - a, 0, z - b, x + a, .35, z + b); this.solid(x - c, .35, z - d, x + c, 1, z + d); }
-  container(x, z, ry, c) { this.box('metal', x, 0, z, ry ? 2.5 : 6.2, 2.6, ry ? 6.2 : 2.5, c, true, .5);
-    // frame, door gear and rain marks, nothing solid
-    const f = lift.set(c).multiplyScalar(.3).getStyle(), b = (u, y, v, w, h, d, k = f, m = 'panel') => this.box(m, x + (ry ? v : u), y, z + (ry ? u : v), ry ? d : w, h, ry ? w : d, k, false); for (const v of [-1.22, 1.22]) { for (const u of [-3.03, 3.03]) b(u, 0, v, .17, 2.62, .15); for (const y of [0, 2.48]) b(0, y, v, 6.2, .14, .13); } for (const e of [-3.1, 3.1]) { b(e, 0, 0, .06, .14, 2.5); b(e, 2.48, 0, .06, .14, 2.5); } for (const v of [-.8, -.3, .3, .8]) { b(3.14, .14, v, .035, 2.34, .035, '#8a857b', 'steel'); b(3.16, 1.05, v + .1, .03, .04, .26, '#77726a', 'steel'); } b(3.115, .14, 0, .02, 2.34, .03, '#1d1a18');
-    for (const q of [-1, 1]) for (const u of [-1.8, .9]) this.stains.push(ry ? { x: x + q * 1.255, y: .5, z: z + u, nx: q, nz: 0, w: 1.6, h: 2 } : { x: x + u, y: .5, z: z + q * 1.255, nx: 0, nz: q, w: 1.6, h: 2 }); }
+  container(x, z, ry, c) { const a = ry ? 1.25 : 3.1, b = ry ? 3.1 : 1.25; this.solid(x - a, 0, z - b, x + a, 2.6, z + b); this.parts(containerParts(c, Math.floor(Math.abs(x * 3 + z * 7)) + 1), x, 0, z, ry ? -Math.PI / 2 : 0); }
   fence(x0, z0, x1, z1, h = 3) {
     const L = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(L / 3); for (let i = 0; i <= n; i++) this.cyl('metal', x0 + (x1 - x0) * i / n, 0, z0 + (z1 - z0) * i / n, .05, h, '#7c8086');
         { const a = -Math.atan2(z1 - z0, x1 - x0); for (const y of h > 4 ? [.12, 2.4, h] : [.12, h]) { const g = new THREE.CylinderGeometry(.035, .035, L, 8); g.rotateZ(Math.PI / 2); g.rotateY(a); g.translate((x0 + x1) / 2, y, (z0 + z1) / 2); this.add(g, 'metal', '#7c8086', false); } }
@@ -384,7 +379,7 @@ export class World {
 
   *finish() {
     const m = materials(), mapRough = { paint: 1 };
-    for (const k in this.batches) { yield; const list = this.batches[k].map(g => { for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(a)) g.deleteAttribute(a); return g; }); const me = new THREE.Mesh(mergeGeometries(list), m[k]); if (this.loose) this.tellLoose(me, list); me.castShadow = k !== 'glow' && k !== 'flame' && k !== 'panel' && k !== 'asphalt' && k !== 'dirt' && k !== 'leaf' && k !== 'cloth' && k !== 'china'; me.receiveShadow = k !== 'glow'; this.group.add(me); }
+    for (const k in this.batches) { yield; const list = this.batches[k].map(g => { for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(a)) g.deleteAttribute(a); return g; }); const me = new THREE.Mesh(mergeGeometries(list), m[k]); if (this.loose) this.tellLoose(me, list); if (k === 'wire') wireReady(me); me.castShadow = k !== 'wire' && k !== 'glow' && k !== 'flame' && k !== 'panel' && k !== 'asphalt' && k !== 'dirt' && k !== 'leaf' && k !== 'cloth' && k !== 'china'; me.receiveShadow = k !== 'glow'; this.group.add(me); }
     if (this.wins.length) this.group.add(windowMesh(this.wins, m.win)); if (this.stains.length) this.group.add(windowMesh(this.stains.map(o => ({ ...o, x: o.x + o.nx * .006, z: o.z + o.nz * .006, k: 0, s: 0 })), m.stain)); litterMeshes(this.spots, this.E, this.group);
     this.batches = {}; if (this.drive) for (let q = this.drive.x0 + 6; q < this.drive.x1; q += 17) this.put('manhole', q, this.drive.z + 1.1, { y: -.045, loose: true });
     /* nothing lies half in a kerb: it is moved to the side it is mostly on */ for (const o of this.putList) if (o.loose && !(o.y > .3) && ['tyre', 'tray', 'carton', 'bag'].includes(o.k)) for (const [kx, kz0, L, al] of this.kerbs) { const kz = kz0 + (this.kerbBend?.(o.x, kz0) || 0), d = al ? o.z - kz : o.x - kx, t = al ? o.x - kx : o.z - kz, r = o.k === 'tyre' ? .52 : .36; if (Math.abs(t) < L / 2 + r && Math.abs(d) < r) { const m = Math.sign(d || 1) * r; if (al) o.z = kz + m; else o.x = kx + m; } }

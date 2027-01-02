@@ -49,12 +49,14 @@ export function dumpsterParts(color = '#2d5a3c', seed = 1) {
 }
 /* concrete road barrier, length along x: .55 m foot, 1 m tall, worn round edges and knocked corners */
 export function barrierParts(len = 3, seed = 1) {
+  const TONE = new THREE.Color('#d2cbbd').multiplyScalar(.86 + hs(seed, 4, 9) * .26), metres = (g, a) => { const p = g.attributes.position, u = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) u.set([(a ? p.getZ(i) : p.getX(i) + seed * .37) * .33, (p.getY(i) + (a ? 0 : Math.abs(p.getZ(i)))) * .33], i * 2); g.setAttribute('uv', new THREE.BufferAttribute(u, 2)); };
   const out = [], n = Math.max(1, Math.round(len / 3)), L = len / n - (n > 1 ? .02 : 0), half = [[.0, 1], [.088, .998], [.108, .985], [.116, .962], [.128, .72], [.141, .44], [.152, .37], [.172, .31], [.252, .165], [.268, .13], [.272, .07], [.27, 0]], run = [0]; for (let i = 1; i < half.length; i++) run.push(run[i - 1] + Math.hypot(half[i][0] - half[i - 1][0], half[i][1] - half[i - 1][1]));
   for (let q = 0; q < n; q++) {
     const cx = (q - (n - 1) / 2) * len / n, o = seed * 3.7 + q * 5.3, xs = [0, .006, .02, .045], m = Math.max(6, Math.round(L * 7)); for (let i = 1; i < m; i++) xs.push(.045 + (L - .09) * i / m); xs.push(L - .045, L - .02, L - .006, L);
     const P = (i, j, s) => { const x = xs[i], e = Math.min(x, L - x), [z0, y0] = half[j], bite = sm(.62, .8, n3(x * 3.1 + o, 1.5 + s, 3)) * (.02 + .03 * n3(x * 11 + o, s, 1)), end = .022 * (1 - Math.sqrt(1 - (1 - cl(e / .045)) ** 2)), corner = sm(.12, 0, e) * hs(seed + q, x < L / 2 ? 1 : 2, 5) * .05, k = j > 0 && j < 4 ? (bite + corner) * (j === 2 ? 1 : .6) : j > 7 && j < 11 ? bite * .5 : 0; let z = z0 - (j ? end : 0) - k, y = y0 - (j < 4 ? end + k * .9 : 0); z += (n3(x * 6 + o, y0 * 7, s * 3) - .5) * .008 * (j ? 1 : 0); return [cx - L / 2 + x, Math.max(0, y), s * Math.max(0, z)]; };
-    for (const s of [-1, 1]) { const g = grid(xs.length - 1, half.length - 1, (i, j) => P(i, j, s), (i, j) => [((xs[i] + o) / 2.4) * 1024 * s, 441 + run[j] / run[run.length - 1] * 413], s > 0); out.push([g, 'pwood', '#fff']);
-      for (const e of [0, 1]) out.push([grid(1, half.length - 1, (i, j) => { const p = P(e ? xs.length - 1 : 0, j, s); return i ? p : [p[0], p[1], 0]; }, (i, j) => [i * half[j][0] * 427 + 60 + e * 400, 441 + run[j] / run[run.length - 1] * 413], (s > 0) === (e === 0)), 'pwood', '#e9e6e0']); }
+    for (const s of [-1, 1]) { const g = grid(xs.length - 1, half.length - 1, (i, j) => P(i, j, s), () => [0, 0], s > 0); metres(g, 0); out.push([g, 'conc', TONE]);
+      for (const e of [0, 1]) out.push([grid(1, half.length - 1, (i, j) => { const p = P(e ? xs.length - 1 : 0, j, s); return i ? p : [p[0], p[1], 0]; }, () => [0, 0], (s > 0) === (e === 0)), 'conc', TONE]); metres(out.at(-1)[0], 2); }
+    /* slots at the foot for water and for the forks, eyes on top to lift it by */ for (const u of [-.27, .27]) { const g = new THREE.BoxGeometry(.34, .075, .548); g.translate(cx + u * L, .0375, 0); out.push([g, 'paint', '#14120f']); } for (const u of [-.3, .3]) { const g = new THREE.TorusGeometry(.035, .008, 5, 8, Math.PI); g.translate(cx + u * L, .985, 0); out.push([g, 'steel', '#6a5646']); }
   } return out;
 }
 /* old tyres lying in a pile, .23 m each */

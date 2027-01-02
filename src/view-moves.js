@@ -39,7 +39,7 @@ HAND.rpg = { at: [-.005, .035, .03, .03], b: 1.2, u: 1.2, l: .2, r: 1.2, w: 9.5,
 /* reload, per gun. at/r: where the palm holds the magazine and how the wrist turns. top: what the magazine turns about. pop: how it breaks free, off: the way it leaves,
    rock: how far it tips. rack: where the palm lies on the slide or handle, pull: which way that goes. pose: gun while the magazine is out [x, y, z, pitch, yaw, roll], rp: while racking */
 export const PUMP = .085; // metres the fore-end slides
-const LD = {
+export const LD = {
   switchy: { at: [-.012, -.197, .046], r: [1.08, -.42, -.18], top: [0, -.05, .015], pop: [0, -.045, .008], off: [-.1, -.32, .1], rock: 0, rack: [0, .037, .02], pose: [-.055, .1, -.03, .4, .16, -.42], rp: [-.05, .05, -.03, .12, .22, .12] },
   babyblue: { at: [.024, -.1, .046], r: [1.08, -.42, -.18], top: [0, -.05, .015], pop: [0, -.05, .009], off: [-.1, -.32, .1], rock: 0, rack: [0, .037, .02], pose: [-.055, .1, -.03, .4, .16, -.42], rp: [-.05, .05, -.03, .12, .22, .12] },
   taco: { at: [.01, -.11, -.1], r: [1.08, -.42, -.18], top: [0, .002, -.106], pop: [0, -.03, 0], off: [-.09, -.32, .1], rock: -.5, rack: [.036, .043, -.028], pose: [-.035, .035, 0, .2, .1, -.3], rp: [-.045, .01, .01, .13, .12, .42] },

@@ -45,7 +45,7 @@ const B = o => o; // a building, see xBuild
 const row = (x0, z0, x1, z1, o) => ({ x0, z0, x1, z1, ...o });
 export const CITY = [
   { id: 'towers', name: 'Food Stamp Towers', rich: 1, b: [-240, -165, -172, -74], start: [-210, -120], *f(W) {
-    yield* W.xStreets(['conc', '#a59a86'], [[-222, -146, -198, -98]]); yield; lawn(W, [-222, -146, -198, -98]); yield;
+    yield* W.xStreets(['conc', '#a59a86'], [[-222, -146, -198, -98]]); yield;
     yield* W.xBuildIt(row(-236, -161, -186, -147, { n: 3, up: 3, use: 'flat', tint: '#a5796a', doors: [['s', -221, 1.5], ['s', -201, 1.5]], stairs: [[-1, 1], [-1, -1]], floor: ['tile', 'wood'] })); yield;
     yield* W.xBuildIt(row(-236, -141, -223, -97, { n: 3, up: 2, use: ['flat', 'squat', 'flat'], tint: '#9a6a5a', doors: [['e', -131, 1.5], ['e', -106, 1.5]], stairs: [[-1, 1], [-1, -1]], broken: .45 })); yield;
     yield* W.xBuildIt(row(-197, -141, -184, -97, { n: 3, up: 2, use: 'flat', tint: '#b08a72', doors: [['w', -127, 1.5], ['e', -112, 1.5]], stairs: [[-1, -1], [1, 1]] })); yield;
@@ -95,7 +95,7 @@ export const CITY = [
     W.car(-139, -30, .02, '#5a1016', true); yield; W.car(-128, -8, PI / 2, '#8b8570'); yield; W.van(-141, 6, 0, '#d8d8d4', true); yield; W.dtTree(-136, -40, 1.1); yield; W.dtTree(-130, -22, 1); yield; W.dtTree(-142, -14, 1.2); yield; W.dtBench(-138, -20, 0); yield; W.xYard(-148, -47, -122, 12, 14); yield; W.fence(-148, 1, -136, 1, 2.6); yield; W.dtPallets(-128, 32, 7); yield; W.crate(-128, 36); yield; W.dtKiosk?.(-104.8, -3.4, 1); yield; W.dtShelter(-104.6, 36, 1, W.T(['BAIL', 'BONDS'], { w: 256, h: 384, bg: '#7d1f1a', fg: '#ffd64a' }), '#7d1f1a'); yield;
   } },
   { id: 'motel', name: 'Motel 6ix', rich: 2, b: [-90, -74, 52, -6], start: [-36, -20], *f(W) {
-    yield* W.xStreets(['conc', '#a89e8c'], [[-54, -42, -20, -16]]); yield; lawn(W, [-54, -42, -20, -16]); yield;
+    yield* W.xStreets(['conc', '#a89e8c'], [[-54, -42, -20, -16]]); yield;
     yield* W.xBuildIt(row(-72, -61, -22, -46, { n: 4, up: 1, style: 'loft', use: 'hotel', tint: '#b59a84', doors: [['n', -47, 2.4], ['s', -39, 1.6], ['w', -53.5, 1.5]], stairs: [[-1, -1], [-1, 1]], floor: ['tile', 'wood'] })); yield; W.xSign('MOTEL 6IX', -47, 3.25, -61, 9, 'n', '#ff5a36'); yield;
     yield* W.xBuildIt(row(-72, -40, -58, -16, { n: 3, up: 1, style: 'loft', use: 'hotel', tint: '#b59a84', doors: [['e', -28, 1.5], ['w', -24, 1.6]], stairs: [[1, 1]] })); yield;
     yield* W.xBuildIt(row(-46, -35, -34, -24, { n: 1, plan: 'open', use: 'diner', gf: 'shop', mat: 'conc', tint: '#8f8c80', doors: [['w', -29, 1.6], ['e', -31, 1.6]], stairs: [], pillars: false, floor: 'tile' })); yield; for (const [x, z] of [[-51, -39], [-24, -38], [-50, -20], [-28, -20], [-22, -29]]) W.dtTree(x, z, 1.15, false); yield; for (const [x, z, w, d] of [[-51, -30, 1.3, 7], [-40, -39.5, 8, 1.3], [-29, -26, 1.3, 6]]) W.dtBush(x, z, w, d, .95); yield; W.dtBench(-31, -30, PI / 2); yield; W.dtBench(-40, -21.5, 0); yield;
@@ -122,7 +122,7 @@ export const CITY = [
     W.xPanel(-239.6, 64, -239.6, 165); yield; W.xPanel(-240, 164.6, -178, 164.6); yield; W.xBack(-254, 68, -243, 110, 'e', 4); yield; W.xBack(-254, 112, -243, 165, 'e', 5); yield; W.xBack(-238, 168, -196, 178, 'n', 4); yield; W.xStop(-172, 165, false, 10); yield; W.xBack(-190, 168, -154, 178, 'n', 4); yield; void E; yield;
   } },
   { id: 'courts2', name: 'Overtime Courts', rich: 1, b: [-172, 54, -90, 165], start: [-134, 94], *f(W) {
-    yield* W.xStreets(['conc', '#a59a86'], [[-146, 118, -124, 158]]); yield; lawn(W, [-146, 118, -124, 158]); yield;
+    yield* W.xStreets(['conc', '#a59a86'], [[-146, 118, -124, 158]]); yield;
     yield* W.xBuildIt(row(-162, 67, -136, 88, { n: 1, roof: true, plan: 'open', use: 'market', gf: 'shop', mat: 'conc', tint: '#aaa393', doors: [['n', -149, 2.2], ['e', 78, 1.6], ['s', -157, 1.4]], stairs: [[1, 1]], floor: 'tile' })); yield; W.xSign('99 CENT-ISH FOODS', -149, 3.25, 67, 10, 'n', '#ffe14d'); yield;
     yield* W.xBuildIt(row(-130, 67, -108, 93, { n: 2, plan: ['open', 'hall'], use: ['cars', 'office'], gf: 'shop', mat: 'conc', tint: '#8d9498', doors: [['n', -119, 3], ['e', 80, 1.8], ['w', 87, 1.4]], stairs: [[-1, 1]], roof: true, floor: ['tile', 'wood'] })); yield; W.xSign('BUY HERE CRY HERE', -119, 3.3, 67, 10, 'n', '#ff4545'); yield; W.xSign('BUY HERE CRY HERE', -108, 3.3, 80, 10, 'e', '#ff4545'); yield;
     yield* W.xBuildIt(row(-162, 99, -108, 112, { n: 3, up: 2, use: 'flat', tint: '#a5796a', arch: [-137, -133], doors: [['s', -152, 1.4], ['n', -121, 1.4]], stairs: [[-1, -1], [1, 1]] })); yield; yield* W.xBuildIt(row(-162, 117, -149, 161, { n: 3, up: 2, use: ['flat', 'flat', 'squat'], tint: '#9a6a5a', doors: [['e', 133, 1.5], ['w', 148, 1.5]], stairs: [[-1, 1], [-1, -1]] })); yield; yield* W.xBuildIt(row(-121, 117, -108, 161, { n: 3, up: 2, use: 'flat', tint: '#b08a72', doors: [['w', 143, 1.5], ['e', 127, 1.5]], stairs: [[1, 1], [1, -1]] })); yield;

@@ -3,7 +3,7 @@
 // state() says how much of everything there is at a moment, make() puts the drops and flakes into the scene, draw() changes light and haze once a frame, sound() is heard.
 import * as THREE from 'three';
 import { kit } from './audio.js';
-import { roofed, _test as AMB } from './ambience.js';
+import { roofed } from './ambience.js';
 import { nightly, GROUND } from './ex-sky.js';
 import { phone } from './touch.js';
 const { sin, cos, min, max, floor, abs, exp, PI } = Math, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, mix = (a, b, k) => a + (b - a) * k, soft = k => (k = clamp(k), k * k * (3 - 2 * k)), RAID = 45 * 60;
@@ -127,12 +127,22 @@ function roll(K, near, k) { // thunder: a crack when it is close, then a long un
   const rate = 22050, n = rate * (near ? 7 : 9) | 0, b = K.ctx.createBuffer(1, n, rate), d = b.getChannelData(0), R = rnd(31 + k * 7 + near), hits = Array.from({ length: 9 }, (_, i) => [i ? R() * 4.2 : 0, .35 + R() * 1.1, i ? .25 + R() * .75 : 1]); let a = 0, c = 0, e = 0, q = 0, top = 0;
   for (let i = 0; i < n; i++) { const t = i / rate, x = R() * 2 - 1; if (!(i & 31)) { q = 0; for (const [at, w, g] of hits) if (t > at) q += g * min(1, (t - at) * (near ? 40 : 7)) * exp(-(t - at) / w); q *= 1 - soft((t - n / rate + 2) / 2); } a += (x - a) * .012; c += (a - c) * .03; e += (x - e) * .22; const v = (c * 9 + a * 1.6) * q + (near ? e * exp(-t * 5.5) * (t < .5 ? .5 + .5 * abs(sin(t * 61) * sin(t * 23)) : 1) * .5 : 0); d[i] = v; top = max(top, abs(v)); } for (let i = 0; i < n; i++) d[i] *= .9 / top; return b;
 }
+// rain is noise and nothing else: a soft wide hiss, a low body under it and a great many tiny dull ticks. Nothing in it may have a pitch, or it whistles
+export function rainBed(rate, sec, R) {
+  const n = rate * sec | 0, x = rate * .5 | 0, N = n + x, out = []; for (let c = 0; c < 2; c++) {
+    const d = new Float32Array(N), A = 1 - exp(-6.283 * 5200 / rate), B = 1 - exp(-6.283 * 700 / rate), C = 1 - exp(-6.283 * 260 / rate); let a = 0, a2 = 0, b = 0, e = 0, e2 = 0, g = 1, to = 1;
+    for (let i = 0; i < N; i++) { if (!(i % (rate >> 1))) to = .86 + R() * .28; g += (to - g) * 3e-5; const w = R() * 2 - 1; a += (w - a) * A; a2 += (a - a2) * A; b += (a2 - b) * B; e += (w - e) * C; e2 += (e - e2) * C; d[i] = ((a2 - b) * .5 + e2 * 1.1) * g; }
+    for (let k = sec * 260 | 0; k--;) { const at = R() * (N - 900) | 0, L = rate * (.0015 + R() ** 2 * .007) | 0, q = .12 + R() * .5, v = R() ** 5 * .9 + .05; let p = 0, h = 0; for (let i = 0; i < L * 4; i++) { const w = R() * 2 - 1; p += (w - p) * q; h += (p - h) * .06; d[at + i] += (p - h) * v * min(1, i / 6) * exp(-i / L); } }
+    const o = d.slice(0, n); for (let i = 0; i < x; i++) { const k = i / x; o[i] = d[i] * Math.sqrt(k) + d[n + i] * Math.sqrt(1 - k); } out.push(o);
+  }
+  let m = 0; for (const o of out) for (const v of o) m += v * v; m = .11 / Math.sqrt(m / (n * 2)); for (const o of out) for (let i = 0; i < n; i++) o[i] = max(-1, min(1, o[i] * m)); return out;
+}
 function begin(K) {
   const { ctx } = K, g = (v, to) => { const n = ctx.createGain(); n.gain.value = v; if (to) n.connect(to); return n; }, fl = (type, f, q, to) => { const n = ctx.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; n.connect(to); return n; };
   if (!bank.hiss) { const b = bank.hiss = ctx.createBuffer(2, ctx.sampleRate * 5, ctx.sampleRate), n = b.length, f = 4000; for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; for (let i = 0; i < f; i++) { const k = i / f; d[i] = d[i] * Math.sqrt(k) + d[n - f + i] * Math.sqrt(1 - k); } } b.end = (n - f) / ctx.sampleRate; }
   const all = g(1, K.amb), lid = fl('lowpass', 18000, .5, all), run = (b, to, end) => { const n = ctx.createBufferSource(); n.buffer = b; n.loop = true; if (end) n.loopEnd = end; n.connect(to); n.start(0, Math.random() * 3); src.push(n); return n; }, src = [];
-  const s = S = { K, all, lid, src, run, rain: g(0, lid), wash: g(0, lid), air: g(0, lid), howl: g(0, lid) }; s.hi = fl('bandpass', 2600, .35, s.wash); s.lo = fl('lowpass', 420, .5, s.air); s.ho = fl('bandpass', 520, 3.2, s.howl); for (const f of [s.hi, s.lo, s.ho]) run(bank.hiss, f, bank.hiss.end);
-  if (bank.rain) run(bank.rain, s.rain); else if (!making) { making = true; AMB.make(K, 'bed', 'rain').then(b => { bank.rain = b; if (S) S.run(b, S.rain); }).catch(e => console.warn('rain sound', e)).finally(() => { making = false; }); }
+  const s = S = { K, all, lid, src, run, rain: g(0, lid), wash: g(0, lid), air: g(0, lid), howl: g(0, lid) }; s.hi = fl('bandpass', 2600, .35, s.wash); s.lo = fl('lowpass', 420, .5, s.air); s.ho = fl('bandpass', 420, .8, s.howl); for (const f of [s.hi, s.lo, s.ho]) run(bank.hiss, f, bank.hiss.end);
+  if (bank.rain) run(bank.rain, s.rain); else if (!making) { making = true; new Promise(q => setTimeout(q, 30)).then(() => { const [l, q] = rainBed(32000, 9, Math.random), b = K.ctx.createBuffer(2, l.length, 32000); b.copyToChannel(l, 0); b.copyToChannel(q, 1); return b; }).then(b => { bank.rain = b; if (S) S.run(b, S.rain); }).catch(e => console.warn('rain sound', e)).finally(() => { making = false; }); }
 }
 function end() { const s = S; if (!s) return; S = null; s.all.gain.setTargetAtTime(0, s.K.ctx.currentTime, .1); setTimeout(() => { for (const n of s.src) try { n.stop(); n.disconnect(); } catch { } s.all.disconnect(); }, 700); }
 let tick = 0, heard = -1;
@@ -141,7 +151,7 @@ export function sound(G, dt, hold) {
   // thunder comes as late as it is far away
   if (s.bolts.length) { if (bank.roll.length < 4) bank.roll.push(roll(K, bank.roll.length % 2, bank.roll.length)); else if (heard >= 0 && s.t - heard < 1) for (const [a, d, pan, r] of s.bolts) { const at = a + d / 340; if (at > heard && at <= s.t) clap(K, d, pan, r); } } heard = s.t;
   if (!want && !S) return; if (!S) begin(K); if ((tick -= dt) > 0) return; tick = .1; const t = K.ctx.currentTime, l = G.locals[0], i = l && (on?.inside(l.x, l.y + 1.5, l.z) > .2 || roofed(G.world, l.x, l.y + 1.2, l.z)) ? 1 : 0, to = (p, v, k = .25) => p.setTargetAtTime(v, t, k), gu = s.wind * gust(s.t), w = clamp((s.wind - .15) * 1.3) * (.35 + gu);
-  to(S.lid.frequency, i ? 900 : 18000); to(S.all.gain, i ? .55 : 1); to(S.rain.gain, .55 * s.rain ** .7); to(S.wash.gain, .05 * s.rain ** 1.6); to(S.air.gain, .34 * w); to(S.howl.gain, .1 * w * w * (i ? 1.6 : 1)); to(S.lo.frequency, 180 + 520 * gu, .4); to(S.ho.frequency, 330 + 420 * gu + 40 * sin(s.t * 2.3), .4); if (!want) { S.idle = (S.idle || 0) + .1; if (S.idle > 2) end(); } else S.idle = 0;
+  to(S.lid.frequency, i ? 900 : 18000); to(S.all.gain, i ? .55 : 1); to(S.rain.gain, .55 * s.rain ** .7); to(S.wash.gain, .05 * s.rain ** 1.6); to(S.air.gain, .34 * w); to(S.howl.gain, .07 * w * w * (i ? 1.4 : 1)); to(S.lo.frequency, 180 + 520 * gu, .4); to(S.ho.frequency, 300 + 260 * gu, .9); if (!want) { S.idle = (S.idle || 0) + .1; if (S.idle > 2) end(); } else S.idle = 0;
 }
 function clap(K, d, pan, r) { const near = d < 1100 ? 1 : 0, { ctx } = K, n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), p = ctx.createStereoPanner(); n.buffer = bank.roll[near + (r > .5 ? 2 : 0)]; n.playbackRate.value = .85 + r * .3; f.type = 'lowpass'; f.frequency.value = max(160, 6000 * exp(-d / 900)); g.gain.value = 2.6 / (1 + d / 1100); p.pan.value = pan * .6; n.connect(f); f.connect(g); g.connect(p); p.connect(inn > .5 && S ? S.lid : K.amb); n.onended = () => p.disconnect(); n.start(); claps++; }
 let claps = 0; export const _test = { get S() { return S; }, get claps() { return claps; }, get P() { return P; }, bank, roll, KIND, U };

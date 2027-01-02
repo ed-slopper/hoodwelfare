@@ -26,6 +26,12 @@ export function tune(g, w) {
   w.traverse(o => { if (!o.isInstancedMesh || Array.isArray(o.material) || o.userData.twin) return; const m = o.material, k = !!o.instanceColor; if (!plain.has(m) && !(twins.get(m)?.k !== undefined && twins.get(m).k !== k)) { if (!twins.has(m)) twins.set(m, { k }); return; }
     const q = twins.get(m) || twins.set(m, { k: undefined }).get(m), n = k ? 'c' : 'i'; if (!q[n]) { q[n] = m.clone(); rank.set(q[n], m.id); q[n].onBeforeCompile = m.onBeforeCompile; q[n].customProgramCacheKey = m.customProgramCacheKey; } o.material = q[n]; o.userData.twin = true; });
 }
+// Walls, streets and props never move, but three.js works out the place of every one of them again for every picture. In a piece of map that is built where it stands, only what has been moved is looked at. Near and far holders (isNear) see to themselves
+export function still(g) {
+  const at = (o, s) => { const p = o.position, q = o.quaternion; return p.x === 0 && p.y === 0 && p.z === 0 && q.x === 0 && q.y === 0 && q.z === 0 && s.x === 1 && s.y === 1 && s.z === 1; };
+  g.updateMatrixWorld = function (force) { if (!at(this, this.scale)) { for (const c of this.children) c.calm = false; return Object.getPrototypeOf(this).updateMatrixWorld.call(this, force); } if (!this.calm) { this.updateMatrix(); this.updateWorldMatrix(false, false, true); this.calm = true; force = true; for (const c of this.children) c.calm = false; }
+    for (const c of this.children) { if (c.isMesh && !c.children.length) { if (at(c, c.scale)) { if (c.calm) continue; c.calm = true; } else c.calm = false; } c.updateMatrixWorld(force); } };
+}
 // The big pieces of the map go into the depth picture first. After that the costly shader runs once for every spot on screen, for what is really in front, not for every wall behind it
 const DF = [0, 1, 2].map(side => new THREE.MeshBasicMaterial({ colorWrite: false, side, polygonOffset: true, polygonOffsetFactor: .5, polygonOffsetUnits: 2 })), D = new THREE.Scene(); D.matrixWorldAutoUpdate = false; let pairs = [];
 export function occluders(w) {

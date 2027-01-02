@@ -8,15 +8,15 @@ import './plaza-kit.js';
 import { K } from './kave-dress.js';
 import { pines, ferns, landMat } from './ex-trees.js';
 import { roofBits } from './ex-roof.js';
+import { crown } from './ex-mass.js';
 import { phone } from './touch.js';
 import { carParts } from './cars.js';
 import { NEW, shopShelf, clothesRack } from './ex-things.js';
+import { survey, shell, corridor, finish, small, fine, holed, FILLS } from './ex-rooms.js';
 const CARS = new Map();
 export const PI = Math.PI, FH = 3.42, V = (x, y, z) => new THREE.Vector3(x, y, z), pk = (R, a) => a[Math.floor(R() * a.length)];
 export const seed = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const T = .3, STAIR = 6.5, RUN = .28, dark = (c, k) => new THREE.Color(c).multiplyScalar(k).getStyle();
-// what is left of a rectangle [a, b, c, d] once the holes are cut out of it
-const holed = (r, H) => H.reduce((L, h) => L.flatMap(([a, b, c, d]) => { if (h[0] >= c || h[2] <= a || h[1] >= d || h[3] <= b) return [[a, b, c, d]]; const o = [], x0 = Math.max(a, h[0]), x1 = Math.min(c, h[2]); if (h[0] > a) o.push([a, b, h[0], d]); if (h[2] < c) o.push([h[2], b, c, d]); if (h[1] > b) o.push([x0, b, x1, h[1]]); if (h[3] < d) o.push([x0, h[3], x1, d]); return o; }), [r]);
 // smooth noise for the ground
 const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 export const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; };
@@ -59,12 +59,14 @@ class House {
       if (h) { wall(m - w / 2, m + w / 2, h, FH); for (const e of [-1, 1]) B('paint', m + e * w / 2 - .06, m + e * w / 2 + .06, -.04, T + .04, 0, h, dark(trim, .55)); B('paint', m - w / 2 - .06, m + w / 2 + .06, -.04, T + .04, h - .02, .12, dark(trim, .55)); B('conc', m - w / 2, m + w / 2, -.35, T, 0, .03, '#8b8375'); if (w > 1.1 && w < 2 && E() < .7) this.leaf(s, c, q, m, w, h, y); }
       p = m + w / 2;
     }
+    if (b - a > 8 && !(this.o.gf === 'shop' && !f)) { const all = [a, ...wins.map(u => u), b].sort((x, z) => x - z); for (let i = 1; i < all.length - 2; i++) { const m = (all[i] + all[i + 1]) / 2; if (all[i + 1] - all[i] < W + .7 || ops.some(d => Math.abs(d[0] - m) < d[1] / 2 + .5)) continue; B(mat, m - .24, m + .24, -.1, .02, f ? 0 : .32, FH - (f ? .2 : .52), tint); } for (const e of [a + .3, b - .3]) if (!ops.some(d => Math.abs(d[0] - e) < d[1] / 2 + .4) && !wins.some(u => Math.abs(u - e) < W / 2 + .4)) B(mat, e - .3, e + .3, -.1, .02, f ? 0 : .32, FH - (f ? .2 : .52), tint); }
     if (lng || true) { B('conc', a, b, -.06, .1, FH - .2, .2, trim); if (!f) B('conc', a, b, -.05, .1, 0, .32, dark(trim, .72)); }
   }
   // the door itself, swung open against the wall
   leaf(s, c, q, m, w, h, y) { const C = pk(this.E, ['#3f4a44', '#5a3a30', '#4a4f57', '#6a5a44']), e = this.E() < .5 ? -1 : 1, a = m + e * w / 2; this.W.doorL.push({ ax: (s[0] === 'v') === this.al, L: a - e * .06, N: c - q * (T - .03), s: -e, n: -q, w: w - .12, h: h - .04, y: y + .025 + (this.W.upBy || 0), c: C, look: this.kindOf(true, m) }); }
   kindOf(out, m) { const u = this.use0 ??= [].concat(this.o.use || 'flat')[0], k = Math.abs(Math.round(m * 7)) % 3; return /shack/.test(u) ? 'plank' : /flat|hotel|squat|diner|guest/.test(u) ? out ? 'entry' : 'door' : /bunk|boil|ware|garage|shell|mill/.test(u) ? 'steel' : out || k ? 'vision' : 'door'; }
   window(s, f, u, W, lo, hi, B, col, q) {
+    (this.wa ??= []).push([s, f, u, W]);
     const E = this.E, r = E(), F = '#4d4f4e', br = this.o.broken ?? .3; for (const e of [-1, 1]) B('steel', u + e * (W / 2 - .03) - .03, u + e * (W / 2 - .03) + .03, .06, .16, lo, hi - lo, F); B('steel', u - W / 2, u + W / 2, .06, .16, hi - .06, .06, F); B('steel', u - W / 2, u + W / 2, .06, .16, lo, .05, F); if (W > 1.9) B('steel', u - .025, u + .025, .08, .14, lo, hi - lo, F); else B('steel', u - W / 2, u + W / 2, .08, .14, lo + (hi - lo) * .5, .04, F);
     if (r < br * .55) { Object.assign(col(u - W / 2, u + W / 2, lo, hi), { see: true, win: 1 }); return; } // smashed, nothing left of it
     if (r < br) { let y = lo + .04; while (y < hi - .2) { const h = .17 + E() * .07, a = E() * .1, b = E() * .1, c = pk(E, ['#9a8262', '#86704f', '#a89070']); /* only the top ones still hang there: somebody went in before you */ if (y > hi - .5) B('wood', u - W / 2 - .08 + a, u + W / 2 + .08 - b, .02, .05, y, h, c); y += h + (E() < .18 ? .22 : .015); } Object.assign(col(u - W / 2, u + W / 2, lo, hi), { see: true, win: 1 }); return; }
@@ -96,7 +98,7 @@ class House {
       for (const q of this.stairs) if (f < this.n - 1 || o.roof) this.flight(q, y, lane(q), foot(q), n14, f > 0); yield; if (f) for (const q of this.stairs) this.rail(q, y, lane(q), hole(q), f < this.n - 1 || o.roof); yield;
     }
     if (!o.gable && !o.frame) for (let i = 0; i < 3; i++) { const s = 'nsew'[E() * 4 | 0], ns = s === 'n' || s === 's', L = ns ? o.x1 - o.x0 : o.z1 - o.z0, u = 2 + E() * (L - 4); W.tag('', s === 'e' ? o.x1 + .012 : s === 'w' ? o.x0 - .012 : o.x0 + u, 1.2 + E() * .7, s === 's' ? o.z1 + .012 : s === 'n' ? o.z0 - .012 : o.z0 + u, 1.2 + E() * 1.3, { n: PI, s: 0, e: PI / 2, w: -PI / 2 }[s]); yield; }
-    const all = [this.u0, this.v0, this.u1, this.v1], hs = o.roof ? this.stairs.map(hole) : [], H = this.H; this.slab(all, hs, H + .12); yield; if (o.up) { const [x, z] = [(o.x0 + o.x1) / 2, (o.z0 + o.z1) / 2]; W.dtBlock(x, z, o.x1 - o.x0, o.z1 - o.z0, { y0: H + .1, base: H + .35, n: o.up, fh: 3.05, style: o.style || 'walkup', tint: this.tint, mat: this.mat, sides: 'nsew', gf: '', trim: this.trim, lit: .1 }); yield; roofBits(W, x, z, o.x1 - o.x0, o.z1 - o.z0, H + .35 + o.up * 3.05 + .4, this.tint); yield; return this; yield; }
+    const all = [this.u0, this.v0, this.u1, this.v1], hs = o.roof ? this.stairs.map(hole) : [], H = this.H; this.slab(all, hs, H + .12); yield; if (o.up) { crown(W, o, H, this.tint, this.mat, this.trim); yield; return this; yield; }
     if (o.gable) { W.gable((o.x0 + o.x1) / 2, (o.z0 + o.z1) / 2, o.x1 - o.x0, o.z1 - o.z0, H + .12, o.gable, o.x1 - o.x0 >= o.z1 - o.z0, o.roofTint || '#4a4d4a', this.tint); yield; return this; yield; }
     for (const R of holed([this.u0 + .2, this.v0 + .2, this.u1 - .2, this.v1 - .2], hs)) this.box('asphalt', ...R, H + .12, .02, '#7d7b78'); yield;
     // edge of the roof
@@ -115,7 +117,7 @@ class House {
   rail(q, y, [a, b], h, more) { const v = q.s < 0 ? b : a, end = q.dir > 0 ? [h[0], h[2] - .05] : [h[0] + .05, h[2]], [x0, z0] = this.xz(end[0], v), [x1, z1] = this.xz(end[1], v); for (const k of [.5, 1]) this.W.limb(V(x0, y + k, z0), V(x1, y + k, z1), .022, .022, '#4a4f50', 'steel'); for (let i = 0; i <= 4; i++) this.W.limb(V(x0 + (x1 - x0) * i / 4, y, z0 + (z1 - z0) * i / 4), V(x0 + (x1 - x0) * i / 4, y + 1, z0 + (z1 - z0) * i / 4), .016, .016, '#4a4f50', 'steel'); this.solid(end[0], v - .04, end[1], v + .04, y, y + 1.02).see = true; if (!more) { const u = q.dir > 0 ? h[0] : h[2]; this.solid(u - .04, a, u + .04, b, y, y + 1.02).see = true; const [p, r] = this.xz(u, a), [s, t] = this.xz(u, b); for (const k of [.5, 1]) this.W.limb(V(p, y + k, r), V(s, y + k, t), .022, .022, '#4a4f50', 'steel'); } }
   // a corridor with rooms
   *hall(f, rows, use, half, ops) {
-    const E = this.E, o = this.o, lv = [this.v0 + T, this.v1 - T], arch = !f && o.arch, use2 = ROOMS[use] || ROOMS.flat; let nr = 0; yield;
+    const E = this.E, o = this.o, lv = [this.v0 + T, this.v1 - T], arch = !f && o.arch, use2 = ROOMS[use] || ROOMS.flat, way = []; let nr = 0; yield; for (const s of ['u0', 'u1']) for (const e of ops[s]) way.push([this[s], e[0]]);
     for (const s of [-1, 1]) {
       const c = this.c + s * half, w = s < 0 ? lv[0] : lv[1], out = s < 0 ? 'v0' : 'v1'; if (Math.abs(w - c) < 1.2) continue; yield; const L = rows[s];
       L.forEach(([a, b, q], i) => {
@@ -123,11 +125,12 @@ class House {
         // between this room and the next. Now and then somebody knocked a hole through
         if (!last) { const nx = L[i + 1], thru = !q && !nx[2] && E() < .28, mid = (c + w) / 2; this.inner(false, b, Math.min(c, w), Math.max(c, w), f, thru ? [[mid + (E() - .5) * .8, 1.15]] : []); nx.hole = thru ? [b, mid] : null; }
         if (arch && i === 0 && q) return; const st = q && q !== 'arch'; let dr = null; if (st) this.inner(true, c, a, b, f, [[q.dir > 0 ? a + 1.1 : b - 1.1, 1.5], [q.dir > 0 ? b - .95 : a + .95, 1.3]]); else if (lobby) this.inner(true, c, a, b, f, [[m, b - a - .5]]); else { dr = m + (E() < .5 ? -1 : 1) * Math.max(0, (b - a) / 2 - 1.1) * E(); this.inner(true, c, a, b, f, [[o.wide ? m : dr, o.wide ? b - a - 1.2 : 1.15]]); }
-        if (st) return; const r = { f, u0: a + .1, u1: b - .1, v0: Math.min(c, w) + (s > 0 ? .1 : 0), v1: Math.max(c, w) - (s < 0 ? .1 : 0), doors: [] }; if (dr !== null) r.doors.push([dr, c]); if (L[i].hole) r.doors.push(L[i].hole); if (!last && L[i + 1].hole) r.doors.push(L[i + 1].hole); for (const e of ops[out]) if (!f && e[0] > a && e[0] < b) r.doors.push([e[0], w], [e[0], c]); const kind = lobby ? o.lobby || 'lobby' : use2[(nr++ + (o.seed || 0)) % use2.length]; this.fill(r, kind);
+        if (st) return; if (dr !== null) way.push([dr, c]); const r = { f, u0: a + .1, u1: b - .1, v0: Math.min(c, w) + (s > 0 ? .1 : 0), v1: Math.max(c, w) - (s < 0 ? .1 : 0), doors: [] }; if (dr !== null) r.doors.push([dr, c]); if (L[i].hole) r.doors.push(L[i].hole); if (!last && L[i + 1].hole) r.doors.push(L[i + 1].hole); for (const e of ops[out]) if (!f && e[0] > a && e[0] < b) r.doors.push([e[0], w], [e[0], c]); const kind = lobby ? o.lobby || 'lobby' : use2[(nr++ + (o.seed || 0)) % use2.length]; this.fill(r, kind);
       }); yield;
     }
     // the way through under the house is closed off from the rooms except for a door
     if (arch) for (const a of o.arch) this.inner(false, a, lv[0], lv[1], f, [[this.c, 1.2]]); yield;
+    if (!arch && half < 2) { const R = this.room({ f, u0: this.u0 + T, u1: this.u1 - T, v0: this.c - half + .08, v1: this.c + half - .08, doors: way }, 'corridor'); survey(R); corridor(R); yield; }
     const y = f * FH; for (let u = this.u0 + 3; u < this.u1 - 2; u += 7) if (!(arch && u > arch[0] - 1 && u < arch[1] + 1)) { const [x, z] = this.xz(u, this.c), on = E() < .5; this.W.box('paint', x, y + FH - .32, z, this.al ? 1.3 : .2, .08, this.al ? .2 : 1.3, '#a9a79c', false); yield; this.W.box('glow', x, y + FH - .35, z, this.al ? 1.2 : .1, .03, this.al ? .1 : 1.2, on ? '#f3ead2' : '#6b675c', false); yield; if (on) this.W.light(x, y + FH - .5, z, 0xffe2b8, 9); yield; if (E() < .4) this.W.junk(x + (E() - .5) * 1.2, z + (E() - .5) * 1.2, 1, .2); yield; }
   }
   // one big space. Its stairs stand open against the wall
@@ -138,7 +141,18 @@ class House {
     this.fill(r, use); yield;
   }
   // things in a room
-  fill(r, kind) { const [a, b] = this.xz(r.u0, r.v0), [c, d] = this.xz(r.u1, r.v1); const R = new Room(this.W, a, b, c, d, r.f * FH + (r.f ? .022 : .04), r.doors.map(q => this.xz(...q)), (r.no || []).map(n => { const [p, q] = this.xz(n[0], n[1]), [s, t] = this.xz(n[2], n[3]); return [p, q, s, t]; })); this.rooms.push([kind, R]); (this.o.fill?.[kind] || FILL[kind] || FILL.junk)(R, this.E, this.W); }
+  room(r, kind) { const [a, b] = this.xz(r.u0, r.v0), [c, d] = this.xz(r.u1, r.v1); const R = new Room(this.W, a, b, c, d, r.f * FH + (r.f ? .022 : .04), r.doors.map(q => this.xz(...q)), (r.no || []).map(n => { const [p, q] = this.xz(n[0], n[1]), [s, t] = this.xz(n[2], n[3]); return [p, q, s, t]; })); R.H = this; R.y0 = r.f * FH; R.E = seed(Math.round(a * 131 + b * 977 + r.f * 7919 + (this.W.upBy || 0) * 13)); this.rooms.push([kind, R]); return R; }
+  // what stands in it goes up first, then the walls that fit it
+  furnish(r, kind) { const R = this.room(r, kind); survey(R); (this.o.fill?.[kind] || FILL[kind] || FILL.junk)(R, R.E, this.W); shell(R, kind, r.big); finish(R, kind, r.big); }
+  // a bathroom as big as a bedroom is two rooms: one to wash clothes in, then the bath. A hotel room has its bath in the corner by the door
+  fill(r, kind) {
+    const d = r.doors[0]; if (!d || r.big || !/^(wash|guest)$/.test(kind) || this.o.fill?.[kind]) return this.furnish(r, kind); const q = Math.abs(d[1] - r.v0) < .3 ? 1 : Math.abs(d[1] - r.v1) < .3 ? -1 : 0; if (!q) return this.furnish(r, kind);
+    const P = this.room({ ...r, no: [] }, kind), v0 = q > 0 ? r.v0 : r.v1, D = r.v1 - r.v0; this.rooms.pop(); survey(P); const S = e => P.sd[this.al ? e < 0 ? 'w' : 'e' : e < 0 ? 'n' : 's'], shut = (e, v) => ![...S(e).win, ...S(e).gap].some(w => w[0] < v + .3 && w[1] > v - .3) && !r.doors.some(o => Math.abs(o[0] - (e < 0 ? r.u0 : r.u1)) < .3 && Math.abs(o[1] - v) < .95), at = (v, k) => q > 0 ? [v0 + (k > 0 ? v + .1 : 0), k > 0 ? r.v1 : v0 + v - .1] : [k > 0 ? r.v0 : v0 - v + .1, v0 - (k > 0 ? v + .1 : 0)], own = (L, a, b) => L.filter(o => o[1] > a - .3 && o[1] < b + .3);
+    if (kind === 'wash') { const v = [2.1, 1.9, 2.35, 2.6, 2.85].find(v => D - v > 2 && shut(-1, v0 + q * v) && shut(1, v0 + q * v)); if (!v) return this.furnish(r, kind); const vc = v0 + q * v, du = d[0] > (r.u0 + r.u1) / 2 ? r.u0 + .85 : r.u1 - .85, [a, b] = at(v, 0), [c, e] = at(v, 1); this.inner(true, vc, r.u0 - .1, r.u1 + .1, r.f, [[du, .95]]); this.furnish({ ...r, v0: a, v1: b, doors: [...own(r.doors.filter(o => Math.abs(o[1] - v0) < v), a, b), [du, vc]] }, 'utility'); return this.furnish({ ...r, v0: c, v1: e, doors: [...r.doors.filter(o => Math.abs(o[1] - v0) > v), [du, vc]] }, 'wash'); }
+    const L = d[0] - .95 - r.u0, M = r.u1 - d[0] - .95, e = L > M ? -1 : 1, w = Math.min(2.5, Math.max(L, M) - .05), v = [2.3, 2.1, 2.55].find(v => D - v > 2.2 && shut(e, v0 + q * v)); if (w < 1.85 || !v || r.doors.some((o, i) => i && Math.abs(o[0] - (e < 0 ? r.u0 : r.u1)) < .3 && Math.abs(o[1] - v0) < v + .9)) return this.furnish(r, kind);
+    const ed = e < 0 ? r.u0 : r.u1, uc = ed - e * w, vc = v0 + q * v, dm = v0 + q * (v - .72), [a, b] = [Math.min(v0 - q * .1, vc + q * .08), Math.max(v0 - q * .1, vc + q * .08)]; this.inner(false, uc, a, b, r.f, [[dm, .9]]); this.inner(true, vc, Math.min(ed + e * .1, uc + e * .08), Math.max(ed + e * .1, uc + e * .08), r.f); const [g, h] = at(v, 0);
+    this.furnish({ ...r, u0: e < 0 ? r.u0 : uc + .1, u1: e < 0 ? uc - .1 : r.u1, v0: g, v1: h, doors: [[uc, dm]] }, 'wash'); this.furnish({ ...r, doors: [...r.doors, [uc, dm]], no: [[Math.min(ed, uc - e * .0) - (e < 0 ? 0 : .09), Math.min(v0, vc + q * .09), Math.max(ed, uc) + (e < 0 ? .09 : 0), Math.max(v0, vc + q * .09)]] }, kind);
+  }
 }
 /* ---------- a room and what stands in it ---------- */
 export class Room {
@@ -167,8 +181,8 @@ export const THING = {
 const W_ = F => F.W0; { const f = Room.prototype.face; Room.prototype.face = function (...a) { const F = f.apply(this, a), W = F.W0 = this.W, b = F.b; F.p = (u, y, o) => { const [x, z] = F.at(u, o); return [x, F.y + y, z]; };
   // s: a slab with a real front. r: round edges. flat: a picture lying down. Plain wood gets the grain of the sheet instead of floor boards
   F.s = (t, u, y, o, w, h, d, c, q) => { const [x, z] = F.at(u, o); W.stuff(t, x, F.y + y, z, F.ry + (q?.turn || 0) + (q?.back ? PI : 0), w, h, d, c, q); }; F.r = (u, y, o, w, h, d, r, c, m) => { const [x, z] = F.at(u, o); W.soft(x, F.y + y, z, F.ry, w, h, d, r, c, m); }; F.flat = (t, u, y, o, w, l, q = 0) => W.lying(t, ...F.p(u, y, o), F.ry + q, w, l);
-  F.b = (m, u, y, o, w, h, d, c, sol) => { if (m !== 'wood') return b(m, u, y, o, w, h, d, c, sol); F.s('top', u, y, o, w, h, d, c, { side: 'top' }); if (sol) F.col(u, o, w, h, d, y); }; return F; }; }
-Object.assign(THING, NEW);
+  F.b = (m, u, y, o, w, h, d, c, sol) => { if (!sol && m !== 'wood' && m !== 'brick') { const [x, z] = F.at(u, o); return W.lump(m, x, F.y + y, z, F.nx ? d : w, h, F.nx ? w : d, c); } if (m !== 'wood') return b(m, u, y, o, w, h, d, c, sol); F.s('top', u, y, o, w, h, d, c, { side: 'top' }); if (sol) F.col(u, o, w, h, d, y); }; F.R = this; F.dir = a[2]; F.fine = fn => fine(this, fn); return F; }; }
+Object.assign(THING, NEW); Object.assign(NEW, THING);
 const SIZE = { bed: [1.6, 2.05], mattress: [1.15, 1.85], drawers: [1.1, .5], closet: [1.25, .62], sofa: [2, .95], tv: [1.35, .5], table: [1.5, 1.6], kitchen: [2.7, .66], fridge: [.74, .7], bath: [1.72, .8], toilet: [.5, .72], sink: [.6, .46], desk: [1.5, 1.4], files: [1.5, .7], books: [1.3, .36], lockers: [2, .5], shelf: [2.3, .56], crates: [1.7, 1], pallet: [1.2, 1.08], barrels: [1.3, 1.25], bench: [2.25, .8], cot: [1.3, 2.05], medicine: [1.05, .5], counter: [3.1, 1.3], safe: [1, .9], vend: [1, .86], poster: [.65, .05], rack: [.66, .82], guns: [1.65, .6] };
 export const put = (R, L) => { const big = R.w * R.d; R.full ??= 0; for (const k of L.split(' ')) { const [w, d] = SIZE[k]; if (big < 60 && R.full + w * d > big * .2 && R.full) continue; const had = R.used.length; k === 'table' ? R.free(w, d, F => THING.table(F, R.E), 10, .5) || R.wall(w, d, F => THING.table(F, R.E)) : R.wall(w, d, F => THING[k](F, R.E)); if (R.used.length > had) R.full += w * d; } };
 const some = (E, L, n) => { const A = L.split(' '), o = []; while (o.length < n && A.length) o.push(A.splice(E() * A.length | 0, 1)[0]); return o.join(' '); };
@@ -179,7 +193,7 @@ export const rows = (R, w, d, gu, gv, fn, m = 1.2) => { const al = R.w >= R.d, A
 const FOOD = ['#a35a48', '#b9a468', '#5f7f8a', '#7d8a5a', '#8a5f7a', '#c4b48a', '#4f6a58', '#a87a4a'];
 export const gondola = shopShelf;
 export const ROOMS = {
-  flat: ['living', 'bedroom', 'cook', 'bedroom', 'wash', 'empty'], hotel: ['guest', 'guest', 'wash', 'guest', 'empty'], office: ['desks', 'desks', 'archive', 'meeting', 'server', 'staff'], school: ['class', 'class', 'staff', 'class', 'wc', 'archive'], clinic: ['ward', 'exam', 'exam', 'pharmacy', 'wc', 'desks'], police: ['desks', 'arms', 'lockers', 'archive', 'cell', 'desks'], store: ['stock', 'stock', 'desks', 'staff'], squat: ['empty', 'squat', 'squat', 'stock', 'empty'],
+  flat: ['living', 'bedroom', 'cook', 'bedroom', 'wash', 'empty'], hotel: ['guest', 'guest', 'utility', 'guest', 'empty'], office: ['desks', 'desks', 'archive', 'meeting', 'server', 'staff'], school: ['class', 'class', 'staff', 'class', 'wc', 'archive'], clinic: ['ward', 'exam', 'exam', 'pharmacy', 'wc', 'desks'], police: ['desks', 'arms', 'lockers', 'archive', 'cell', 'desks'], store: ['stock', 'stock', 'desks', 'staff'], squat: ['empty', 'squat', 'squat', 'stock', 'empty'],
 };
 export const FILL = {
   living(R, E) { put(R, 'sofa tv ' + some(E, 'books table drawers poster closet', 3)); mess(R, 1); dim(R); }, bedroom(R, E) { put(R, 'bed drawers ' + some(E, 'closet tv desk poster books', 2)); dim(R, .15); }, cook(R, E) { put(R, 'kitchen fridge table'); mess(R, 1); dim(R); }, wash(R, E) { put(R, 'bath toilet sink'); dim(R, .2, 0xe6efe4); }, wc(R, E) { put(R, 'toilet toilet sink sink toilet'); }, guest(R, E) { put(R, 'bed drawers tv closet desk'); dim(R, .2); },
@@ -187,6 +201,7 @@ export const FILL = {
   desks(R, E) { put(R, 'desk desk files ' + some(E, 'books rack poster files desk', 2)); mess(R, 1); dim(R, .3, 0xf0f0e0); }, archive(R, E) { put(R, 'files files shelf shelf books'); dim(R, .2); }, meeting(R, E) { R.free(3.4, 1.3, F => { F.b('wood', 0, .72, .65, 3.4, .05, 1.2, '#6d543e'); for (const e of [-1, 1]) F.b('wood', e * 1.3, 0, .65, .1, .72, .7, '#4a3a2c'); F.col(0, .65, 3.4, .77, 1.2); F.find(.6, .78, .65); }); put(R, 'files poster vend'); dim(R, .4); }, server(R, E) { put(R, 'rack rack rack desk'); }, staff(R, E) { put(R, 'table sofa fridge lockers vend'); dim(R, .4); },
   class(R, E) { const n = R.w > R.d; rows(R, 1.2, .5, .7, 1.2, F => { F.b('wood', 0, .7, .25, 1.2, .04, .5, '#94805e'); for (const e of [-1, 1]) F.b('steel', e * .52, 0, .25, .04, .7, .44, '#5d6264'); F.col(0, .25, 1.2, .74, .5); THING.chair(F, E, -.25, .68); if (E() < .15) F.find(.2, .75, .25); }, 1.1); put(R, 'books drawers poster'); }, ward(R, E) { put(R, 'cot cot cot medicine sink'); dim(R, .4, 0xe6f0ec); }, exam(R, E) { put(R, 'cot desk medicine sink'); dim(R, .3, 0xe6f0ec); }, pharmacy(R, E) { put(R, 'medicine medicine shelf shelf safe counter'); dim(R, .5, 0xe6f0ec); },
   arms(R, E) { put(R, 'guns guns lockers bench safe'); dim(R, .6); }, lockers(R, E) { put(R, 'lockers lockers lockers bench'); }, cell(R, E) { put(R, 'mattress toilet mattress'); }, stock(R, E) { put(R, 'shelf shelf pallet crates pallet barrels'); mess(R, 1); dim(R, .3); },
+  ...Object.fromEntries(Object.entries(FILLS).map(([k, f]) => [k, (R, E, W) => f(R, E, W, rows)])),
   // big rooms
   market(R, E) { put(R, 'counter fridge fridge fridge'); rows(R, 4.2, .9, 1.7, 1.75, F => gondola(F, E, 4.1), 1.7); put(R, 'fridge vend safe'); mess(R, 5); },
   shop(R, E) { put(R, 'counter shelf shelf'); rows(R, 2.6, .9, 1.6, 1.7, F => gondola(F, E, 2.5), 1.6); put(R, 'shelf fridge vend'); mess(R, 3); }, diner(R, E) { put(R, 'counter'); rows(R, 1.3, 1.9, 1.5, 1.3, F => { F.b('wood', 0, .7, .95, 1.2, .05, .75, '#7d6a50'); F.b('steel', 0, 0, .95, .1, .7, .1, '#5d6264'); for (const s of [-1, 1]) { F.b('paint', 0, 0, .95 + s * .74, 1.16, .3, .4, '#2a2623'); F.r(0, .3, .95 + s * .72, 1.2, .15, .46, .05, '#7a2f28', 'china'); F.r(0, .42, .95 + s * .9, 1.2, .56, .12, .05, '#6a2822', 'china'); } F.col(0, .95, 1.2, .75, 1.9); if (E() < .35) F.find(0, .76, .95); }, 1.5); put(R, 'kitchen fridge vend'); mess(R, 2); },
@@ -203,7 +218,7 @@ Object.assign(World.prototype, {
   xCar(color, old, kind, seed) { const s = seed % 5 ? seed % 2 + 1 : 5, k = [color, !!old, kind, s].join(); let L = CARS.get(k); if (!L) CARS.set(k, L = carParts(color, old, kind, s)); return L.map(([g, m, c]) => [g.clone(), m, c]); },
   xStart(n) { this.E = seed(n * 7919 + 13); this.D = seed(n * 104729 + 5); this.R = seed(n * 1299709 + 7); this.finds = []; this.darks = []; this.dtS = []; this.dtT = []; this.dtB = []; this.houses = []; this.doorL = []; this.pines = []; this.rocks = []; this.hwStart(); },
   xBuild(o) { return atOnce(this.xBuildIt(o)); },
-  *xBuildIt(o) { const h = new House(this, o); yield* h.build(); this.houses.push(h); this.darks.push([o.x0, o.z0, o.x1, o.z1, h.H + .05 + (this.upBy || 0), o.dark ?? (o.frame ? .62 : 1)]); return h; },
+  *xBuildIt(o) { const h = new House(this, o); yield* h.build(); small(this, h); this.houses.push(h); this.darks.push([o.x0, o.z0, o.x1, o.z1, h.H + .05 + (this.upBy || 0), o.dark ?? (o.frame ? .62 : 1)]); return h; },
   // hills: f(x, z) gives the height. The corners of the drawn ground are the ones people walk on
   xLand(x0, z0, x1, z1, f, paint, s = 2) {
     const nx = Math.round((x1 - x0) / s), nz = Math.round((z1 - z0) / s), H = new Float32Array((nx + 1) * (nz + 1)); let lo = 1e9, hi = -1e9; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const h = H[j * (nx + 1) + i] = f(x0 + i * s, z0 + j * s); lo = Math.min(lo, h); hi = Math.max(hi, h); } this.terr.push({ x0, z0, x1, z1, s, nx, nz, H, lo, hi });
@@ -219,5 +234,5 @@ Object.assign(World.prototype, {
   // a fence somebody cannot climb: concrete slabs between posts
   xPanel(x0, z0, x1, z1, h = 2.7, c = '#9d978a') { const X = Math.abs(x1 - x0) > Math.abs(z1 - z0), L = X ? Math.abs(x1 - x0) : Math.abs(z1 - z0), n = Math.max(1, Math.round(L / 3)); for (let i = 0; i < n; i++) { const t = (i + .5) / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t, w = L / n; this.box('conc', x, 0, z, X ? w - .16 : .12, h - .06 - this.E() * .05, X ? .12 : w - .16, dark(c, .85 + this.E() * .2), false); this.box('conc', X ? x - w / 2 : x, 0, X ? z : z - w / 2, .2, h + .06, .2, dark(c, .8), false); } this.solid(Math.min(x0, x1) - .1, 0, Math.min(z0, z1) - .1, Math.max(x0, x1) + .1, h, Math.max(z0, z1) + .1); },
   // everything grown at the end of a district
-  xEnd() { if (this.dtT.length || this.dtB.length) { if (!this.dtB.length) this.dtB.push([this.bounds[0], this.bounds[1], .01, 0, -3]); if (this.dtT.length < 2) while (this.dtT.length < 2) this.dtT.push([this.bounds[0], this.bounds[1], .001, 0, this.dtT.length, -9]); this.dtGreen(); } if (this.pines.length) pines(this, this.pines); if (this.ferns?.length) ferns(this, this.ferns); if (this.lakeGeo) { const m = new THREE.Mesh(this.lakeGeo, new THREE.MeshStandardMaterial({ color: '#20281f', roughness: .08, metalness: 0, transparent: true, opacity: .86, envMapIntensity: .9 })); m.name = 'lake'; m.receiveShadow = true; this.group.add(m); } },
+  xEnd() { if (this.dtT.length || this.dtB.length) { if (!this.dtB.length) this.dtB.push([this.bounds[0], this.bounds[1], .01, 0, -3]); if (this.dtT.length < 2) while (this.dtT.length < 2) this.dtT.push([this.bounds[0], this.bounds[1], .001, 0, this.dtT.length, -9]); this.dtGreen(); } if (this.pines.length) pines(this, this.pines); if (this.ferns?.length) ferns(this, this.ferns); if (this.lakeGeo) { const m = new THREE.Mesh(this.lakeGeo, new THREE.MeshStandardMaterial({ color: '#20281f', roughness: .3, metalness: 0, transparent: true, opacity: .9, envMapIntensity: .6 })); m.name = 'lake'; m.receiveShadow = true; this.group.add(m); } },
 });

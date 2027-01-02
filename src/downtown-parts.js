@@ -8,6 +8,7 @@ const uv2 = (g, a, b) => { const n = g.attributes.position.count, u = new Float3
 
 /* ---------- cab-over box truck pointing down +x: 6.7 m long, 2.2 wide, 3.15 tall ---------- */
 export const TRUCK = { x0: -3.42, x1: 3.3, w: 1.1, h: 3.15 };
+const PI0 = Math.PI;
 export function boxTruck(color = '#d9d8d2', cab = '#d9d8d2', seed = 1) {
   const K = new Kit(), rb = (...a) => K.rb(...a), dirt = rgb('#5d5142'), paint = (g, c, top = 3.1) => { const C = rgb(c); return tinted(g, (x, y, z) => { const n = n3(x * 1.3 + seed, y * 1.7, z * 1.3), f = n3(x * 6 + seed, y * .9, z * 6); return mix(C, dirt, cl(.5 * sm(1.5, .9, y) * (.4 + n) + .3 * sm(.55, .85, f) * sm(top - 1.6, top, y) + .12 * n)); }); };
   // load box: skin, alloy corner posts and rails, rivet seams, slatted rear door
@@ -29,6 +30,8 @@ export function boxTruck(color = '#d9d8d2', cab = '#d9d8d2', seed = 1) {
     K.tube([[2.98, 1.3, q * .98], [3.12, 1.42, q * 1.16], [3.12, 1.98, q * 1.16], [2.86, 2.06, q * .97]], .014, 'paint', '#141414', 5); rb(.07, .4, .19, 3.12, 1.7, q * 1.17, 'paint', '#17181a', .03); rb(.01, .34, .15, 3.08, 1.7, q * 1.17, 'chrome', '#9ea4a9', .002);
     rb(.05, .19, .3, 3.2, .86, q * .7, 'chrome', '#c4c5c3', .02); rb(.03, .15, .25, 3.222, .86, q * .7, 'glass', '#c9ccca', .015); rb(.04, .1, .1, 3.2, .86, q * .9, 'glass', '#b8600f', .012); rb(.05, .05, .12, 2.7, 2.42, q * .62, 'glass', '#b8600f', .012); }
   rb(.03, .2, .98, 3.2, .87, 0, 'paint', '#131312', .01); for (let i = 0; i < 4; i++) rb(.03, .014, .96, 3.216, .8 + i * .045, 0, 'chrome', '#77797a', .003); rb(.14, .24, 2.06, 3.2, .56, 0, 'steel', '#55575a', .035); rb(.012, .12, .3, 3.276, .56, 0, 'paint', '#c9c5b4', .003); rb(.02, .3, 1.7, 3.17, 1.16, 0, 'car', cab, .004);
+  // visor, seams of the cab, lips over the wheels, a step under each door, washers and a rail on the bumper
+  rb(.2, .035, 1.5, 2.93, 2.24, 0, 'paint', '#16181b', .012); rb(.012, .012, 1.72, 3.196, 1.02, 0, 'paint', '#161514', .001); rb(.014, .05, 1.66, 3.15, 1.345, 0, 'paint', '#141414', .004); for (const q of [-1, 1]) { const A = []; for (let i = 0; i <= 9; i++) { const a = PI0 * (.06 + .88 * i / 9); A.push([ax + Math.cos(a) * (R + .035), .47 + Math.sin(a) * (R + .03), q * .972]); } K.tube(A, .022, 'paint', '#1a1a1a', 5); rb(.42, .04, .16, 1.83, .46, q * .95, 'steel', '#55585b', .008); for (const x of [1.68, 1.98]) rb(.03, .2, .03, x, .55, q * .93, 'steel', '#3d3f41', .004); rb(.03, .09, .16, 3.27, .5, q * .74, 'glass', '#a9aba6', .01); }
   for (const q of [-1, 1]) { roadWheel(K, ax, q * .84, .43, 'steel', .23, '#8a8780'); roadWheel(K, -1.9, q * .86, .43, 'steel', .23, '#77746d'); { const g = new THREE.CylinderGeometry(.42, .42, .2, 18); g.rotateX(Math.PI / 2); g.translate(-1.9, .43, q * .6); K.add(g, 'rubber', '#141413'); } } rb(.12, .12, 1.6, -1.9, .43, 0, 'paint', '#141210', .02);
   for (const [q, m] of K.o) if (m === 'car') uv2(q, 2.45, 0); return K.o;
 }

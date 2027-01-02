@@ -65,14 +65,14 @@ export function weather(m, kind = '') {
         vec2 P=vW.xz;vec3 w=texture2D(tG,P*.061).rgb,v=texture2D(tG,P.yx*.0233+.37).rgb;float c2=texture2D(tG,P*.31+.2).b;
         C*=(.78+.42*v.b)*(.88+.24*w.b);${street ? `C=mix(C,C*vec3(.5,.49,.49),w.g*(.55+.6*c2));C=mix(C,C*vec3(.62,.6,.58),v.g*.55);C*=mix(vec3(1.),vec3(1.12,1.06,.97),smoothstep(.45,.7,v.b));C*=1.-.86*w.r;C*=1.-.6*texture2D(tG,P.yx*.083+vec2(.61,.13)).r;wetK=w.g*.5+v.g*.35+wet*(.55+smoothstep(.62,.36,v.b*.6+w.b*.4)*1.1);C*=1.-.3*wet;` : walk ? 'C*=1.-.42*smoothstep(.2,.8,v.g)*(.4+c2);C*=1.-.7*texture2D(tG,P*.047+.23).r;C*=1.-.3*smoothstep(.5,.75,c2);' : 'C*=1.-.3*v.g;C*=1.-.35*w.r;'}
       }diffuseColor.rgb=${REAL ? 'C' : 'mix(vec3(dot(C,vec3(.3,.59,.11))),C,1.3)'};}`);
-    if (street) s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor-wetK*.3,.24,1.);');
-  }; m.customProgramCacheKey = () => 'weather6' + (street ? 's' : walk ? 'w' : wallish ? 'b' : ''); return m;
+    if (street) s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor-wetK*.3,mix(.46,.24,wet),1.);');
+  }; m.customProgramCacheKey = () => 'weather7' + (street ? 's' : walk ? 'w' : wallish ? 'b' : ''); return m;
 }
 // anything painted or printed that hangs in the street: sun-faded, rain-streaked, a skin of soot
 export function grimy(m, k = 1) {
   m.onBeforeCompile = s => { VW(s); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;varying float vNy;uniform sampler2D tG;').replace('#include <color_fragment>', `#include <color_fragment>
-      {vec2 q=vec2(vW.x+vW.z,vW.y);float up=step(.5,abs(vNy)),a=texture2D(tG,q*.23+.6).b,b=mix(texture2D(tG,q*vec2(1.7,.13)+.2).b,texture2D(tG,vW.xz*.8).b,up),c=texture2D(tG,(q+vW.zy*.6)*3.3).b,l=dot(diffuseColor.rgb,vec3(.3,.59,.11)),g=smoothstep(.4,.8,a*.35+b*.5+c*.25)*${k.toFixed(2)};
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(l)*vec3(1.1,1.,.86),.12*${k.toFixed(2)});diffuseColor.rgb*=1.-.55*g;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.05,.042,.034),g*.22);}`); }; m.customProgramCacheKey = () => 'grimy1' + k; return m;
+      {vec2 q=vec2(vW.x+vW.z,vW.y);float up=step(.5,abs(vNy)),a=texture2D(tG,q*.23+.6).b,b=mix(texture2D(tG,q*vec2(1.7,.13)+.2).b*.45+texture2D(tG,q*vec2(4.3,.21)+.5).b*.55,texture2D(tG,vW.xz*.8).b,up),c=texture2D(tG,(q+vW.zy*.6)*3.3).b,l=dot(diffuseColor.rgb,vec3(.3,.59,.11)),g=smoothstep(.42,.9,a*.4+b*.42+c*.28)*(1.-.6*smoothstep(.18,.55,l))*${k.toFixed(2)};
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(l)*vec3(1.1,1.,.86),.12*${k.toFixed(2)});diffuseColor.rgb*=1.-.55*g;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.05,.042,.034),g*.22);}`); }; m.customProgramCacheKey = () => 'grimy3' + k; return m;
 }
 // painted iron outdoors: chipped, rust in patches and running down, most near the ground
 export function rusty(m) {
