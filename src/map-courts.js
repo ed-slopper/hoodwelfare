@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { World, MAPS, textTexture } from './world.js';
 import './maps.js';
 import { foodTruck } from './props.js';
+import { hoopParts, slideParts, roofParts, railParts } from './street-set.js';
 import { plantTrees, plantHedges } from './burbs-tree.js';
 import { burbsMats, burbsCell } from './burbs-mats.js';
 const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z), pk = (R, a) => a[Math.floor(R() * a.length)];
@@ -86,8 +87,8 @@ Object.assign(World.prototype, {
     for (const a of [-1, 1]) for (const b of [-1, 1]) this.box('metal', x + a * 1.1, 0, z + b * 1.1, .1, 2.9, .1, '#3d6478', false); this.box('metal', x, 1.1, z, 2.3, .1, 2.3, '#8a8b84'); this.solid(x - 1, 0, z - 1, x + 1, 1.1, z + 1);
     for (let i = 0; i < 4; i++) this.box('metal', x + 1.3 + (3 - i) * .32, 0, z + .4, .32, .24 * (i + 1), 1.1, '#7b7d78'); for (const b of [-.17, .97]) this.limb(V(x + 1.1, 2, z + b), V(x + 2.4, 1, z + b), .02, .02, '#b08a2e', 'metal');
     for (const [a, b, X] of [[0, -1.1, 1], [0, 1.1, 1]]) { this.box('panel', x + a, 1.2, z + b, X ? 2.1 : .05, .85, X ? .05 : 2.1, '#a33d2c'); this.box('panel', x + a, 1.45, z + b, X ? 1 : .07, .35, X ? .07 : 1, '#c79a3a', false); }
-    { const g = new THREE.BoxGeometry(2.9, .06, .62); g.rotateZ(.44); g.translate(x - 2.35, .62, z); this.add(g, 'steel', '#a2a6a4', false); for (const b of [-.33, .33]) this.limb(V(x - 1.1, 1.36, z + b), V(x - 3.7, .16, z + b), .035, .035, '#b08a2e', 'metal'); this.solid(x - 2.3, 0, z - .33, x - 1.1, .9, z + .33); this.solid(x - 3.4, 0, z - .33, x - 2.3, .45, z + .33); }
-    { const g = new THREE.ConeGeometry(1.8, .9, 4); g.rotateY(PI / 4); g.translate(x, 3.3, z); this.add(g, 'panel', '#37584a', false); }
+    { this.parts(slideParts(1.2, 2.65, { rim: '#b08a2e' }), x - 1.1, 0, z, PI); this.solid(x - 2.3, 0, z - .33, x - 1.1, .9, z + .33); this.solid(x - 3.4, 0, z - .33, x - 2.3, .45, z + .33); }
+    this.parts(roofParts(1.3, 2.9, .85, '#37584a'), x, 0, z);
   },
   courtsSwings(x, z) { const P = '#3d6478'; for (const e of [-1.9, 1.9]) { for (const q of [-1, 1]) this.limb(V(x + e, 2.4, z), V(x + e, 0, z + q * .85), .045, .045, P, 'metal'); this.solid(x + e - .08, 0, z - .5, x + e + .08, 2.4, z + .5).see = true; } this.limb(V(x - 1.9, 2.4, z), V(x + 1.9, 2.4, z), .05, .05, P, 'metal'); for (const [e, t] of [[-.9, .12], [.8, -.05]]) { for (const q of [-.22, .22]) this.limb(V(x + e + q, 2.38, z), V(x + e + q, .55, z + t), .01, .01, '#8e908b', 'metal'); this.box('paint', x + e, .5, z + t, .5, .05, .2, '#1f1e1c', false); } },
   // scaffold over a sidewalk: poles, plank deck, green boards on top
@@ -105,7 +106,7 @@ Object.assign(World.prototype, {
     this.ground(22, 25.5, 29, 16, 'asphalt', .013, '#c9c6bf'); this.ground(-19.6, 25.6, 25, 15.8, 'conc', .013, '#93604c', .5); this.ground(-13.6, 20.4, 5, 5.4, 'conc', .02, '#4f6d58', .5); this.ground(40.8, 9, 11, 26, 'asphalt', .012, '#bdbab3'); this.ground(-40.8, -9, 11, 26, 'asphalt', .012, '#bdbab3');
     /* ----- cage, hoops ----- */
     for (const x of [-9, -3, 3, 9]) this.pipe([[x, 0, -8.9], [x, 5, -8.9], [x, 7.4, -7.2], [x, 8.6, -3.4], [x, 8.9, 0], [x, 8.6, 3.4], [x, 7.4, 7.2], [x, 5, 8.9], [x, 0, 8.9]], .075, '#5c6165'); for (const [y, z] of [[7.4, 7.2], [8.6, 3.4], [8.6, -3.4], [7.4, -7.2]]) this.pipe([[-9, y, z], [0, y, z], [9, y, z]], .05, '#5c6165');
-    for (const s of [1, -1]) { this.cyl('metal', s * 12.9, 0, 0, .12, 3.9, '#50545a', true); this.box('paint', s * 12.3, 2.9, 0, .08, 1.15, 1.8, '#e8e8e8', false); const h = new THREE.TorusGeometry(.24, .025, 8, 20); h.rotateX(PI / 2); h.translate(s * 11.95, 3.05, 0); this.add(h, 'paint', '#e2571e'); this.fence(-9, s * 9, 9, s * 9, 5); this.fence(s * 14, s * -4.2, s * 14, s * -9, 3); }
+    for (const s of [1, -1]) { this.solid(s * 12.9 - .12, 0, -.12, s * 12.9 + .12, 3.9, .12); this.parts(hoopParts({ board: .6, bw: 1.8, bh: 1.15, by: 2.9, rim: .95, ry: 3.05, top: 3.9, r: .12 }), s * 12.9, 0, 0, -s * PI / 2); this.fence(-9, s * 9, 9, s * 9, 5); this.fence(s * 14, s * -4.2, s * 14, s * -9, 3); }
     this.hut(-4.8, -13.4, 1); this.hut(4.8, 13.4, -1);
 
     /* ----- the two towers: walk-through lobby below, flats above ----- */

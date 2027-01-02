@@ -40,6 +40,9 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['New cars', 'A four-door that looks like a real one, clean paint instead of blotches, and better tail lights and trim on the others.'],
+  ['Better things in the street', 'Dumpsters with real bags, benches, bus shelters, traffic lights, basketball hoops with nets, wire fences, pallets, window units and fire barrels.'],
+  ['Playgrounds redone', 'New slides, swings, decks and roofs.'],
   ['Extraction rooms redone', 'Tiled bathrooms, kitchens, wallpaper, offices, classrooms and wards, with furniture where people would put it.'],
   ['A less boxy Extraction map', 'Hills and dips in the yards, buildings with wings and pitched roofs, an elevated railway, a footbridge and things standing at an angle.'],
   ['Loading bullets', 'You see it now: the gun goes down, the magazine comes out and the rounds go in one by one.'],

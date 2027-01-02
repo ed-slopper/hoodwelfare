@@ -8,6 +8,7 @@ import { barrierParts } from './props.js';
 import { containerParts, lampParts, wireMat, wireReady } from './outdoor.js';
 import { carParts, carKind, crateParts, dumpsterParts } from './street.js';
 import { carBox } from './cars.js';
+import { acParts, fenceParts } from './street-set.js';
 export { carParts };
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -102,7 +103,8 @@ export function materials() {
   m.shingle = mk((g, h) => { fill(g, '#555'); fill(h, '#303030'); for (let y = 0; y < 16; y++) for (let x = -1; x < 16; x++) { const X = x * 32 + (y % 2) * 16, l = 48 + R() * 30; g.fillStyle = `hsl(20,4%,${l}%)`; g.fillRect(X + 1, y * 32, 30, 29); h.fillStyle = `hsl(0,0%,${50 + R() * 30}%)`; h.fillRect(X + 1, y * 32, 30, 28); } speckle(g, 22000, .3, 2, R); speckle(h, 9000, .3, 2, R); blotch(g, 14, '15,18,12', .35, 110, R); }, 2, { roughness: .95 });
   m.tile = mk((g, h, r) => { fill(g, '#2a2927'); fill(h, '#404040'); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { g.fillStyle = (x + y) % 2 ? `hsl(40,12%,${66 + R() * 8}%)` : `hsl(5,20%,${22 + R() * 6}%)`; g.fillRect(x * 64 + 1, y * 64 + 1, 62, 62); h.fillStyle = '#c0c0c0'; h.fillRect(x * 64 + 2, y * 64 + 2, 60, 60); } blotch(g, 26, '30,22,14', .3, 80, R); blotch(r, 20, '70,70,70', .7, 90, R); speckle(g, 5000, .12, 2, R); }, .9, { roughness: .7 });
   m.bark = mk((g, h) => { fill(g, '#5e5044'); fill(h, '#707070'); for (let i = 0; i < 900; i++) { const x = R() * S, y = R() * S, l = 20 + R() * 90, v = R() < .5; g.fillStyle = v ? 'rgba(18,13,9,.45)' : 'rgba(150,132,112,.25)'; h.fillStyle = v ? 'rgba(0,0,0,.6)' : 'rgba(255,255,255,.4)'; g.fillRect(x, y, 2 + R() * 4, l); h.fillRect(x, y, 2 + R() * 4, l); } }, 2.4, { roughness: 1 });
-  { const c = canvas(128, 176), g = c.getContext('2d'), F = (x, y, w, h, a) => { const q = g.createLinearGradient(0, y, 0, y - h); a.forEach((k, i) => q.addColorStop(i / (a.length - 1), k)); g.fillStyle = q; g.beginPath(); g.moveTo(x - w, y); g.bezierCurveTo(x - w * 1.3, y - h * .45, x - w * .1, y - h * .5, x + w * .25, y - h); g.bezierCurveTo(x + w * .3, y - h * .6, x + w * 1.35, y - h * .4, x + w, y); g.fill(); }; g.filter = 'blur(3px)'; const O = ['rgba(255,150,40,.85)', 'rgba(255,96,16,.75)', 'rgba(210,40,6,0)']; F(40, 172, 26, 96, O); F(66, 174, 34, 160, O); F(94, 172, 22, 112, O); F(62, 172, 18, 84, ['rgba(255,236,160,.95)', 'rgba(255,190,70,.8)', 'rgba(255,140,30,0)']); m.flame = new THREE.MeshBasicMaterial({ map: tex(c), transparent: true, depthWrite: false, side: 2, blending: THREE.AdditiveBlending, color: 0xffd0a0, vertexColors: true }); }
+  { const W = 128, H = 176, c = canvas(W, H), g = c.getContext('2d'), d = g.createImageData(W, H), q = (x, y) => { const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return h - Math.floor(h); }, N = (x, y) => { const a = Math.floor(x), b = Math.floor(y), u = x - a, v = y - b, s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v); return (q(a, b) * (1 - s) + q(a + 1, b) * s) * (1 - t) + (q(a, b + 1) * (1 - s) + q(a + 1, b + 1) * s) * t; };
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const v = 1 - y / H, sway = (N(3, v * 3.2) - .5) * .5 * v, u = (x / W - .5) * 2 + sway, n = N(x / 15 + 9, y / 34 + 3) * .6 + N(x / 7 + 2, y / 15 + 8) * .3 + N(x / 3.4, y / 7) * .1, body = 1 - Math.abs(u) / (.86 - .52 * v), k = body * 1.15 + n * 1.5 - .62 - v * 1.22, a = Math.max(0, Math.min(1, k * 2.1)) * Math.min(1, v * 14 + .2) * Math.min(1, (1 - Math.abs(x / W - .5) * 2) * 6), hot = Math.max(0, Math.min(1, k * 1.15 - v * .3)), i = (y * W + x) * 4; d.data[i] = 255; d.data[i + 1] = 62 + 178 * hot ** .9; d.data[i + 2] = 10 + 130 * hot ** 2.6; d.data[i + 3] = a * 225; } g.putImageData(d, 0, 0); m.flame = new THREE.MeshBasicMaterial({ map: tex(c), transparent: true, depthWrite: false, side: 2, blending: THREE.AdditiveBlending, color: 0xffd0a0, vertexColors: true }); }
   m.panel = weather(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .72 }), 'panel');
   m.leaf = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, side: 2 });
   m.paint = grimy(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62, metalness: .05, side: 2 }));
@@ -212,7 +214,7 @@ export class World {
   win(x, y, z, nx, nz, w, h, k, lit = 0, c = '#fff') { this.wins.push({ x: x + nx * .012, y, z: z + nz * .012, nx, nz, w, h, k, lit, c: lift.set(c).lerp(WH, .12).getStyle(), s: this.E() }); }
   // window air conditioner: sheet metal box, front grille, side bracket
   ac(x, y, z, nx, nz) {
-    const c = pick2(this.E, ['#b9b3a2', '#a9a496', '#c4bfb0', '#9d937e']), b = (u, v, o, w, h, d, col) => this.box('paint', x + nx * o + nz * u, y + v, z + nz * o - nx * u, nx ? d : w, h, nx ? w : d, col, false); b(0, 0, .17, .64, .42, .44, c); b(-.07, .05, .385, .44, .32, .02, '#4a463e'); for (let i = 0; i < 9; i++) b(-.07, .055 + i * .036, .395, .44, .017, .02, c); b(.24, .06, .39, .11, .3, .012, '#8f8a7c'); b(.24, .24, .4, .05, .05, .02, '#3a3732'); for (const e of [-.26, .26]) b(e, -.12, .16, .03, .12, .3, '#4c463d');
+    const c = pick2(this.E, ['#b9b3a2', '#a9a496', '#c4bfb0', '#9d937e']); this.parts(acParts(c), x, y, z, Math.atan2(nx, nz));
     this.stains.push({ x, y: y - 1.5, z, nx, nz, w: .5, h: 1.4 });
   }
   // light concrete kerb stones, a little uneven, with open joints
@@ -267,8 +269,7 @@ export class World {
   barrier(x, z, ry = 0, l = 3) { this.parts(barrierParts(l, Math.floor(Math.abs(x * 5 + z * 9)) + 1), x, 0, z, ry ? Math.PI / 2 : 0); const a = (ry ? .55 : l) / 2, b = (ry ? l : .55) / 2, c = (ry ? .28 : l) / 2, d = (ry ? l : .28) / 2; this.solid(x - a, 0, z - b, x + a, .35, z + b); this.solid(x - c, .35, z - d, x + c, 1, z + d); }
   container(x, z, ry, c) { const a = ry ? 1.25 : 3.1, b = ry ? 3.1 : 1.25; this.solid(x - a, 0, z - b, x + a, 2.6, z + b); this.parts(containerParts(c, Math.floor(Math.abs(x * 3 + z * 7)) + 1), x, 0, z, ry ? -Math.PI / 2 : 0); }
   fence(x0, z0, x1, z1, h = 3) {
-    const L = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(L / 3); for (let i = 0; i <= n; i++) this.cyl('metal', x0 + (x1 - x0) * i / n, 0, z0 + (z1 - z0) * i / n, .05, h, '#7c8086');
-        { const a = -Math.atan2(z1 - z0, x1 - x0); for (const y of h > 4 ? [.12, 2.4, h] : [.12, h]) { const g = new THREE.CylinderGeometry(.035, .035, L, 8); g.rotateZ(Math.PI / 2); g.rotateY(a); g.translate((x0 + x1) / 2, y, (z0 + z1) / 2); this.add(g, 'metal', '#7c8086', false); } }
+    const L = Math.hypot(x1 - x0, z1 - z0), a = -Math.atan2(z1 - z0, x1 - x0); this.parts(fenceParts(L, h), (x0 + x1) / 2, 0, (z0 + z1) / 2, a);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(L, h), this.linkMat(L, h)); m.position.set((x0 + x1) / 2, h / 2, (z0 + z1) / 2); m.rotation.y = -Math.atan2(z1 - z0, x1 - x0); this.group.add(m);
     const c = this.solid(Math.min(x0, x1) - .06, 0, Math.min(z0, z1) - .06, Math.max(x0, x1) + .06, h, Math.max(z0, z1) + .06); c.see = true;   // bullets and eyes pass through
   }
