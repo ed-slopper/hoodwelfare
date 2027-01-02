@@ -106,7 +106,7 @@ export const Extract = {
   // now and then something was thrown away with the trash
   extTrash(j) { if (!this.ext || !this.host || this.over || Math.random() > (j.k === 'carton' ? .0225 : .035)) return; this.extDrop({ x: j.x, y: j.y, z: j.z }, some(1), .15); },
   extDrop(at, it, off = .35) {
-    if (!this.host) { this.net?.send({ k: 'xd', i: this.locals[0].id, at: [at.x, at.y, at.z], it, o: off }); return null; } const id = 2000 + this.nid++, a = rand(6.28), x = at.x + Math.sin(a) * off, z = at.z + Math.cos(a) * off, f = off && this.world.ray(at.x, at.y + .5, at.z, 0, -1, 0, 40), o = this.extLay([id, x, off ? f ? at.y + .5 - f.t : this.world.hAt(at.x, at.z) : at.y, z, rand(6.28)], it); this.extCast({ t: 'xi', o: this.extRow(o), it }); return o;
+    if (!this.host) { this.net?.send({ k: 'xd', i: this.locals[0].id, at: [at.x, at.y, at.z], it, o: off }); return null; } const id = 2000 + this.nid++, a = rand(6.28), x = at.x + Math.sin(a) * off, z = at.z + Math.cos(a) * off, f = off && this.world.ray(at.x, at.y + .5, at.z, 0, -1, 0, 40), o = this.extLay([id, x, off ? f ? at.y + .5 - f.t : this.world.hAt(at.x, at.z, at.y) : at.y, z, rand(6.28)], it); this.extCast({ t: 'xi', o: this.extRow(o), it }); return o;
   },
   extRow: o => [o.id, +o.x.toFixed(2), +o.y.toFixed(3), +o.z.toFixed(2), +o.yaw.toFixed(2)],
   extLay([id, x, y, z, yaw], it) { const o = { id, kind: it.k === 'gun' ? 'gun' : 'loot', x, y, z, yaw, hp: 0, team: CODE(it), by: 0, t: 1e9, cool: 0, it }; this.props.set(id, o); return o; },

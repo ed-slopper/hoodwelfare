@@ -2,6 +2,7 @@
 import { atOnce } from './idle.js';
 import { loadGaps, fit, through } from './gaps.js';
 import { heads } from './heads.js';
+import { caveAt, DEEP } from './ex-caves.js';
 import { vanSignMat } from './vans.js';
 import { dress, reskin } from './scans.js';
 import { barrierParts } from './props.js';
@@ -164,7 +165,7 @@ export class World {
     if (!World.later) atOnce(this.steps());
   }
   // everything there is to build. With World.later set the caller walks through it in slices
-  *steps() { const join = watchFences(this), it = this[this.id](); if (it?.next) yield* it; yield; join(); yield* this.tagAll(); yield; yield* this.finish(); yield; loadGaps(this); }
+  *steps() { const join = watchFences(this), it = this[this.id](); if (it?.next) yield* it; yield; join(); yield* this.tagAll(); yield; if (this.tilt) yield* this.tilt(); yield* this.finish(); yield; loadGaps(this); }
   add(g, mat, color = '#fff', solid = false, scale = .25) {
     g = prep(g, mat === 'brick' ? lift.set(color).lerp(WH, .12) : color); const p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv;
     for (let i = 0; i < p.count; i++) {
@@ -273,7 +274,7 @@ export class World {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(L, h), this.linkMat(L, h)); m.position.set((x0 + x1) / 2, h / 2, (z0 + z1) / 2); m.rotation.y = -Math.atan2(z1 - z0, x1 - x0); this.group.add(m);
     const c = this.solid(Math.min(x0, x1) - .06, 0, Math.min(z0, z1) - .06, Math.max(x0, x1) + .06, h, Math.max(z0, z1) + .06); c.see = true;   // bullets and eyes pass through
   }
-  linkMat(L, h) { const t = linkTexture().clone(); t.repeat.set(L * 9, h * 9); t.needsUpdate = true; return new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: .03, side: 2, metalness: .35, roughness: .5, depthWrite: false }); }
+  linkMat(L, h) { const t = linkTexture().clone(); t.repeat.set(L * 9, h * 9); t.needsUpdate = true; return new THREE.MeshStandardMaterial({ name: 'link', map: t, transparent: true, alphaTest: .03, side: 2, metalness: .35, roughness: .5, depthWrite: false }); }
   trash(n, x0, z0, x1, z1) {
     const R = this.R, D = this.D, E = this.E; for (let i = 0; i < n / 9; i++) this.junk(x0 + D() * (x1 - x0), z0 + D() * (z1 - z0), 1 + D() * 2, .5); for (let i = 0; i < n; i++) { R(); R(); R(); for (let k = R() < .72 ? 34 : 2; k--;) R(); }
     const W = this.col.filter(c => c.y0 < .3 && c.y1 > .8 && c.y1 < 40), K = this.kerbs.filter(k => k[3] ? k[1] > z0 && k[1] < z1 : k[0] > x0 && k[0] < x1), put = (x, z) => x > x0 && x < x1 && z > z0 && z < z1 && this.spots.push([x, z, this.id === 'kave' && Math.abs(z) > 7.5 ? .16 : 0]);
@@ -378,13 +379,17 @@ export class World {
     const tr = new THREE.Group(), tp = []; for (let c = 0; c < 4; c++) { const g = new THREE.BoxGeometry(16, 3, 2.8); g.translate(c * 16.6, 10, 0); tp.push([g, 'metal', '#c4ccd4']); for (let w = 0; w < 7; w++) { const h = new THREE.BoxGeometry(1.4, .9, 2.86); h.translate(c * 16.6 - 6.2 + w * 2.05, 10.4, 0); tp.push([h, 'glow', '#fff0c8']); } } tr.add(meshFromParts(tp)); this.train = tr; tr.position.x = -400; this.group.add(tr);
   }
 
+  // what lies about gets its last place, before the ground is given its height
+  settle() {
+    /* nothing lies half in a kerb: it is moved to the side it is mostly on */ for (const o of this.putList) if (o.loose && !(o.y > .3) && ['tyre', 'tray', 'carton', 'bag'].includes(o.k)) for (const [kx, kz0, L, al] of this.kerbs) { const kz = kz0 + (this.kerbBend?.(o.x, kz0) || 0), d = al ? o.z - kz : o.x - kx, t = al ? o.x - kx : o.z - kz, r = o.k === 'tyre' ? .52 : .36; if (Math.abs(t) < L / 2 + r && Math.abs(d) < r) { const m = Math.sign(d || 1) * r; if (al) o.z = kz + m; else o.x = kx + m; } }
+    this.putList = this.putList.filter(o => !o.loose || !this.col.some(c => c.y0 < .5 && o.x > c.x0 - .24 && o.x < c.x1 + .24 && o.z > c.z0 - .24 && o.z < c.z1 + .24));
+  }
   *finish() {
     const m = materials(), mapRough = { paint: 1 };
     for (const k in this.batches) { yield; const list = this.batches[k].map(g => { for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(a)) g.deleteAttribute(a); return g; }); const me = new THREE.Mesh(mergeGeometries(list), m[k]); if (this.loose) this.tellLoose(me, list); if (k === 'wire') wireReady(me); me.castShadow = k !== 'wire' && k !== 'glow' && k !== 'flame' && k !== 'panel' && k !== 'asphalt' && k !== 'dirt' && k !== 'leaf' && k !== 'cloth' && k !== 'china'; me.receiveShadow = k !== 'glow'; this.group.add(me); }
     if (this.wins.length) this.group.add(windowMesh(this.wins, m.win)); if (this.stains.length) this.group.add(windowMesh(this.stains.map(o => ({ ...o, x: o.x + o.nx * .006, z: o.z + o.nz * .006, k: 0, s: 0 })), m.stain)); litterMeshes(this.spots, this.E, this.group);
     this.batches = {}; if (this.drive) for (let q = this.drive.x0 + 6; q < this.drive.x1; q += 17) this.put('manhole', q, this.drive.z + 1.1, { y: -.045, loose: true });
-    /* nothing lies half in a kerb: it is moved to the side it is mostly on */ for (const o of this.putList) if (o.loose && !(o.y > .3) && ['tyre', 'tray', 'carton', 'bag'].includes(o.k)) for (const [kx, kz0, L, al] of this.kerbs) { const kz = kz0 + (this.kerbBend?.(o.x, kz0) || 0), d = al ? o.z - kz : o.x - kx, t = al ? o.x - kx : o.z - kz, r = o.k === 'tyre' ? .52 : .36; if (Math.abs(t) < L / 2 + r && Math.abs(d) < r) { const m = Math.sign(d || 1) * r; if (al) o.z = kz + m; else o.x = kx + m; } }
-    this.dressed = dress(this.group, this.putList.filter(o => !o.loose || !this.col.some(c => c.y0 < .5 && o.x > c.x0 - .24 && o.x < c.x1 + .24 && o.z > c.z0 - .24 && o.z < c.z1 + .24)));
+    if (!this.settled) this.settle(); this.dressed = dress(this.group, this.putList);
     if (this.shades) this.group.add(shadeMesh(this.shades)); if (this.liveries) { const me = new THREE.Mesh(mergeGeometries(this.liveries.map(([g, c]) => { const k = new THREE.Color(c), a = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) a.set([k.r, k.g, k.b], i); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; })), vanSignMat()); me.receiveShadow = true; me.renderOrder = 1; this.group.add(me); this.liveries = null; }
     // light cones
     const cg = new THREE.ConeGeometry(2.7, 5.8, 24, 1, true), cm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: 2, uniforms: {}, vertexShader: 'attribute vec3 tint;varying float h;varying vec3 t;varying vec3 n;varying vec3 v;void main(){h=uv.y;t=tint;vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-p.xyz);gl_Position=projectionMatrix*p;}', fragmentShader: 'varying float h;varying vec3 t;varying vec3 n;varying vec3 v;void main(){float e=pow(abs(dot(n,v)),1.6);gl_FragColor=vec4(t*e*h*h*' + (this.time==='dusk'?'.09':'.2')+ ',1.);}' });
@@ -407,11 +412,15 @@ export class World {
   }
   patch(x, z) { for (const q of this.terr) if (x >= q.x0 && x <= q.x1 && z >= q.z0 && z <= q.z1) return q; return null; }
   // height of the ground itself, without anything standing on it
-  hAt(x, z) { if (!this.terr.length) return 0; const q = this.patch(x, z); if (!q) return 0; const u = (x - q.x0) / q.s, v = (z - q.z0) / q.s, i = Math.min(q.nx - 1, u | 0), j = Math.min(q.nz - 1, v | 0), a = u - i, b = v - j, H = q.H, k = j * (q.nx + 1) + i, h00 = H[k], h11 = H[k + q.nx + 2]; return a > b ? h00 + (H[k + 1] - h00) * a + (h11 - H[k + 1]) * b : h00 + (H[k + q.nx + 1] - h00) * b + (h11 - H[k + q.nx + 1]) * a; }
+  hAt(x, z, y) { if (!this.terr.length) return 0; const q = this.patch(x, z), h = this.Y ? this.bump(q, x, z) + this.Y(x, z) : this.bump(q, x, z); return y < h - 1.3 && this.caves && caveAt(x, z) ? this.Y(x, z) + DEEP : h; }
+  inCave(x, y, z) { return !!this.caves && !!caveAt(x, z) && y < this.Y(x, z) - 1.3; }
+  // how far above the ground a spot is, below 0: inside it. In a tunnel it is the floor there that counts
+  over(x, y, z) { const d = y - this.hAt(x, z); return d < -.3 && this.caves && caveAt(x, z) ? y - this.Y(x, z) - DEEP : d; }
+  bump(q, x, z) { if (!q || q.s > 99) return 0; const u = (x - q.x0) / q.s, v = (z - q.z0) / q.s, i = Math.min(q.nx - 1, u | 0), j = Math.min(q.nz - 1, v | 0), a = u - i, b = v - j, H = q.H, k = j * (q.nx + 1) + i, h00 = H[k], h11 = H[k + q.nx + 2]; return a > b ? h00 + (H[k + 1] - h00) * a + (h11 - H[k + 1]) * b : h00 + (H[k + q.nx + 1] - h00) * b + (h11 - H[k + q.nx + 1]) * a; }
   // where a line first goes into a hill
   rise(ox, oy, oz, dx, dy, dz, max) {
     let best = null; for (const q of this.terr) { let a = 0, b = max; for (const [o, d, lo, hi] of [[ox, dx, q.x0, q.x1], [oy, dy, q.lo - .01, q.hi + .01], [oz, dz, q.z0, q.z1]]) { if (Math.abs(d) < 1e-9) { if (o < lo || o > hi) b = -1; continue; } const s = (lo - o) / d, t = (hi - o) / d; a = Math.max(a, Math.min(s, t)); b = Math.min(b, Math.max(s, t)); } if (b <= a) continue;
-      const h = Math.hypot(dx, dz), st = Math.min(b - a, Math.max(.05, h > .01 ? .7 / h : 9)), f = t => oy + dy * t - this.hAt(ox + dx * t, oz + dz * t); let p = a, fp = f(a + 1e-4); if (fp < 0) continue; for (let t = a + st; ; t += st) { const e = Math.min(t, b), v = f(e - 1e-5); if (v < 0) { let l = p, r = e; for (let i = 0; i < 9; i++) { const m = (l + r) / 2; f(m) < 0 ? r = m : l = m; } if (!best || l < best.t) { const x = ox + dx * l, z = oz + dz * l, gx = this.hAt(x - .3, z) - this.hAt(x + .3, z), gz = this.hAt(x, z - .3) - this.hAt(x, z + .3), L = Math.hypot(gx, .6, gz); best = { t: Math.max(1e-4, l), n: [gx / L, .6 / L, gz / L] }; } break; } if (e >= b) break; p = e; } }
+      const h = Math.hypot(dx, dz), st = Math.min(b - a, Math.max(.05, h > .01 ? .7 / h : 9)), f = t => this.over(ox + dx * t, oy + dy * t, oz + dz * t); let p = a, fp = f(a + 1e-4); if (fp < 0) continue; for (let t = a + st; ; t += st) { const e = Math.min(t, b), v = f(e - 1e-5); if (v < 0) { let l = p, r = e; for (let i = 0; i < 9; i++) { const m = (l + r) / 2; f(m) < 0 ? r = m : l = m; } if (!best || l < best.t) { const x = ox + dx * l, z = oz + dz * l, y = oy + dy * l, gx = this.hAt(x - .3, z, y) - this.hAt(x + .3, z, y), gz = this.hAt(x, z - .3, y) - this.hAt(x, z + .3, y), L = Math.hypot(gx, .6, gz); best = { t: Math.max(1e-4, l), n: [gx / L, .6 / L, gz / L] }; } break; } if (e >= b) break; p = e; } }
     return best && best.t < max ? best : null;
   }
   clear(ax, ay, az, bx, by, bz, whole) { const dx = bx - ax, dy = by - ay, dz = bz - az, L = Math.hypot(dx, dy, dz) || 1; const h = this.ray(ax, ay, az, dx / L, dy / L, dz / L, L - .05, false, whole); return !h || h.t >= L - .06; }
@@ -427,8 +436,8 @@ export class World {
     }
     p.x = clamp(p.x, this.bounds[0], this.bounds[2]); p.z = clamp(p.z, this.bounds[1], this.bounds[3]);
     let ny = p.y + dy, g = false; const c = hit(p.x, ny, p.z, () => true);
-    if (c) { if (dy <= 0) { let t = 0; hit(p.x, ny, p.z, c => { if (c.y1 <= p.y + .06) t = Math.max(t, c.y1); return false; }); ny = t || p.y; g = true; } else ny = p.y; p.vy = 0; }
-    /* on a slope the feet stay on the ground on the way down as well */ const g0 = this.terr.length ? this.hAt(p.x, p.z) : 0; if (ny <= g0 || p.ground && dy <= 0 && !g && g0 && ny - g0 < .16) { ny = g0; g = true; p.vy = 0; } p.y = ny; p.ground = g;
+    if (c) { if (dy <= 0) { let t = -99; hit(p.x, ny, p.z, c => { if (c.y1 <= p.y + .06) t = Math.max(t, c.y1); return false; }); ny = t < -98 ? p.y : t; g = true; } else ny = p.y; p.vy = 0; }
+    /* on a slope the feet stay on the ground on the way down as well */ const g0 = this.terr.length ? this.hAt(p.x, p.z, p.y) : 0; if (ny <= g0 || p.ground && dy <= 0 && !g && g0 && ny - g0 < (this.Y ? .3 : .16)) { ny = g0; g = true; p.vy = 0; } p.y = ny; p.ground = g;
   }
 
   /* ---------- navigation grid ---------- */

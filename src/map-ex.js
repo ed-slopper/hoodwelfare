@@ -11,12 +11,16 @@ import { findTrash } from './trash.js';
 import { herd } from './ex-herd.js';
 import { hang } from './ex-doors.js';
 import { darkMap } from './ex-sky.js';
-import { CITY } from './ex-city.js';
+import { CITY, ROADS } from './ex-city.js';
 import { WOODS, growth } from './ex-woods.js';
 import { Grass, treesAt, treesAll, sprout } from './ex-trees.js';
 import { edge } from './ex-edge.js';
 import { PLANT } from './ex-plant.js';
 import { ready as shape, mass, blades } from './ex-mass.js';
+import { slope } from './ex-slope.js';
+import { lift } from './ex-hills.js';
+import { under, CAVES } from './ex-under.js';
+import { blocked, street } from './ex-block.js';
 export const AREAS = [...CITY, ...WOODS, ...PLANT], BOUNDS = [-240, -165, 240, 165];
 Object.defineProperty(MAPS, 'ex', { enumerable: false, value: { name: 'Welfare City', desc: 'Downtown, the woods behind it and the plant that shut down.', time: 'dusk' } });
 Object.defineProperty(MAPS, 'exd', { enumerable: false, value: { name: 'District', time: 'dusk' } });
@@ -26,7 +30,7 @@ function bits(v, on, sh) {
   const k = (on ? 1 : 0) | (sh ? 2 : 0); if (v.bk === k) return; v.bk = k; v.bits ??= (() => { const L = []; v.g.traverse(m => { if (!m.isInstancedMesh) return; const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere.radius < 1.1 && m.layers.mask === 1) L.push([m, m.castShadow, m.visible]); }); return L; })(); for (const [m, s, was] of v.bits) { m.visible = was && on; m.castShadow = s && sh; }
 }
 let ready = null, now = null; // what prepare() made, for the next new World('ex'). now: the district being built
-World.prototype.exd = function* () { const d = now.d; yield* sprout(); /* the pictures of trees and grass, once */ this.xStart(now.n + 1); this.bounds = [...d.b]; this.spawns = [[d.start || [(d.b[0] + d.b[2]) / 2, (d.b[1] + d.b[3]) / 2]], []]; this.spawns[1] = this.spawns[0]; const done = shape(this, d.id); yield* d.f(this); yield; done(); yield* mass(this, d.id, now.n); yield; this.xEnd(); };
+World.prototype.exd = function* () { const d = now.d; yield* sprout(); /* the pictures of trees and grass, once */ this.xStart(now.n + 1); this.bounds = [...d.b]; this.spawns = [[d.start || [(d.b[0] + d.b[2]) / 2, (d.b[1] + d.b[3]) / 2]], []]; this.spawns[1] = this.spawns[0]; const done = shape(this, d.id); yield* d.f(this); yield; done(); if (d.b[0] < 56) { yield* under(this); yield* blocked(this); yield* street(this, ROADS); } yield* mass(this, d.id, now.n); yield; const W = this; if (d.b[0] < 56) this.tilt = function* () { yield* slope(W); W.xEnd(); }; else this.xEnd(); };
 let half = []; // the districts that stand already
 let cur = null; // the one being built, with what is left to do
 function* one() { while (cur || half.length < AREAS.length) { if (!cur) { const n = half.length, d = AREAS[n]; now = { d, n }; World.sky = MAPS.ex.time; World.later = true; try { const W = new World('exd'); cur = { n, d, W, it: W.steps() }; } finally { World.sky = null; World.later = false; } } const c = cur; now = c; if (c.it.next().done) { half.push({ id: c.d.id, W: c.W, row: 0, c: c.n, R: c.d.b, d: c.d }); cur = null; } yield; } }
@@ -54,9 +58,11 @@ class Squares {
 // J: the city being put together. In the menu that goes in slices, a raid finishes what is left
 let J = null; export const joined = () => { J ??= (() => { const W = new World('ex'); return { W, it: join(W) }; })(); return J.it; };
 export const whole = () => { atOnce(joined()); const W = J.W; J = null; return W; };
+// which patches of ground there are in every square of 8 m
+function patches(W) { const [x0, z0, x1, z1] = W.bounds, w = Math.ceil((x1 - x0) / 8), h = Math.ceil((z1 - z0) / 8), L = Array.from({ length: w * h }, (_, k) => { const a = x0 + k % w * 8, b = z0 + (k / w | 0) * 8; return W.terr.filter(q => q.x0 <= a + 8 && q.x1 >= a && q.z0 <= b + 8 && q.z1 >= b); }); W.patch = (x, z) => { const i = Math.floor((x - x0) / 8), j = Math.floor((z - z0) / 8); for (const q of L[Math.max(0, Math.min(h - 1, j)) * w + Math.max(0, Math.min(w - 1, i))]) if (x >= q.x0 && x <= q.x1 && z >= q.z0 && z <= q.z1) return q; return null; }; }
 function* join(W) {
   findTrash(W); /* what lies in the tunnels and streets between the blocks */ const { list, links } = ready, P = World.prototype, own = [...W.col], cat = k => list.flatMap(r => r.W[k] || []); ready = null; for (const c of own) c.late = true; for (const r of list) { r.W.group.name = 'part'; W.group.add(r.W.group); }
-  W.col = [...own, ...cat('col')]; W.terr = cat('terr'); W.thick = crowns(cat('pines')); W.finds = cat('finds'); W.darks = cat('darks'); darkMap(W); for (const k of ['lamps', 'wins', 'loose', 'bins', 'junkL', 'litL']) W[k] = [...W[k] || [], ...cat(k)]; W.tanks = []; W.breaks = { meshes: list.flatMap(r => r.W.breaks.meshes), names: new Map(list.flatMap(r => [...r.W.breaks.names])), panes: list.flatMap(r => r.W.breaks.panes), rides: list.flatMap(r => r.W.breaks.rides) };
+  W.col = [...own, ...cat('col')]; W.terr = cat('terr'); W.Y = lift; W.caves = CAVES; patches(W); W.thick = crowns(cat('pines')); W.finds = cat('finds'); W.darks = cat('darks'); darkMap(W); for (const k of ['lamps', 'wins', 'loose', 'bins', 'junkL', 'litL']) W[k] = [...W[k] || [], ...cat(k)]; W.tanks = []; W.breaks = { meshes: list.flatMap(r => r.W.breaks.meshes), names: new Map(list.flatMap(r => [...r.W.breaks.names])), panes: list.flatMap(r => r.W.breaks.panes), rides: list.flatMap(r => r.W.breaks.rides) };
   yield* edge(W); yield* dressing(W.group); yield; const S = new Squares(W.col), as = (w, L, f) => { const c = w.col; w.col = L; try { return f(); } finally { w.col = c; } };
   W.solid = function (...a) { const c = P.solid.apply(this, a); S.add(c); return c; };
   W.ray = function (ox, oy, oz, dx, dy, dz, max = 200, see = false, whole = false, shot = false) {

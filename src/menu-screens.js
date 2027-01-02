@@ -40,6 +40,10 @@ S.mp = {
   side: R => logo(R),
 };
 const LOG = [
+  ['Extraction city has hills', 'The streets go up and down now, and the houses stand on different heights.'],
+  ['Blocked streets', 'Barricades, containers and barbed wire close off a lot of the city. Look for the gaps, go through a house, or go under it.'],
+  ['Under the street', 'An old subway station with a dead train, a storm drain and a service passage, with seven ways down.'],
+  ['New light in Extraction', 'Pink evening skies, puddles that mirror the sky, less fog, street signs, drains, oil drums and sandbags.'],
   ['Extraction menu moves', 'The picture behind the Extraction menu is alive now, by day and by night: people sway a little, mist and dust drift, lamps flicker at night.'],
   ['More street objects rebuilt', 'Fire hydrants, parking meters, soda machines with real bottles behind glass, newsstands full of magazines, picnic tables and the spring horse.'],
   ['New cars', 'A four-door that looks like a real one, clean paint instead of blotches, and better tail lights and trim on the others.'],

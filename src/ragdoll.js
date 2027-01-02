@@ -26,7 +26,7 @@ export class Ragdoll {
   // keeps a joint on one side of the line between its neighbours. want: +1 knees forward, -1 elbows back
   hinge(a, j, b, f, want, gap) { const x = this.x; a *= 3; b *= 3; j *= 3; const d = ((x[j] - (x[a] + x[b]) / 2) * f.x + (x[j + 1] - (x[a + 1] + x[b + 1]) / 2) * f.y + (x[j + 2] - (x[a + 2] + x[b + 2]) / 2) * f.z) * want; if (d >= gap) return; const k = (gap - d) * want * .45; for (const [i, s] of [[j, 1], [a, -.5], [b, -.5]]) { x[i] += f.x * k * s; x[i + 1] += f.y * k * s; x[i + 2] += f.z * k * s; } }
   touch(i) {
-    const x = this.x, q = this.q, r = RAD[i] * this.s, j = i * 3; let hit = false; { const g = this.W?.terr.length ? this.W.hAt(x[j], x[j + 2]) : 0; if (x[j + 1] < g + r) { x[j + 1] = g + r; hit = true; } }
+    const x = this.x, q = this.q, r = RAD[i] * this.s, j = i * 3; let hit = false; { const g = this.W?.terr.length ? this.W.hAt(x[j], x[j + 2], x[j + 1]) : 0; if (x[j + 1] < g + r) { x[j + 1] = g + r; hit = true; } }
     for (const c of this.near) { const ax = x[j] - c.x0 + r, bx = c.x1 + r - x[j], ay = x[j + 1] - c.y0 + r, by = c.y1 + r - x[j + 1], az = x[j + 2] - c.z0 + r, bz = c.z1 + r - x[j + 2]; if (ax <= 0 || bx <= 0 || ay <= 0 || by <= 0 || az <= 0 || bz <= 0) continue; const m = Math.min(ax, bx, by, az, bz); if (m === by) { x[j + 1] += by; hit = true; } else if (m === ax) x[j] -= ax; else if (m === bx) x[j] += bx; else if (m === az) x[j + 2] -= az; else x[j + 2] += bz; }
     if (hit) { q[j] += (x[j] - q[j]) * .3; q[j + 2] += (x[j + 2] - q[j + 2]) * .3; q[j + 1] = x[j + 1]; }
   }

@@ -43,7 +43,7 @@ function* survey(W) {
   for (const o of list) {
     const mt = Array.isArray(o.material) ? o.material[0] : o.material, nm = names.get(mt) || o.name || mt.name || '', wf = nm.match(/^ward-floor\|(\d)/), key = wf ? WARD[wf[1]] : nm || mt.isMeshStandardMaterial && BARE[W.id] || '', kd = kindOf(key), cover = !/leaf|glow|decal|stain|worn|puddle|grass|flame/i.test(key), fl = key === 'flame', rg = key === 'paint', p = o.geometry.attributes.position, a = p.array, st = p.isInterleavedBufferAttribute ? 0 : 3, ix = o.geometry.index?.array, T = (ix ? ix.length : p.count) / 3; if (!st || !a || !(kd || cover || fl)) continue; const e = o.matrixWorld.elements; if (e[0] !== 1 || e[5] !== 1 || e[10] !== 1) continue; const tx = e[12], ty = e[13], tz = e[14];
     for (let i = 0; i < T; i++) {
-      if (!(++n & 2047)) yield; const A = (ix ? ix[i * 3] : i * 3) * 3, B = (ix ? ix[i * 3 + 1] : i * 3 + 1) * 3, D = (ix ? ix[i * 3 + 2] : i * 3 + 2) * 3, ay = a[A + 1], y = Math.max(ay, a[B + 1], a[D + 1]) + ty; if (Math.abs(a[B + 1] - ay) + Math.abs(a[D + 1] - ay) > .6 && !fl) continue;
+      if (!(++n & 2047)) yield; const A = (ix ? ix[i * 3] : i * 3) * 3, B = (ix ? ix[i * 3 + 1] : i * 3 + 1) * 3, D = (ix ? ix[i * 3 + 2] : i * 3 + 2) * 3, ay = a[A + 1], y = Math.max(ay, a[B + 1], a[D + 1]) + ty - (W.Y ? W.Y(a[A] + tx, a[A + 2] + tz) : 0); if (Math.abs(a[B + 1] - ay) + Math.abs(a[D + 1] - ay) > .6 && !fl) continue;
       const ax = a[A] + tx, az = a[A + 2] + tz, ux = a[B] + tx - ax, uz = a[B + 2] + tz - az, vx = a[D] + tx - ax, vz = a[D + 2] + tz - az, ar = uz * vx - ux * vz; if (fl) { if (!flames.some(f => Math.hypot(f[0] - ax, f[1] - az) < 1.5) && flames.length < 12) flames.push([ax, az, y]); continue; } if (Math.abs(ar) < .02) continue;
       const i0 = Math.max(0, Math.ceil((Math.min(ax, ax + ux, ax + vx) - x0) * C - .5)), i1 = Math.min(w - 1, Math.floor((Math.max(ax, ax + ux, ax + vx) - x0) * C - .5)), j0 = Math.max(0, Math.ceil((Math.min(az, az + uz, az + vz) - z0) * C - .5)), j1 = Math.min(h - 1, Math.floor((Math.max(az, az + uz, az + vz) - z0) * C - .5)), L = ar > 0 && y < 6.5 ? y < .4 ? 0 : y < 2.4 ? 1 : 2 : -1;
       for (let j = j0; j <= j1; j++) for (let q = i0; q <= i1; q++) { const px = (q + .5) / C + x0 - ax, pz = (j + .5) / C + z0 - az, s = (pz * vx - px * vz) / ar, t = (px * uz - pz * ux) / ar; if (s < 0 || t < 0 || s + t > 1) continue; const c = j * w + q; if (kd && L >= 0 && y > top[L][c]) { top[L][c] = y; lay[L][c] = kd; } if (rg && L === 0 && y < .07) rug[c] = y; if (cover && y > 2.2 && y < 16 && y > roof[c]) roof[c] = y; }
@@ -52,8 +52,8 @@ function* survey(W) {
   for (let c = 0; c < N; c++) if (rug[c] > 0 && rug[c] >= top[0][c] && roof[c] > 0) lay[0][c] = 8; F.ok = true;
 }
 const cellOf = (F, x, z) => clamp(Math.floor((z - F.z0) * C), 0, F.h - 1) * F.w + clamp(Math.floor((x - F.x0) * C), 0, F.w - 1);
-export function floorAt(W, x, y, z) { const F = floors.get(W); if (!F?.ok) return 'asphalt'; const c = cellOf(F, x, z), l = F.lay[y < .5 ? 0 : y < 2.5 ? 1 : 2][c], wild = !l && W.softAt?.(x, y, z), k = l || (y < .5 ? 2 : y < 2.5 ? F.lay[0][c] || 6 : 3); return wild || FLOOR[k - 1]; }
-export const roofed = (W, x, y, z) => { const F = floors.get(W); return !!F?.ok && F.roof[cellOf(F, x, z)] > y + .9; };
+export function floorAt(W, x, y, z) { const F = floors.get(W); if (W.Y) { if (W.inCave(x, y, z)) return 'concrete'; y -= W.Y(x, z); } if (!F?.ok) return 'asphalt'; const c = cellOf(F, x, z), l = F.lay[y < .5 ? 0 : y < 2.5 ? 1 : 2][c], wild = !l && W.softAt?.(x, y, z), k = l || (y < .5 ? 2 : y < 2.5 ? F.lay[0][c] || 6 : 3); return wild || FLOOR[k - 1]; }
+export const roofed = (W, x, y, z) => { const F = floors.get(W); return !!F?.ok && (W.Y ? W.inCave(x, y, z) || F.roof[cellOf(F, x, z)] > y - W.Y(x, z) + .9 : F.roof[cellOf(F, x, z)] > y + .9); };
 
 /* ---------- one map's sound while it is played ---------- */
 let P = null, S = null, bad = 0; // P: the parts that stay (feet, echo), S: this match

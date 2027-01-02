@@ -31,10 +31,10 @@ export class Nav {
   down(p) {
     const W = this.W, S = .25, R = 22, M = R * 8 + 1, r = .35, L = W.col.filter(c => c.on && !c.door && c.y0 < p.y + 2.3 && c.x1 > p.x - R && c.x0 < p.x + R && c.z1 > p.z - R && c.z0 < p.z + R);
     const bin = new Map(); for (const c of L) for (let i = Math.floor(c.x0 - r); i <= Math.floor(c.x1 + r); i++) for (let j = Math.floor(c.z0 - r); j <= Math.floor(c.z1 + r); j++) { const k = i * 4096 + j; let q = bin.get(k); if (!q) bin.set(k, q = []); q.push(c); }
-    const floor = (x, z, y) => { const q = bin.get(Math.floor(x) * 4096 + Math.floor(z)); const g0 = W.hAt(x, z); let f = g0; if (!q) return g0; for (const c of q) if (x + r > c.x0 && x - r < c.x1 && z + r > c.z0 && z - r < c.z1) { if (c.y1 <= y + .49) f = Math.max(f, c.y1); else if (c.y0 < y + 1.7) return -1; } return f; };
+    const floor = (x, z, y) => { const q = bin.get(Math.floor(x) * 4096 + Math.floor(z)); const g0 = W.hAt(x, z, y); let f = g0; if (!q) return g0; for (const c of q) if (x + r > c.x0 && x - r < c.x1 && z + r > c.z0 && z - r < c.z1) { if (c.y1 <= y + .49) f = Math.max(f, c.y1); else if (c.y0 < y + 1.7) return -99; } return f; };
     for (const drop of [.55, 9]) { const from = new Map(), H = new Map(), Q = [(M >> 1) * M + (M >> 1)]; from.set(Q[0], -1); H.set(Q[0], p.y); for (let n = 0; n < Q.length && n < 9000; n++) { const c = Q[n], i = (c / M) | 0, j = c % M, y = H.get(c), x = p.x + (i - (M >> 1)) * S, z = p.z + (j - (M >> 1)) * S;
-      if (y - W.hAt(x, z) < .3 && this.ok(x, z)) { const out = []; for (let k = c; k >= 0; k = from.get(k)) out.push([p.x + (((k / M) | 0) - (M >> 1)) * S, H.get(k), p.z + (k % M - (M >> 1)) * S]); return out.reverse(); }
-      for (const [a, b] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { const e = i + a, f = j + b, k = e * M + f; if (e < 0 || f < 0 || e >= M || f >= M || from.has(k)) continue; const h = floor(x + a * S, z + b * S, y); if (h < 0 || y - h > drop) continue; from.set(k, c); H.set(k, h); Q.push(k); } } }
+      if (Math.abs(y - W.hAt(x, z)) < .3 && this.ok(x, z)) { const out = []; for (let k = c; k >= 0; k = from.get(k)) out.push([p.x + (((k / M) | 0) - (M >> 1)) * S, H.get(k), p.z + (k % M - (M >> 1)) * S]); return out.reverse(); }
+      for (const [a, b] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { const e = i + a, f = j + b, k = e * M + f; if (e < 0 || f < 0 || e >= M || f >= M || from.has(k)) continue; const h = floor(x + a * S, z + b * S, y); if (h < -50 || y - h > drop) continue; from.set(k, c); H.set(k, h); Q.push(k); } } }
     return null;
   }
   // can a body walk this straight line

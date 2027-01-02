@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { roofBits } from './ex-roof.js';
 import { ROADS } from './ex-city.js';
+import { dig } from './ex-under.js';
+import { taken } from './ex-block.js';
 const PI = Math.PI, rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, pk = (R, a) => a[Math.floor(R() * a.length) % a.length], V = (x, y, z) => new THREE.Vector3(x, y, z), dark = (c, k) => new THREE.Color(c).multiplyScalar(k).getStyle();
 const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }, noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; }, step = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -27,14 +29,16 @@ const G0 = [['#4a4b31', '#5f563f', '#6d6350'], ['#7a6f5c', '#8a7c64', '#6f675a']
 const areas = id => LAND[id] || [], onLand = (x, z) => { for (const k in LAND) for (const L of LAND[k]) if (x > L.r[0] && x < L.r[2] && z > L.r[1] && z < L.r[3]) return L; return null; };
 // grass on it: [height, size, colour], for Grass in ex-trees.js
 export const blades = (W, x, z, R) => { const L = onLand(x, z); if (!L?.green) return null; const e = Math.min(x - L.r[0], L.r[2] - x, z - L.r[1], L.r[3] - z), n = noise(x / 3 + 9, z / 3); if (e < .25 || R() > step(.2, .65, n) * .85) return null; const q = .34 + R() * .12; return [W.hAt(x, z), .4 + n * .5 + R() * .3, q * (.9 + n * .2), q, q * .7]; };
+const WIDE = { car: 2.2, van: 2.6, dtTruck: 3.4, container: 2.8, barrier: 1.3, dumpster: 1.2, oblockSwings: 2.5, dtBush: 1.6, dtTree: 1 };
 const THINGS = ['car', 'van', 'dtTree', 'dtBush', 'dtBench', 'crate', 'barrier', 'dumpster', 'dtPallets', 'dtTruck', 'container', 'junk', 'lamp', 'oblockSwings', 'dtCan'];
 // builds fn h higher (or lower), also what stands on the floor
 const lift = (W, h, fn) => { if (Math.abs(h) < .012) return fn(); const n = W.col.length; W.xUp(h, fn); if (h < 0) for (const c of W.col.slice(n)) if (c.y0 > h) c.y0 = Math.min(c.y0, c.y0 > .01 - h ? c.y0 : h - .05); };
 export function ready(W, id) {
   const L = areas(id); if (!L.length && !/^(towers|bank|hotel2|mall|school|main|motel|precinct|site|courts2|cinema|gate|plant)$/.test(id)) return () => { };
-  const P = Object.getPrototypeOf(W), own = []; W.xStreets = function* (base, holes = []) { for (const q of L) { this.xLand(...q.r, rise(q), paint(q), 1); yield; } yield* P.xStreets.call(this, base, [...holes, ...L.map(q => q.r)]); }; own.push('xStreets');
-  let deep = 0; for (const k of THINGS) { const f = W[k]; if (typeof f !== 'function') continue; own.push(k); W[k] = function (x, z, ...a) { if (deep || this.upBy || !this.terr.length) return f.call(this, x, z, ...a); deep++; try { const h = this.hAt(x, z); if (k === 'dtTree' && onLand(x, z)) a = [a[0], false]; let r; const sunk = h && k !== 'junk' && k !== 'dtTree' ? .03 : 0, n = this.col.length; lift(this, h - sunk, () => { r = f.call(this, x, z, ...a); }); if (sunk) for (const c of this.col.slice(n)) { c.y1 += sunk; /* a bench on a slope is too high to step on from below: everybody goes round it */ const g = this.hAt((c.x0 + c.x1) / 2, (c.z0 + c.z1) / 2), q = c.y1 - g; if (q > .35 && q < .56) c.y1 = g + .56; } return r; } finally { deep--; } }; }
-  return () => { for (const k of own) delete W[k]; for (const s of W.spots) s[2] = (s[2] || 0) + Math.max(-2, W.hAt(s[0], s[1])); for (const f of W.finds) if (f.y < .12 && onLand(f.x, f.z)) f.y = W.hAt(f.x, f.z) + .03; };
+  const P = Object.getPrototypeOf(W), own = [], pits = dig(W); W.xStreets = function* (base, holes = []) { for (const q of L) { this.xLand(...q.r, rise(q), paint(q), 1); yield; } yield* P.xStreets.call(this, base, [...holes, ...pits, ...L.map(q => q.r)]); }; own.push('xStreets');
+  let deep = 0; for (const k of THINGS) { const f = W[k]; if (typeof f !== 'function') continue; own.push(k); W[k] = function (x, z, ...a) { if (!deep && !this.upBy && taken(x, z, WIDE[k] || .5)) return; if (deep || this.upBy || !this.terr.length) return f.call(this, x, z, ...a); deep++; try { const h = this.hAt(x, z); if (k === 'dtTree' && onLand(x, z)) a = [a[0], false]; let r; const sunk = h && k !== 'junk' && k !== 'dtTree' ? .03 : 0, n = this.col.length; lift(this, h - sunk, () => { r = f.call(this, x, z, ...a); }); if (sunk) for (const c of this.col.slice(n)) { c.y1 += sunk; /* a bench on a slope is too high to step on from below: everybody goes round it */ const g = this.hAt((c.x0 + c.x1) / 2, (c.z0 + c.z1) / 2), q = c.y1 - g; if (q > .35 && q < .56) c.y1 = g + .56; } return r; } finally { deep--; } }; }
+  const dry = (x, z) => !pits.some(p => x > p[0] - .2 && x < p[2] + .2 && z > p[1] - .2 && z < p[3] + .2); W.line = function (x, z, ...a) { if (dry(x, z)) P.line.call(this, x, z, ...a); }; own.push('line');
+  return () => { for (const k of own) delete W[k]; W.spots = W.spots.filter(s => dry(s[0], s[1])); W.putList = W.putList.filter(s => dry(s.x, s.z)); for (const s of W.spots) s[2] = (s[2] || 0) + Math.max(-2, W.hAt(s[0], s[1])); for (const f of W.finds) if (f.y < .12 && onLand(f.x, f.z)) f.y = W.hAt(f.x, f.z) + .03; };
 }
 
 /* ---------- askew ---------- */

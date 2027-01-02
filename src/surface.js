@@ -54,7 +54,7 @@ export function weather(m, kind = '') {
   const street = kind === 'asphalt', walk = kind === 'walk', wallish = kind === 'brick' || kind === 'siding';
   m.onBeforeCompile = s => {
     VW(s);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;varying float vNy;uniform sampler2D tG;uniform float wet;float wetK=0.;').replace('#include <map_fragment>', `#include <map_fragment>
+    s.fragmentShader = (street || walk || kind === 'conc' || kind === 'dirt' ? '#define STREETS\n' : '') + s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;varying float vNy;uniform sampler2D tG;uniform float wet;float wetK=0.;').replace('#include <map_fragment>', `#include <map_fragment>
       {vec3 C=diffuseColor.rgb;if(abs(vNy)<.5){
         // rain runs down walls, dirt climbs up from the street, and no two metres are the same colour
         float H=vW.x+vW.z,y=vW.y,run=texture2D(tG,vec2(H*.105,y*.011)).b,fine=texture2D(tG,vec2(H*.43+.3,y*.034+.6)).b,cl=texture2D(tG,vec2(H*.043+.1,y*.051)).b,foot=exp(-max(0.,y)*2.2);
@@ -66,7 +66,7 @@ export function weather(m, kind = '') {
         C*=(.78+.42*v.b)*(.88+.24*w.b);${street ? `C=mix(C,C*vec3(.5,.49,.49),w.g*(.55+.6*c2));C=mix(C,C*vec3(.62,.6,.58),v.g*.55);C*=mix(vec3(1.),vec3(1.12,1.06,.97),smoothstep(.45,.7,v.b));C*=1.-.86*w.r;C*=1.-.6*texture2D(tG,P.yx*.083+vec2(.61,.13)).r;wetK=w.g*.5+v.g*.35+wet*(.55+smoothstep(.62,.36,v.b*.6+w.b*.4)*1.1);C*=1.-.3*wet;` : walk ? 'C*=1.-.42*smoothstep(.2,.8,v.g)*(.4+c2);C*=1.-.7*texture2D(tG,P*.047+.23).r;C*=1.-.3*smoothstep(.5,.75,c2);' : 'C*=1.-.3*v.g;C*=1.-.35*w.r;'}
       }diffuseColor.rgb=${REAL ? 'C' : 'mix(vec3(dot(C,vec3(.3,.59,.11))),C,1.3)'};}`);
     if (street) s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor-wetK*.3,mix(.46,.24,wet),1.);');
-  }; m.customProgramCacheKey = () => 'weather7' + (street ? 's' : walk ? 'w' : wallish ? 'b' : ''); return m;
+  }; m.customProgramCacheKey = () => 'weather8' + kind + (street ? 's' : walk ? 'w' : wallish ? 'b' : ''); return m;
 }
 // anything painted or printed that hangs in the street: sun-faded, rain-streaked, a skin of soot
 export function grimy(m, k = 1) {

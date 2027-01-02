@@ -16,7 +16,7 @@ const MIX = { bag: [['bag', 9, RAG], ['sheet', 4, PAPER], ['ball', 4, PAPER], ['
 export function findTrash(W) {
   const L = W.junkL = [], lit = W.litL = [], add = o => L.push(o);
   W.group.traverse(g => { for (const o of g.userData.put || []) if (R[o.k]) add({ o, k: o.k, x: o.x, y: o.y, z: o.z, r: R[o.k] * Math.max(o.s[0], o.s[2]), h: H[o.k] * o.s[1] }); if (g.userData.lit) for (let i = 0; i < g.count; i++) { g.getMatrixAt(i, M4); lit.push({ m: g, i, x: M4.elements[12], y: M4.elements[13], z: M4.elements[14] }); } });
-  for (const b of W.bins || []) add({ ...b, k: 'bin', y: 0 });
+  for (const b of W.bins || []) add({ y: 0, ...b, k: 'bin' });
   // the box people bump into goes too
   for (const j of L) if (j.k !== 'bag') j.col = W.col.find(c => Math.abs((c.x0 + c.x1) / 2 - j.x) < .12 && Math.abs((c.z0 + c.z1) / 2 - j.z) < .12 && c.x1 - c.x0 < 1 && c.z1 - c.z0 < 1 && c.y0 < j.y + .3 && c.y1 > j.y + .1 && c.y1 < j.y + j.h + .6);
 }
